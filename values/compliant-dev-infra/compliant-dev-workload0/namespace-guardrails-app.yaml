@@ -22,6 +22,13 @@ guardrails:
   patch-operator:
     ingress:
       hostNetworkPorts: [9443]
+      # oac-apps#302 labelled this namespace openshift.io/cluster-monitoring
+      # so the platform Prometheus would read its ServiceMonitor. The label
+      # alone is not enough here: the default-deny below still drops the
+      # scrape, and a blocked scrape times out rather than being refused, so
+      # it reads as "context deadline exceeded" and not as a policy denial.
+      # 8443 is the kube-rbac-proxy the operator's monitor targets.
+      monitoringPorts: [8443]
     egress:
       apiAndDns: true
     quota:
