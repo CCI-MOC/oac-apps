@@ -98,3 +98,38 @@ tests:
       - notFailedTemplate: {}
       - hasDocuments:
           count: 2
+
+  - it: should allow monitoring by policy group, not by namespace name
+    set:
+      guardrails:
+        example-operator:
+          ingress:
+            monitoringPorts: [8999, 9091]
+    asserts:
+      - hasDocuments:
+          count: 2
+      - equal:
+          path: spec.ingress
+          value:
+            - from:
+                - namespaceSelector:
+                    matchLabels:
+                      network.openshift.io/policy-group: monitoring
+              ports:
+                - {port: 8999, protocol: TCP}
+                - {port: 9091, protocol: TCP}
+        documentSelector:
+          path: metadata.name
+          value: allow-monitoring
+      # openshift-monitoring and openshift-user-workload-monitoring both
+      # carry the policy group label; naming either one alone would miss the
+      # other, which is how portworx's pod-network metrics went unscraped.
+      - notContains:
+          path: spec.ingress[0].from
+          content:
+            namespaceSelector:
+              matchLabels:
+                kubernetes.io/metadata.name: openshift-monitoring
+        documentSelector:
+          path: metadata.name
+          value: allow-monitoring

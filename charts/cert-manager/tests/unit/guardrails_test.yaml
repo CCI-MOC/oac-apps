@@ -131,13 +131,13 @@ tests:
             - from:
                 - namespaceSelector:
                     matchLabels:
-                      kubernetes.io/metadata.name: openshift-monitoring
+                      network.openshift.io/policy-group: monitoring
               ports:
                 - {port: 8443, protocol: TCP}
                 - {port: 9091, protocol: TCP}
         documentSelector:
           path: metadata.name
-          value: allow-platform-monitoring
+          value: allow-monitoring
       - equal:
           path: spec.ingress
           value:
