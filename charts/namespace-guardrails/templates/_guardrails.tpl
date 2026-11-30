@@ -18,7 +18,7 @@ Per namespace, every key is optional:
             vendor operator pods often do.
   ingress:  default-deny ingress plus
               sameNamespace: true          pods in the namespace
-              monitoringPorts: [...]       from openshift-monitoring
+              monitoringPorts: [...]       from either monitoring stack
               hostNetworkPorts: [...]      from host-network (API server webhooks)
               routerPorts: [...]           from the IngressController (Routes)
   egress:   default-deny egress plus
@@ -75,10 +75,19 @@ spec:
 {{- end }}
 {{- with $i.monitoringPorts }}
 ---
+# A namespace outside openshift-* is scraped by user-workload Prometheus in
+# openshift-user-workload-monitoring, not by the platform stack in
+# openshift-monitoring, and some namespaces are scraped by both. Selecting
+# openshift-monitoring by name therefore misses the scraper that actually
+# calls: the target times out rather than being refused, so it shows up as
+# "context deadline exceeded" and not as a policy denial. OpenShift labels
+# both monitoring namespaces network.openshift.io/policy-group=monitoring
+# for exactly this, so one rule covers both tiers and keeps covering them if
+# a third is ever added.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: allow-platform-monitoring
+  name: allow-monitoring
   namespace: {{ $ns }}
 spec:
   podSelector: {}
@@ -87,7 +96,7 @@ spec:
     - from:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: openshift-monitoring
+              network.openshift.io/policy-group: monitoring
       ports:
         {{- range . }}
         - {port: {{ . }}, protocol: TCP}
