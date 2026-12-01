@@ -8,3 +8,12 @@ projects:
     quota:
       hard:
         requests.nvidia.com/gpu: "8"
+  - name: uat
+    requester: memalhot@redhat.com
+    description: "namespace for testing the uat harness"
+    groups:
+      - name: project-uat
+        role: edit
+    quota:
+      hard:
+        requests.nvidia.com/gpu: "8"
