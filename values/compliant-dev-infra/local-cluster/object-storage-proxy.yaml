@@ -42,3 +42,25 @@ network:
 
 service:
   clusterIP: 172.30.0.53
+
+# Workers only. The three masters' br-storage bridge has no physical uplink,
+# so a proxy pod there cannot reach the FlashBlade at all: HAProxy marks the
+# backend down and answers "503 <NOSRV>". The pod looks healthy anyway, since
+# its readiness probe only checks HAProxy's own frontend, and it is still a
+# Service endpoint -- so with internalTrafficPolicy: Cluster about half of
+# every object-storage request on this hub was failing. Hub log storage, the
+# audit collectors, ACM observability and Quay were all affected
+# (MOC-issues #842).
+#
+# Nothing on the masters needs this network. They are NoSchedule-tainted with
+# mastersSchedulable false, the only pods there attaching storage-network were
+# the proxy's own, and clients reach the proxy through its ClusterIP, so pod
+# placement is irrelevant to who can use it. The three workers serve the whole
+# hub.
+#
+# The alternative was to give the masters an uplink by adding them to
+# portworx's nodes list. That reconfigures all three control-plane nodes'
+# storage NICs to support pods nothing needs, so it was dropped in favour of
+# this.
+nodeSelector:
+  node-role.kubernetes.io/worker: ""
