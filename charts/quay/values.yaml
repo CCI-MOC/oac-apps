@@ -72,6 +72,27 @@ registry:
   # to storage, so it is CPU and bandwidth on those pods.
   featureProxyStorage: true
 
+  # Log in through MOC SSO instead of local accounts (MOC-issues #846).
+  #
+  # Off by default: it needs a Keycloak client to exist first, and a cluster
+  # that has not got one would render a config Quay refuses to start with.
+  #
+  # No SUPER_USERS is declared, on purpose. Everyone who logs in gets their
+  # own namespace and can push to it, and nobody is an administrator. Who
+  # should be -- a list of usernames, a Keycloak group if Quay will take one,
+  # or nobody with access managed per-organization -- is a question for
+  # whoever owns the production registry, and leaving it open costs nothing
+  # here. Adding superusers later changes this file and nothing else.
+  oidc:
+    enabled: false
+    # The realm's issuer URL, with the trailing slash Quay expects.
+    issuer: ""
+    # Secrets Manager key holding {client_id, client_secret}, written by the
+    # client in CCI-MOC/moc-keycloak.
+    clientSecretRemoteKey: ""
+    # The ClusterSecretStore that reads Secrets Manager.
+    clientSecretStore: aws-secrets-manager
+
   # Bootstrap only, and off. With no users in the database Quay's
   # /api/v1/user/initialize creates the first account and hands back a
   # token, which is the only way in without a browser. It refuses as soon
