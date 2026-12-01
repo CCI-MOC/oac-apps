@@ -2,9 +2,9 @@
 # The registry itself. Sync wave 2: the config bundle has to exist before
 # the operator reads it, and External Secrets writes that in wave 1.
 #
-# postgres, clair, clairpostgres, route and tls are all left managed. The
-# operator sizes and upgrades them, and taking any of them over means owning
-# a Postgres major-version upgrade by hand later.
+# Which components the operator manages is values.registry.components; see
+# there for why the list has to be complete.
+
 apiVersion: quay.redhat.com/v1
 kind: QuayRegistry
 metadata:
@@ -15,19 +15,12 @@ metadata:
     argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
 spec:
   configBundleSecret: {{ .Values.registry.storage.configBundleSecret }}
+  # Listed in the order the operator's own alm-examples uses, and complete:
+  # a component the list omits is treated as unmanaged, not defaulted to
+  # managed, so omitting postgres gives a registry with no database.
   components:
-    # Unmanaged: the bucket is COSI's and the credentials are the config
-    # bundle's. Managed objectstorage would try to install ODF/NooBaa.
-    - kind: objectstorage
-      managed: false
-    - kind: clair
-      managed: {{ .Values.registry.components.clair }}
-    - kind: clairpostgres
-      managed: {{ .Values.registry.components.clair }}
-    - kind: mirror
-      managed: {{ .Values.registry.components.mirror }}
-    - kind: horizontalpodautoscaler
-      managed: {{ .Values.registry.components.horizontalpodautoscaler }}
-    - kind: monitoring
-      managed: {{ .Values.registry.components.monitoring }}
+{{- range $kind, $managed := .Values.registry.components }}
+    - kind: {{ $kind }}
+      managed: {{ $managed }}
+{{- end }}
 {{- end }}

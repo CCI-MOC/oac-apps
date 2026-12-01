@@ -2,6 +2,7 @@ suite: Object storage for Quay
 templates:
   - templates/bucket.yaml
   - templates/quayregistry.yaml
+  - templates/operator.yaml
 set:
   enabled: true
 
@@ -80,11 +81,61 @@ tests:
             managed: false
         template: templates/quayregistry.yaml
 
-  - it: should keep postgres and the route managed
+  - it: should keep the registry, its database, cache, route and TLS managed
     asserts:
-      - notContains:
+      - contains:
+          path: spec.components
+          content:
+            kind: quay
+            managed: true
+        template: templates/quayregistry.yaml
+      - contains:
           path: spec.components
           content:
             kind: postgres
+            managed: true
+        template: templates/quayregistry.yaml
+      - contains:
+          path: spec.components
+          content:
+            kind: redis
+            managed: true
+        template: templates/quayregistry.yaml
+      - contains:
+          path: spec.components
+          content:
+            kind: route
+            managed: true
+        template: templates/quayregistry.yaml
+      - contains:
+          path: spec.components
+          content:
+            kind: tls
+            managed: true
+        template: templates/quayregistry.yaml
+
+  # An absent component is treated as unmanaged, not defaulted to managed,
+  # so a short list produces a registry with no database and no route. The
+  # operator then refuses to roll out and Argo still reports Synced.
+  - it: should list every component the operator knows about
+    asserts:
+      - lengthEqual:
+          path: spec.components
+          count: 11
+        template: templates/quayregistry.yaml
+
+  # Both set means RolloutBlocked, "monitoring is only supported in
+  # AllNamespaces mode", and no registry is ever created.
+  - it: should not ask for monitoring while the operator owns one namespace
+    asserts:
+      - equal:
+          path: spec.targetNamespaces[0]
+          value: quay
+        template: templates/operator.yaml
+        documentIndex: 1
+      - contains:
+          path: spec.components
+          content:
+            kind: monitoring
             managed: false
         template: templates/quayregistry.yaml
