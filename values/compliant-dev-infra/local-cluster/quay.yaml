@@ -25,7 +25,7 @@ registry:
   oidc:
     enabled: false
     issuer: https://sso.massopen.cloud/realms/moc/
-    clientSecretRemoteKey: cluster/compliant-dev-infra/quay-oidc
+    clientSecretRemoteKey: cluster/compliant-dev-infra/keycloak-oidc-quay
 
   # Off. It was on long enough to make the quayadmin account on 2026-12-01
   # and has no business being on in a steady state; Quay refuses the
