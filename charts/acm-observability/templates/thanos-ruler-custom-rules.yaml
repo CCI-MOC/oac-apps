@@ -301,6 +301,35 @@ data:
             severity: warning
 
       # Autopilot not deployed on OAC yet.
+      # Copy of EtcdBackupStale from charts/etcd-backup. That one runs in user
+      # workload monitoring, whose alerts stay in the cluster's own Alertmanager.
+      - name: etcd-backup
+        rules:
+
+        - alert: EtcdBackupStale
+          annotations:
+            summary: >-
+              {{ "{{ $labels.cluster }}" }} etcd backup {{ "{{ $labels.cronjob }}" }}
+              has no successful run for 26 hours
+            description: >-
+              CronJob {{ "{{ $labels.cronjob }}" }} in namespace etcd-backup on cluster
+              {{ "{{ $labels.cluster }}" }} has no successful Job in the last 26h.
+          expr: |
+            (
+              time() - max by (cluster, cronjob) (kube_cronjob_status_last_successful_time{namespace="etcd-backup"})
+                > 26 * 3600
+            )
+            or
+            (
+              max by (cluster, cronjob) (kube_cronjob_status_last_schedule_time{namespace="etcd-backup"})
+              unless max by (cluster, cronjob) (kube_cronjob_status_last_successful_time{namespace="etcd-backup"})
+            )
+            unless on (cluster, cronjob)
+              max by (cluster, cronjob) (kube_cronjob_spec_suspend{namespace="etcd-backup"} == 1)
+          for: 30m
+          labels:
+            severity: warning
+
       - name: IBM autopilot
         rules:
 
