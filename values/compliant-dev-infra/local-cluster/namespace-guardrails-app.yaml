@@ -240,6 +240,62 @@ guardrails:
       services.nodeports: '0'
       services.loadbalancers: '0'
   multicluster-engine:
+    # Measured on the hub 2026-11-30, from Route, webhook and APIService
+    # registrations and from the pods' own socket tables sampled over four
+    # passes. Deliberately NOT from ACS flow data: MOC-issues #837 shows the
+    # collector is CPU-throttled, so an absence of flows is weak evidence.
+    # Ingress only - egress for this namespace is still open on #756.
+    ingress:
+      sameNamespace: true
+      # Six Routes, resolved through each Service's targetPort to the POD
+      # port: assisted-image-service and hcp-cli-download (8080),
+      # assisted-service (8090), cluster-proxy-addon-anp (8091),
+      # agent-registration (9091), cluster-proxy-addon-user (9092).
+      routerPorts: [8080, 8090, 8091, 9091, 9092]
+      # The API server calling in: ocm-proxyserver serves three aggregated
+      # APIs on 6443, ocm-webhook on 8000, and agentinstalladmission,
+      # discovery-operator and the MCE operator webhook on 9443. Observed as
+      # the OVN node management addresses (10.x.y.2), which is how
+      # host-network traffic is SNATed on this fleet.
+      hostNetworkPorts: [6443, 8000, 9443]
+      monitoringPorts: [8080, 8090, 8443]
+    extraPolicies:
+      # The MCE console is an OpenShift console plugin (ConsolePlugin "mce"
+      # -> console-mce-console:3000). The console pod proxies the browser's
+      # request, so this arrives from openshift-console and is none of
+      # router, host-network or monitoring. Without it the MCE console tabs
+      # break for everyone, immediately and visibly.
+      - name: allow-console-plugin
+        spec:
+          podSelector:
+            matchLabels:
+              app: console-mce
+          policyTypes: [Ingress]
+          ingress:
+            - from:
+                - namespaceSelector:
+                    matchLabels:
+                      kubernetes.io/metadata.name: openshift-console
+              ports:
+                - {port: 3000, protocol: TCP}
+      # Argo CD reaches managed clusters through the cluster-proxy addon:
+      # openshift-gitops-application-controller-0 -> 9092, seen in every
+      # sampling pass. The Service selector also carries a chart-version
+      # label; only `component` is matched here so a chart bump does not
+      # silently stop selecting the pod.
+      - name: allow-gitops-cluster-proxy
+        spec:
+          podSelector:
+            matchLabels:
+              component: cluster-proxy-addon-user
+          policyTypes: [Ingress]
+          ingress:
+            - from:
+                - namespaceSelector:
+                    matchLabels:
+                      kubernetes.io/metadata.name: openshift-gitops
+              ports:
+                - {port: 9092, protocol: TCP}
     quota:
       pods: '50'
       # The agent install service (cim in acm.yaml): database 100Gi, files
@@ -270,6 +326,61 @@ guardrails:
       services.nodeports: '0'
       services.loadbalancers: '0'
   open-cluster-management:
+    # Measured as for multicluster-engine above. Ingress only; egress is
+    # still open on #756.
+    ingress:
+      sameNamespace: true
+      # One Route: acm-cli-downloads -> pod port 8443.
+      routerPorts: [8443]
+      # Webhooks the API server calls: multicluster-operators-application on
+      # 9442, and channels, observability, multiclusterhub, propagator and
+      # submariner-addon on 9443.
+      hostNetworkPorts: [9442, 9443]
+      # search-indexer, search-api, search-collector, the hub operator and
+      # the insights / grc-policy-propagator kube-rbac-proxies.
+      monitoringPorts: [3010, 4010, 5010, 8383, 8443]
+    extraPolicies:
+      # ConsolePlugin "acm" -> console-chart-console-v2:3000, as for MCE.
+      - name: allow-console-plugin
+        spec:
+          podSelector:
+            matchLabels:
+              app: console-chart-v2
+              component: console
+          policyTypes: [Ingress]
+          ingress:
+            - from:
+                - namespaceSelector:
+                    matchLabels:
+                      kubernetes.io/metadata.name: openshift-console
+              ports:
+                - {port: 3000, protocol: TCP}
+      # Two flows from multicluster-engine that no registration reveals and
+      # only sampling found:
+      #   ocm-proxyserver -> search-indexer:3010. This is how a MANAGED
+      #   cluster's search-collector reaches the hub. It holds a kubeconfig
+      #   for the hub API server, not a Route, and the hub proxies the call
+      #   through the aggregated API in multicluster-engine. Denying it
+      #   breaks search for every managed cluster while the hub's own
+      #   local-cluster collector keeps working, so it would look like a
+      #   search bug rather than a policy one.
+      #   console-mce-console -> search-api:4010, for the console's search.
+      - name: allow-mce-search
+        spec:
+          podSelector:
+            matchExpressions:
+              - key: name
+                operator: In
+                values: [search-indexer, search-api]
+          policyTypes: [Ingress]
+          ingress:
+            - from:
+                - namespaceSelector:
+                    matchLabels:
+                      kubernetes.io/metadata.name: multicluster-engine
+              ports:
+                - {port: 3010, protocol: TCP}
+                - {port: 4010, protocol: TCP}
     quota:
       pods: '50'
       persistentvolumeclaims: '2'
@@ -532,6 +643,22 @@ guardrails:
       services.nodeports: '0'
       services.loadbalancers: '0'
   open-cluster-management-observability:
+    # Measured as above. Nothing outside the namespace reaches these pods
+    # except the router and the two monitoring stacks - no webhooks, no
+    # aggregated APIs, and no cross-namespace callers in any sampling pass.
+    # Managed clusters' metrics-collectors remote-write through the
+    # observatorium-api Route, so 19291 needs no entry of its own, and
+    # alertmanager's 9094 gossip is covered by sameNamespace.
+    ingress:
+      sameNamespace: true
+      # Four Routes: observatorium-api public (8080), rbac-query-proxy
+      # (8443), alertmanager oauth-proxy (9095), grafana (9443).
+      routerPorts: [8080, 8443, 9095, 9443]
+      # Collectors (8080), observatorium internal (8081), thanos query and
+      # query-frontend (9090), alertmanager kube-rbac-proxy (9096),
+      # memcached exporters (9150), thanos-rule reloader (9533), and the
+      # thanos components' own http ports (10902).
+      monitoringPorts: [8080, 8081, 9090, 9096, 9150, 9533, 10902]
     quota:
       pods: '70'
       persistentvolumeclaims: '26'
