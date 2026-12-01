@@ -51,6 +51,17 @@ registry:
     isSecure: true
     storagePath: /quay
 
+  # Serve blob downloads through Quay instead of redirecting clients to a
+  # pre-signed object-storage URL. On by default here because the redirect
+  # cannot work in this topology: the S3 endpoint is the object-storage-proxy
+  # Service's pinned ClusterIP, which only resolves and routes inside a
+  # cluster. A client outside one follows the redirect and times out against
+  # 172.30.0.53. Pushes are unaffected -- those go through Quay already --
+  # so the symptom is a registry that accepts images and cannot serve them.
+  # The cost is that blob traffic crosses quay-app rather than going straight
+  # to storage, so it is CPU and bandwidth on those pods.
+  featureProxyStorage: true
+
   # Bootstrap only, and off. With no users in the database Quay's
   # /api/v1/user/initialize creates the first account and hands back a
   # token, which is the only way in without a browser. It refuses as soon

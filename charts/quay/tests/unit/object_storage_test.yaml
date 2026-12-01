@@ -139,3 +139,14 @@ tests:
             kind: monitoring
             managed: false
         template: templates/quayregistry.yaml
+
+  # The S3 endpoint is a ClusterIP, so a pre-signed redirect is unroutable
+  # from outside the cluster: the registry accepts images and then cannot
+  # serve them. Verified against a real push on 2026-12-01.
+  - it: should serve blobs through Quay rather than redirecting to storage
+    asserts:
+      - matchRegex:
+          path: spec.target.template.data["config.yaml"]
+          pattern: "FEATURE_PROXY_STORAGE: true"
+        documentIndex: 6
+        template: templates/bucket.yaml
