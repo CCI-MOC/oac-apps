@@ -39,6 +39,12 @@ spec:
                 continue: true
                 matchers:
                   - alertname = "Watchdog"
+              # alerts1 gets everything with a severity, alerts2 the MOC 1.0 subset.
+              - receiver: slack-alerts1
+                continue: true
+                group_by: [managed_cluster, alertname]
+                matchers:
+                  - severity =~ "critical|warning|info"
               - receiver: slack-alerts2
                 group_by: [managed_cluster, alertname, namespace, persistentvolumeclaim]
                 matchers:
