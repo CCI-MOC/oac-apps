@@ -111,6 +111,9 @@ spec:
         # is the operator's to manage, and a key set here would be a key the
         # operator stops reconciling.
         config.yaml: |
+{{- with .Values.registry.hostname }}
+          SERVER_HOSTNAME: {{ . }}
+{{- end }}
 {{- if .Values.registry.featureProxyStorage }}
           # Blob downloads go through Quay; see registry.featureProxyStorage.
           FEATURE_PROXY_STORAGE: true

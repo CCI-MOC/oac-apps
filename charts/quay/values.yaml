@@ -51,6 +51,16 @@ registry:
     isSecure: true
     storagePath: /quay
 
+  # The hostname Quay serves on, and the host the operator gives its Route.
+  # Empty means the operator derives one, which is how you end up with
+  # moc-quay-quay-quay.apps...: the registry name, the component suffix the
+  # operator appends, and the namespace, all of which happen to contain
+  # "quay". Setting this is cosmetic but it is a name people type for years.
+  # Anything under the cluster's .apps domain resolves on the wildcard and is
+  # covered by the wildcard certificate, so a short name needs no DNS or TLS
+  # work.
+  hostname: ""
+
   # Serve blob downloads through Quay instead of redirecting clients to a
   # pre-signed object-storage URL. On by default here because the redirect
   # cannot work in this topology: the S3 endpoint is the object-storage-proxy

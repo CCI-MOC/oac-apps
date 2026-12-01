@@ -150,3 +150,23 @@ tests:
           pattern: "FEATURE_PROXY_STORAGE: true"
         documentIndex: 6
         template: templates/bucket.yaml
+
+  # Left unset the operator derives moc-quay-quay-quay.apps..., which is the
+  # registry name, its own suffix and the namespace all containing "quay".
+  - it: should serve on the hostname asked for
+    set:
+      registry.hostname: registry.example.int
+    asserts:
+      - matchRegex:
+          path: spec.target.template.data["config.yaml"]
+          pattern: "SERVER_HOSTNAME: registry.example.int"
+        documentIndex: 6
+        template: templates/bucket.yaml
+
+  - it: should let the operator pick when no hostname is given
+    asserts:
+      - notMatchRegex:
+          path: spec.target.template.data["config.yaml"]
+          pattern: "SERVER_HOSTNAME"
+        documentIndex: 6
+        template: templates/bucket.yaml
