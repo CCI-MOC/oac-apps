@@ -1,0 +1,28 @@
+suite: Quay renders only when asked for
+templates:
+  - templates/operator.yaml
+  - templates/bucket.yaml
+  - templates/quayregistry.yaml
+
+# Quay is an operator, a registry, two Postgres instances and a scanner. It
+# must not appear on a hub whose values file has not asked for it, and the
+# default is off, so a missing values file leaves nothing behind.
+tests:
+  - it: should render nothing by default
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: should render the operator, the bucket chain and the registry when enabled
+    set:
+      enabled: true
+    asserts:
+      - hasDocuments:
+          count: 3
+        template: templates/operator.yaml
+      - hasDocuments:
+          count: 7
+        template: templates/bucket.yaml
+      - hasDocuments:
+          count: 1
+        template: templates/quayregistry.yaml

@@ -1,0 +1,90 @@
+suite: Object storage for Quay
+templates:
+  - templates/bucket.yaml
+  - templates/quayregistry.yaml
+set:
+  enabled: true
+
+# The chain from the FlashBlade bucket to Quay is held together by names
+# only. A wrong one still syncs green in Argo, and Quay then comes up with
+# no storage and refuses to accept a push.
+tests:
+  - it: should let the BucketAccess point at the BucketClaim
+    asserts:
+      - equal:
+          path: metadata.name
+          value: moc-quay
+        documentIndex: 0
+        template: templates/bucket.yaml
+      - equal:
+          path: spec.bucketClaimName
+          value: moc-quay
+        documentIndex: 1
+        template: templates/bucket.yaml
+      - equal:
+          path: spec.credentialsSecretName
+          value: bucketclaim-moc-quay
+        documentIndex: 1
+        template: templates/bucket.yaml
+
+  - it: should read the credentials the BucketAccess writes
+    asserts:
+      - equal:
+          path: spec.data[0].remoteRef.key
+          value: bucketclaim-moc-quay
+        documentIndex: 6
+        template: templates/bucket.yaml
+      - equal:
+          path: spec.data[0].remoteRef.property
+          value: BucketInfo
+        documentIndex: 6
+        template: templates/bucket.yaml
+
+  - it: should write the config bundle the registry reads
+    asserts:
+      - equal:
+          path: spec.target.name
+          value: quay-config-bundle
+        documentIndex: 6
+        template: templates/bucket.yaml
+      - equal:
+          path: spec.configBundleSecret
+          value: quay-config-bundle
+        template: templates/quayregistry.yaml
+
+  - it: should put the storage stanza and nothing else in the bundle
+    asserts:
+      - matchRegex:
+          path: spec.target.template.data["config.yaml"]
+          pattern: "DISTRIBUTED_STORAGE_CONFIG"
+        documentIndex: 6
+        template: templates/bucket.yaml
+      - matchRegex:
+          path: spec.target.template.data["config.yaml"]
+          pattern: "RadosGWStorage"
+        documentIndex: 6
+        template: templates/bucket.yaml
+      # A key set here is a key the operator stops reconciling.
+      - notMatchRegex:
+          path: spec.target.template.data["config.yaml"]
+          pattern: "SUPER_USERS|DATABASE_SECRET_KEY|SERVER_HOSTNAME"
+        documentIndex: 6
+        template: templates/bucket.yaml
+
+  - it: should leave object storage unmanaged so the operator does not install ODF
+    asserts:
+      - contains:
+          path: spec.components
+          content:
+            kind: objectstorage
+            managed: false
+        template: templates/quayregistry.yaml
+
+  - it: should keep postgres and the route managed
+    asserts:
+      - notContains:
+          path: spec.components
+          content:
+            kind: postgres
+            managed: false
+        template: templates/quayregistry.yaml

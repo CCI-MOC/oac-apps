@@ -1,0 +1,22 @@
+# Red Hat Quay on the test hub (MOC-issues #812).
+#
+# This is the only hub where it is on. #812 asks for a FIPS-compliant Quay
+# "in the MOC compliant environment", and compliant-dev-infra is what exists
+# of that environment today: it runs in FIPS mode, it has the FlashBlade S3
+# endpoint Quay needs for object storage, and its three R440s sit under 10%
+# CPU. Production is a separate hardware request and a separate values file.
+enabled: true
+
+registry:
+  name: moc-quay
+  components:
+    # On, because #812 names Clair as part of what makes Quay useful for
+    # compliance. Worth revisiting: ACS Scanner V4 already indexes every
+    # image these clusters run, centrally, so this is a second scanner
+    # rather than the first.
+    clair: true
+    # Nothing mirrors into this registry yet.
+    mirror: false
+    # Load is a handful of pulls, not a reason to autoscale.
+    horizontalpodautoscaler: false
+    monitoring: true

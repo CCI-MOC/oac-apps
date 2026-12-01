@@ -1,0 +1,9 @@
+apiVersion: v2
+name: quay
+description: Install Red Hat Quay as a registry for the compliant clusters
+type: application
+version: 0.1.0
+dependencies:
+  - name: operator-library
+    version: "0.1.0"
+    repository: "file://../operator-library"

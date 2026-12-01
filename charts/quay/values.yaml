@@ -1,0 +1,61 @@
+# Red Hat Quay on the hub, as a registry the compliant clusters can pull
+# from without reaching the Internet (MOC-issues #812).
+#
+# Off by default. The ApplicationSet that carries this chart is gated on a
+# hub being marked compliant, and this flag gates it again, so the chart
+# renders nothing until a hub's values file turns it on. Quay is a large
+# install -- an operator, a registry, two Postgres instances and Clair --
+# and it should never arrive on a hub by accident.
+enabled: false
+
+namespace: quay
+
+# Quay ships ServiceMonitors written for platform monitoring, so the
+# platform Prometheus must be allowed to read this namespace or the metrics
+# are collected nowhere (MOC-issues #834).
+namespaceLabels:
+  openshift.io/cluster-monitoring: "true"
+
+operatorgroup:
+  targetNamespaces: true
+
+# quay-operator 5.0.0 on the stable-5.0 channel declares
+# features.operators.openshift.io/fips-compliant=true, which is what
+# MOC-issues #812 asks for. It also declares disconnected and proxy-aware.
+subscription:
+  channel: stable-5.0
+  name: quay-operator
+  source: redhat-operators
+  sourceNamespace: openshift-marketplace
+  installPlanApproval: Automatic
+
+registry:
+  name: moc-quay
+
+  # Object storage is deliberately unmanaged. The operator's managed
+  # objectstorage component wants ODF/NooBaa, which this cluster does not
+  # run; instead Quay is pointed at the FlashBlade through the in-cluster
+  # object-storage-proxy, the same S3 endpoint LokiStack and ACM
+  # observability already use.
+  storage:
+    bucketClassName: fb-bucket
+    bucketAccessClassName: fb-access-rw
+    # The config bundle the operator reads. Built by External Secrets from
+    # the credentials COSI writes, so no key is ever committed.
+    configBundleSecret: quay-config-bundle
+    # Quay's RadosGWStorage driver speaks plain S3 against a named host,
+    # which is what the proxy serves. The endpoint's certificate comes from
+    # letsencrypt-prod-dns01, so it is publicly trusted and Quay needs no
+    # extra CA.
+    port: 443
+    isSecure: true
+    storagePath: /quay
+
+  # Clair is the container scanner MOC-issues #812 calls out. It duplicates
+  # some of what ACS Scanner V4 already does centrally, so this is a
+  # deliberate choice rather than a default worth keeping unexamined.
+  components:
+    clair: true
+    mirror: false
+    horizontalpodautoscaler: false
+    monitoring: true
