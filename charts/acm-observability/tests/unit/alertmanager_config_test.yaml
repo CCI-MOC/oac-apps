@@ -120,6 +120,9 @@ tests:
           pattern: 'alertname = "Watchdog"'
       - matchRegex:
           path: spec.target.template.data["alertmanager.yaml"]
+          pattern: 'severity =~ "critical\|warning\|info"'
+      - matchRegex:
+          path: spec.target.template.data["alertmanager.yaml"]
           pattern: "CustomStoragePersistentVolume"
       - matchRegex:
           path: spec.target.template.data["alertmanager.yaml"]
