@@ -111,6 +111,10 @@ spec:
         # is the operator's to manage, and a key set here would be a key the
         # operator stops reconciling.
         config.yaml: |
+{{- if .Values.registry.featureUserInitialize }}
+          # Bootstrap only; see registry.featureUserInitialize.
+          FEATURE_USER_INITIALIZE: true
+{{- end }}
           DISTRIBUTED_STORAGE_CONFIG:
             default:
               - RadosGWStorage

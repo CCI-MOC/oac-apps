@@ -12,3 +12,5 @@ enabled: true
 
 registry:
   name: moc-quay
+  # On to make the first account, for the push test. Off again after.
+  featureUserInitialize: true

@@ -51,6 +51,15 @@ registry:
     isSecure: true
     storagePath: /quay
 
+  # Bootstrap only, and off. With no users in the database Quay's
+  # /api/v1/user/initialize creates the first account and hands back a
+  # token, which is the only way in without a browser. It refuses as soon
+  # as any user exists, so it cannot be used twice, but it has no business
+  # being on in a steady state. Turn it on to make the first account, then
+  # turn it off in the same values file. The end state for a registry these
+  # clusters depend on is Keycloak, not local accounts.
+  featureUserInitialize: false
+
   # Every component is listed, including the ones left managed. The operator
   # does not fill in what the list omits -- an absent component is reported
   # "not managed by the operator" and nothing is deployed for it -- so a

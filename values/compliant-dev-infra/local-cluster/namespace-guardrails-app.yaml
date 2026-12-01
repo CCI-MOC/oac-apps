@@ -499,12 +499,18 @@ guardrails:
     # open-cluster-management-observability. A default-deny without these
     # would take out hub log storage and ACM metrics storage at once.
     #
-    # ACS named each client pod individually. Allowing the two namespaces on
-    # the two ports instead is deliberate: the generated selectors include
+    # ACS named each client pod individually. Allowing the namespaces on the
+    # two ports instead is deliberate: the generated selectors include
     # shard labels such as store.observatorium.io/shard, which change when
     # Thanos is rescaled, and a policy that breaks on a rescale is worse
     # than one scoped a namespace wider. Ports are the pods' 8080 and 8443;
     # the Service's 80 and 443 target its named http and https ports.
+    #
+    # quay joins them as a third client (MOC-issues #812). Quay keeps image
+    # layers in object storage, so without this its registry pods cannot
+    # reach the bucket at all: the storage check fails with "context
+    # deadline exceeded" and quay-app crash-loops, having never logged a
+    # connection refusal, because a default-deny drops the packet.
     ingress: {}
     extraPolicies:
       - name: allow-ingress-object-store-clients
@@ -521,6 +527,9 @@ guardrails:
                 - namespaceSelector:
                     matchLabels:
                       kubernetes.io/metadata.name: open-cluster-management-observability
+                - namespaceSelector:
+                    matchLabels:
+                      kubernetes.io/metadata.name: quay
               ports:
                 - {protocol: TCP, port: 8443}
                 - {protocol: TCP, port: 8080}
