@@ -39,3 +39,23 @@ tests:
     asserts:
       - notExists:
           path: spec.template.spec.tolerations
+
+  # A proxy pod on a node whose br-storage has no uplink cannot reach the
+  # backend, yet still passes readiness and still joins the Service. With
+  # internalTrafficPolicy: Cluster that poisons a share of every client's
+  # requests (MOC-issues #842), so this has to be settable.
+  - it: should place pods only on the nodes asked for
+    template: templates/daemonset.yaml
+    set:
+      nodeSelector:
+        node-role.kubernetes.io/worker: ""
+    asserts:
+      - equal:
+          path: spec.template.spec.nodeSelector["node-role.kubernetes.io/worker"]
+          value: ""
+
+  - it: should run everywhere when no nodes are named, as it always has
+    template: templates/daemonset.yaml
+    asserts:
+      - notExists:
+          path: spec.template.spec.nodeSelector
