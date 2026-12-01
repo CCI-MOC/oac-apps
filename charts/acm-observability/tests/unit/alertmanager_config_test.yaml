@@ -24,6 +24,9 @@ tests:
           path: spec.target.name
           value: alertmanager-config
       - equal:
+          path: spec.target.creationPolicy
+          value: Merge
+      - equal:
           path: spec.secretStoreRef
           value:
             name: aws-secrets-manager
@@ -71,7 +74,31 @@ tests:
     asserts:
       - matchRegex:
           path: spec.target.template.data["alertmanager.yaml"]
-          pattern: 'api_url: "{{ .slack_api_url_1 }}"'
+          pattern: 'api_url: "\{\{ \.slack_api_url_1 \}\}"'
+
+  # Without printf, External Secrets executes these itself and the Secret fails.
+  - it: should hand Alertmanager's own template calls to external-secrets as literals
+    set:
+      alertmanager.enabled: true
+      alertmanager.alerts1.awsKey: moc/alertmanager/slack-test-alerts1
+      alertmanager.alerts2.awsKey: moc/alertmanager/slack-test-alerts2
+    asserts:
+      - matchRegex:
+          path: spec.target.template.data["alertmanager.yaml"]
+          pattern: "title: .\\{\\{ printf "
+      - matchRegex:
+          path: spec.target.template.data["alertmanager.yaml"]
+          pattern: "text: .\\{\\{ printf "
+      - matchRegex:
+          path: spec.target.template.data["alertmanager.yaml"]
+          pattern: "printf .\\{\\{ template .*slack\\.default\\.title"
+      # A title that external-secrets would try to execute itself.
+      - notMatchRegex:
+          path: spec.target.template.data["alertmanager.yaml"]
+          pattern: "title: .\\{\\{ template"
+      - notMatchRegex:
+          path: spec.target.template.data["alertmanager.yaml"]
+          pattern: "text: .\\{\\{ template"
 
   - it: should use opt-in routing with null as the default receiver
     set:
