@@ -12,6 +12,12 @@ enabled: true
 
 registry:
   name: moc-quay
+  # Push-created repositories are public. This registry exists so the
+  # compliant clusters can pull without reaching the Internet, and private
+  # repositories would mean a pull secret in every consuming chart. The
+  # registry is reachable only over the management VPN on an internal
+  # address, so that boundary is the access control.
+  createPrivateRepoOnPush: false
   # Without this the operator derives moc-quay-quay-quay.apps..., which has
   # "quay" in it three times over: once from the registry name, once from the
   # suffix the operator appends, once from the namespace. Nobody should have

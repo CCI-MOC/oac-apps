@@ -232,3 +232,23 @@ tests:
           count: 1
         documentIndex: 6
         template: templates/bucket.yaml
+
+  # A registry whose job is letting clusters pull without reaching the
+  # Internet should not make every consumer carry a pull secret.
+  - it: should make push-created repositories public when asked
+    set:
+      registry.createPrivateRepoOnPush: false
+    asserts:
+      - matchRegex:
+          path: spec.target.template.data["config.yaml"]
+          pattern: "CREATE_PRIVATE_REPO_ON_PUSH: false"
+        documentIndex: 6
+        template: templates/bucket.yaml
+
+  - it: should keep Quay's own default when not asked
+    asserts:
+      - notMatchRegex:
+          path: spec.target.template.data["config.yaml"]
+          pattern: "CREATE_PRIVATE_REPO_ON_PUSH"
+        documentIndex: 6
+        template: templates/bucket.yaml
