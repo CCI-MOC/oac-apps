@@ -91,7 +91,7 @@ tests:
           pattern: "text: .\\{\\{ printf "
       - matchRegex:
           path: spec.target.template.data["alertmanager.yaml"]
-          pattern: "printf .\\{\\{ template .*slack\\.default\\.title"
+          pattern: "printf .\\{\\{ template .*moc\\.title"
       # A title that external-secrets would try to execute itself.
       - notMatchRegex:
           path: spec.target.template.data["alertmanager.yaml"]
@@ -127,3 +127,26 @@ tests:
       - matchRegex:
           path: spec.target.template.data["alertmanager.yaml"]
           pattern: "CustomCronJob"
+
+  - it: should load the MOC 1.0 style Slack templates
+    set:
+      alertmanager.enabled: true
+      alertmanager.alerts1.awsKey: moc/alertmanager/slack-test-alerts1
+      alertmanager.alerts2.awsKey: moc/alertmanager/slack-test-alerts2
+    asserts:
+      - matchRegex:
+          path: spec.target.template.data["alertmanager.yaml"]
+          pattern: "- /etc/alertmanager/config/\\*\\.tmpl"
+      - matchRegex:
+          path: spec.target.template.data["moc.tmpl"]
+          pattern: 'define "moc\.title"'
+      - matchRegex:
+          path: spec.target.template.data["moc.tmpl"]
+          pattern: 'define "moc\.text"'
+      # Wrapped in a raw string, or External Secrets executes the templates itself.
+      - matchRegex:
+          path: spec.target.template.data["moc.tmpl"]
+          pattern: "^\\{\\{`\n"
+      - matchRegex:
+          path: spec.target.template.data["moc.tmpl"]
+          pattern: "\n`\\}\\}\n$"

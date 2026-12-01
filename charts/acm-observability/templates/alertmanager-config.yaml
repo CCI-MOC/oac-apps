@@ -26,6 +26,8 @@ spec:
     template:
       data:
         alertmanager.yaml: |
+          templates:
+            - /etc/alertmanager/config/*.tmpl
           route:
             receiver: default
             group_by: [managed_cluster, alertname, namespace]
@@ -92,16 +94,21 @@ spec:
               slack_configs:
                 - channel: '{{ .Values.alertmanager.alerts1.channel }}'
                   api_url: "{{ "{{ .slack_api_url_1 }}" }}"
-                  title: '{{ `{{ printf "{{ template \"slack.default.title\" . }}" }}` }}'
-                  text: '{{ `{{ printf "{{ template \"slack.default.text\" . }}" }}` }}'
+                  title: '{{ `{{ printf "{{ template \"moc.title\" . }}" }}` }}'
+                  text: '{{ `{{ printf "{{ template \"moc.text\" . }}" }}` }}'
                   send_resolved: true
             - name: slack-alerts2
               slack_configs:
                 - channel: '{{ .Values.alertmanager.alerts2.channel }}'
                   api_url: "{{ "{{ .slack_api_url_2 }}" }}"
-                  title: '{{ `{{ printf "{{ template \"slack.default.title\" . }}" }}` }}'
-                  text: '{{ `{{ printf "{{ template \"slack.default.text\" . }}" }}` }}'
+                  title: '{{ `{{ printf "{{ template \"moc.title\" . }}" }}` }}'
+                  text: '{{ `{{ printf "{{ template \"moc.text\" . }}" }}` }}'
                   send_resolved: true
+        # Raw string, so External Secrets passes the Alertmanager templates through.
+        moc.tmpl: |
+          {{ "{{`" }}
+          {{- include "acm-observability.alertmanagerTemplates" . | nindent 10 }}
+          {{ "`}}" }}
   data:
     - secretKey: slack_api_url_1
       remoteRef:
