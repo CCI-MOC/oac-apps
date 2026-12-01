@@ -16,7 +16,7 @@ spec:
       app.kubernetes.io/instance: cert-manager
       app.kubernetes.io/name: cert-manager
   endpoints:
-    - port: tcp-prometheus-servicemonitor
+    - port: http-metrics
       interval: 30s
       path: /metrics
 ---
