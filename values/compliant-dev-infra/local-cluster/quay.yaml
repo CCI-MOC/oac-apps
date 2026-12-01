@@ -17,6 +17,16 @@ registry:
   # suffix the operator appends, once from the namespace. Nobody should have
   # to type that.
   hostname: registry.apps.compliant-dev-infra.nist.int.massopen.cloud
+  # Everything is filled in, but off until the Keycloak client exists
+  # (CCI-MOC/moc-keycloak#72) and has written its secret to Secrets Manager.
+  # Turning this on before then renders a config whose client secret cannot
+  # be resolved, the config bundle never builds, and the registry does not
+  # start. Flipping it afterwards is this one boolean.
+  oidc:
+    enabled: false
+    issuer: https://sso.massopen.cloud/realms/moc/
+    clientSecretRemoteKey: cluster/compliant-dev-infra/keycloak-oidc-quay
+
   # Off. It was on long enough to make the quayadmin account on 2026-12-01
   # and has no business being on in a steady state; Quay refuses the
   # endpoint once any user exists, so turning it back on does nothing

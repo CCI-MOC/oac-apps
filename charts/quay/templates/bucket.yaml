@@ -111,6 +111,22 @@ spec:
         # is the operator's to manage, and a key set here would be a key the
         # operator stops reconciling.
         config.yaml: |
+{{- if .Values.registry.oidc.enabled }}
+          AUTHENTICATION_TYPE: OIDC
+          # No local login form. The bootstrap account, if one was ever made,
+          # stays in Quay's database but cannot be used to sign in.
+          FEATURE_DIRECT_LOGIN: false
+          # The block name decides Quay's callback path: MOCSSO_LOGIN_CONFIG
+          # means /oauth2/mocsso/callback. That has to match the redirect URI
+          # registered in CCI-MOC/moc-keycloak, so it is fixed here rather
+          # than made configurable and allowed to drift out of step.
+          MOCSSO_LOGIN_CONFIG:
+            CLIENT_ID: {{ "{{ .oidcClientId }}" }}
+            CLIENT_SECRET: {{ "{{ .oidcClientSecret }}" }}
+            OIDC_SERVER: {{ .Values.registry.oidc.issuer }}
+            SERVICE_NAME: MOC SSO
+            LOGIN_SCOPES: ['openid', 'profile', 'groups']
+{{- end }}
 {{- with .Values.registry.hostname }}
           SERVER_HOSTNAME: {{ . }}
 {{- end }}
@@ -141,4 +157,26 @@ spec:
       remoteRef:
         key: bucketclaim-{{ .Values.registry.name }}
         property: BucketInfo
+{{- if .Values.registry.oidc.enabled }}
+    # A second store for these two. The bucket credentials are COSI's, in this
+    # namespace; the Keycloak client's are in Secrets Manager. One
+    # ExternalSecret can read both because each entry carries its own
+    # sourceRef, and Quay needs them in one config bundle.
+    - secretKey: oidcClientId
+      sourceRef:
+        storeRef:
+          name: {{ .Values.registry.oidc.clientSecretStore }}
+          kind: ClusterSecretStore
+      remoteRef:
+        key: {{ .Values.registry.oidc.clientSecretRemoteKey }}
+        property: client_id
+    - secretKey: oidcClientSecret
+      sourceRef:
+        storeRef:
+          name: {{ .Values.registry.oidc.clientSecretStore }}
+          kind: ClusterSecretStore
+      remoteRef:
+        key: {{ .Values.registry.oidc.clientSecretRemoteKey }}
+        property: client_secret
+{{- end }}
 {{- end }}

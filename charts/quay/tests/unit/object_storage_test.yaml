@@ -170,3 +170,65 @@ tests:
           pattern: "SERVER_HOSTNAME"
         documentIndex: 6
         template: templates/bucket.yaml
+
+  # The registry is pulled from by clusters that must not reach the Internet,
+  # so a local shared account is the wrong shape (MOC-issues #846).
+  - it: should authenticate against MOC SSO when asked
+    set:
+      registry.oidc.enabled: true
+      registry.oidc.issuer: https://sso.example/realms/moc/
+      registry.oidc.clientSecretRemoteKey: cluster/x/quay-oidc
+    asserts:
+      - matchRegex:
+          path: spec.target.template.data["config.yaml"]
+          pattern: "AUTHENTICATION_TYPE: OIDC"
+        documentIndex: 6
+        template: templates/bucket.yaml
+      # Leaving the local form up would defeat the point.
+      - matchRegex:
+          path: spec.target.template.data["config.yaml"]
+          pattern: "FEATURE_DIRECT_LOGIN: false"
+        documentIndex: 6
+        template: templates/bucket.yaml
+      # The block name fixes Quay's callback path and must match the redirect
+      # URI registered in moc-keycloak.
+      - matchRegex:
+          path: spec.target.template.data["config.yaml"]
+          pattern: "MOCSSO_LOGIN_CONFIG"
+        documentIndex: 6
+        template: templates/bucket.yaml
+      # Nobody is an administrator until someone decides who should be.
+      - notMatchRegex:
+          path: spec.target.template.data["config.yaml"]
+          pattern: "SUPER_USERS"
+        documentIndex: 6
+        template: templates/bucket.yaml
+
+  - it: should read the client secret from the other store
+    set:
+      registry.oidc.enabled: true
+      registry.oidc.clientSecretRemoteKey: cluster/x/quay-oidc
+    asserts:
+      - equal:
+          path: spec.data[1].sourceRef.storeRef.name
+          value: aws-secrets-manager
+        documentIndex: 6
+        template: templates/bucket.yaml
+      - equal:
+          path: spec.data[2].remoteRef.property
+          value: client_secret
+        documentIndex: 6
+        template: templates/bucket.yaml
+
+  - it: should leave authentication alone when OIDC is off
+    asserts:
+      - notMatchRegex:
+          path: spec.target.template.data["config.yaml"]
+          pattern: "AUTHENTICATION_TYPE"
+        documentIndex: 6
+        template: templates/bucket.yaml
+      - lengthEqual:
+          path: spec.data
+          count: 1
+        documentIndex: 6
+        template: templates/bucket.yaml
