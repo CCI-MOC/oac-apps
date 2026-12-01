@@ -1,0 +1,172 @@
+suite: Object storage for Quay
+templates:
+  - templates/bucket.yaml
+  - templates/quayregistry.yaml
+  - templates/operator.yaml
+set:
+  enabled: true
+
+# The chain from the FlashBlade bucket to Quay is held together by names
+# only. A wrong one still syncs green in Argo, and Quay then comes up with
+# no storage and refuses to accept a push.
+tests:
+  - it: should let the BucketAccess point at the BucketClaim
+    asserts:
+      - equal:
+          path: metadata.name
+          value: moc-quay
+        documentIndex: 0
+        template: templates/bucket.yaml
+      - equal:
+          path: spec.bucketClaimName
+          value: moc-quay
+        documentIndex: 1
+        template: templates/bucket.yaml
+      - equal:
+          path: spec.credentialsSecretName
+          value: bucketclaim-moc-quay
+        documentIndex: 1
+        template: templates/bucket.yaml
+
+  - it: should read the credentials the BucketAccess writes
+    asserts:
+      - equal:
+          path: spec.data[0].remoteRef.key
+          value: bucketclaim-moc-quay
+        documentIndex: 6
+        template: templates/bucket.yaml
+      - equal:
+          path: spec.data[0].remoteRef.property
+          value: BucketInfo
+        documentIndex: 6
+        template: templates/bucket.yaml
+
+  - it: should write the config bundle the registry reads
+    asserts:
+      - equal:
+          path: spec.target.name
+          value: quay-config-bundle
+        documentIndex: 6
+        template: templates/bucket.yaml
+      - equal:
+          path: spec.configBundleSecret
+          value: quay-config-bundle
+        template: templates/quayregistry.yaml
+
+  - it: should put the storage stanza and nothing else in the bundle
+    asserts:
+      - matchRegex:
+          path: spec.target.template.data["config.yaml"]
+          pattern: "DISTRIBUTED_STORAGE_CONFIG"
+        documentIndex: 6
+        template: templates/bucket.yaml
+      - matchRegex:
+          path: spec.target.template.data["config.yaml"]
+          pattern: "RadosGWStorage"
+        documentIndex: 6
+        template: templates/bucket.yaml
+      # A key set here is a key the operator stops reconciling.
+      - notMatchRegex:
+          path: spec.target.template.data["config.yaml"]
+          pattern: "SUPER_USERS|DATABASE_SECRET_KEY|SERVER_HOSTNAME"
+        documentIndex: 6
+        template: templates/bucket.yaml
+
+  - it: should leave object storage unmanaged so the operator does not install ODF
+    asserts:
+      - contains:
+          path: spec.components
+          content:
+            kind: objectstorage
+            managed: false
+        template: templates/quayregistry.yaml
+
+  - it: should keep the registry, its database, cache, route and TLS managed
+    asserts:
+      - contains:
+          path: spec.components
+          content:
+            kind: quay
+            managed: true
+        template: templates/quayregistry.yaml
+      - contains:
+          path: spec.components
+          content:
+            kind: postgres
+            managed: true
+        template: templates/quayregistry.yaml
+      - contains:
+          path: spec.components
+          content:
+            kind: redis
+            managed: true
+        template: templates/quayregistry.yaml
+      - contains:
+          path: spec.components
+          content:
+            kind: route
+            managed: true
+        template: templates/quayregistry.yaml
+      - contains:
+          path: spec.components
+          content:
+            kind: tls
+            managed: true
+        template: templates/quayregistry.yaml
+
+  # An absent component is treated as unmanaged, not defaulted to managed,
+  # so a short list produces a registry with no database and no route. The
+  # operator then refuses to roll out and Argo still reports Synced.
+  - it: should list every component the operator knows about
+    asserts:
+      - lengthEqual:
+          path: spec.components
+          count: 12
+        template: templates/quayregistry.yaml
+
+  # Both set means RolloutBlocked, "monitoring is only supported in
+  # AllNamespaces mode", and no registry is ever created.
+  - it: should not ask for monitoring while the operator owns one namespace
+    asserts:
+      - equal:
+          path: spec.targetNamespaces[0]
+          value: quay
+        template: templates/operator.yaml
+        documentIndex: 1
+      - contains:
+          path: spec.components
+          content:
+            kind: monitoring
+            managed: false
+        template: templates/quayregistry.yaml
+
+  # The S3 endpoint is a ClusterIP, so a pre-signed redirect is unroutable
+  # from outside the cluster: the registry accepts images and then cannot
+  # serve them. Verified against a real push on 2026-12-01.
+  - it: should serve blobs through Quay rather than redirecting to storage
+    asserts:
+      - matchRegex:
+          path: spec.target.template.data["config.yaml"]
+          pattern: "FEATURE_PROXY_STORAGE: true"
+        documentIndex: 6
+        template: templates/bucket.yaml
+
+  # Left unset the operator derives moc-quay-quay-quay.apps..., which is the
+  # registry name, its own suffix and the namespace all containing "quay".
+  - it: should serve on the hostname asked for
+    set:
+      registry.hostname: registry.example.int
+    asserts:
+      - matchRegex:
+          path: spec.target.template.data["config.yaml"]
+          pattern: "SERVER_HOSTNAME: registry.example.int"
+        documentIndex: 6
+        template: templates/bucket.yaml
+
+  - it: should let the operator pick when no hostname is given
+    asserts:
+      - notMatchRegex:
+          path: spec.target.template.data["config.yaml"]
+          pattern: "SERVER_HOSTNAME"
+        documentIndex: 6
+        template: templates/bucket.yaml

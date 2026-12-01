@@ -1,0 +1,24 @@
+# Red Hat Quay on the test hub (MOC-issues #812).
+#
+# This is the only hub where it is on. #812 asks for a FIPS-compliant Quay
+# "in the MOC compliant environment", and compliant-dev-infra is what exists
+# of that environment today: it runs in FIPS mode, it has the FlashBlade S3
+# endpoint Quay needs for object storage, and its three R440s sit under 10%
+# CPU. Production is a separate hardware request and a separate values file.
+#
+# The component list is the chart's; see charts/quay/values.yaml for why it
+# has to be complete and why monitoring is off.
+enabled: true
+
+registry:
+  name: moc-quay
+  # Without this the operator derives moc-quay-quay-quay.apps..., which has
+  # "quay" in it three times over: once from the registry name, once from the
+  # suffix the operator appends, once from the namespace. Nobody should have
+  # to type that.
+  hostname: registry.apps.compliant-dev-infra.nist.int.massopen.cloud
+  # Off. It was on long enough to make the quayadmin account on 2026-12-01
+  # and has no business being on in a steady state; Quay refuses the
+  # endpoint once any user exists, so turning it back on does nothing
+  # unless the database is reset.
+  featureUserInitialize: false
