@@ -12,5 +12,8 @@ enabled: true
 
 registry:
   name: moc-quay
-  # On to make the first account, for the push test. Off again after.
-  featureUserInitialize: true
+  # Off. It was on long enough to make the quayadmin account on 2026-12-01
+  # and has no business being on in a steady state; Quay refuses the
+  # endpoint once any user exists, so turning it back on does nothing
+  # unless the database is reset.
+  featureUserInitialize: false

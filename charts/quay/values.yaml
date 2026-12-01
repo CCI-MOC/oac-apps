@@ -83,6 +83,10 @@ registry:
     postgres: true
     redis: true
     route: true
+    # The operator adds this one itself if the list omits it, which shows up
+    # as permanent Argo drift on a resource nobody has touched. Declared so
+    # git and the cluster agree.
+    cache: true
     # Managed TLS gives the Route the operator's own generated certificate.
     # This cluster has cert-manager and a Let's Encrypt issuer, so a
     # publicly trusted certificate through the config bundle is a sensible

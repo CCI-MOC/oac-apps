@@ -121,7 +121,7 @@ tests:
     asserts:
       - lengthEqual:
           path: spec.components
-          count: 11
+          count: 12
         template: templates/quayregistry.yaml
 
   # Both set means RolloutBlocked, "monitoring is only supported in
