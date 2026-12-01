@@ -21,6 +21,9 @@ customAllowlist:
     # Memory errors, until the BMC is readable.
     - node_edac_correctable_errors_total
     - node_edac_uncorrectable_errors_total
+    # Cert Manager metrics for Certificate status
+    - certmanager_certificate_ready_status
+    - certmanager_certificate_expiration_timestamp_seconds
   # vllm names its metrics per model, so a list would go stale with the next
   # deployment.
   matches:
