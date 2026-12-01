@@ -9,6 +9,12 @@ securedCluster:
         # are per CPU: at the operator's default 1Gi limit one collector
         # sat at 971Mi and the other was killed (exit 137) in a loop
         # (2026-11-20). Merged with the hub-wide perNode settings.
+        #
+        # CPU raised from the operator's 750m on 2026-11-30: over seven days
+        # the collector on c0-d4 peaked at exactly 0.750 cores on a
+        # five-minute average, pinned against the ceiling, and was throttled
+        # 23.0% of its CFS periods. The true demand is therefore unknown.
+        # Memory is fine as it stands - 1252Mi peak against 3Gi.
         resources:
           requests: {cpu: 50m, memory: 1Gi}
-          limits: {cpu: 750m, memory: 3Gi}
+          limits: {cpu: "2", memory: 3Gi}
