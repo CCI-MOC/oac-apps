@@ -9,3 +9,18 @@ gateways:
     namespace: oac-gateway
     createNamespace: true
     hostname: oac-gateway.apps.compliant-dev-workload0.hcp.nist.int.massopen.cloud
+
+# A deliberately low total limit, as the first thing to prove the gateway can
+# enforce one at all. Counted for the whole gateway, not per client: there is
+# nothing behind it yet worth distinguishing clients for.
+rateLimitPolicies:
+  - name: oac-gateway-smoke
+    namespace: oac-gateway
+    targetRef:
+      kind: Gateway
+      name: oac-gateway
+    limits:
+      smoke:
+        rates:
+          - limit: 5
+            window: 1m

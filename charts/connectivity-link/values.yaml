@@ -33,3 +33,50 @@ kuadrant:
 #     createNamespace: true        # omit if something else owns the namespace
 #     hostname: api.apps.<cluster>.<baseDomain>   # under the router's wildcard
 gateways: []
+
+# Authentication and authorization at the gateway. Authorino checks the
+# request before it reaches an application, so an application behind the
+# gateway does not implement its own login.
+#
+# enforcement defaults to "overrides", which a route-level policy cannot
+# replace. Use "defaults" only where a tenant is meant to be able to swap it.
+#
+# authPolicies:
+#   - name: oac-gateway-sso
+#     namespace: oac-gateway
+#     targetRef:
+#       kind: Gateway
+#       name: oac-gateway
+#     authentication:
+#       moc-sso:
+#         jwt:
+#           # Exactly the iss claim of the tokens, not the discovery URL.
+#           issuerUrl: https://keycloak.apps.<hub>.<baseDomain>/realms/moc
+#     authorization:
+#       in-a-group:
+#         patternMatching:
+#           patterns:
+#             - selector: auth.identity.groups
+#               operator: incl
+#               value: open-accelerator-admins
+authPolicies: []
+
+# Rate limits. A limit without counters is a total for the whole target; add
+# a counter expression for a per-client limit. See the notes in
+# templates/ratelimitpolicies.yaml -- in particular that Limitador counts in
+# memory, so more than one replica multiplies every limit.
+#
+# rateLimitPolicies:
+#   - name: oac-gateway-default
+#     namespace: oac-gateway
+#     targetRef:
+#       kind: Gateway
+#       name: oac-gateway
+#     limits:
+#       per-client:
+#         rates:
+#           - limit: 300
+#             window: 1m
+#         counters:
+#           - expression: request.headers["x-forwarded-for"]
+rateLimitPolicies: []
