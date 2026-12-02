@@ -1,0 +1,10 @@
+# Marks compliant-dev-infra as a hub that runs build-artifact signing:
+# OpenShift Pipelines, Tekton Chains and Trusted Artifact Signer
+# (applicationsets/templates/hub/hub-components-signing.yaml).
+#
+# Separate from compliance.yaml on purpose. Signing is being proven here
+# first; a hub does not get it by being compliant, it gets it by having
+# this file. Without it that ApplicationSet generates nothing.
+#
+# The charts read values/<hub>/local-cluster/{pipelines,rhtas}.yaml and are
+# off by default, so this file alone installs nothing.

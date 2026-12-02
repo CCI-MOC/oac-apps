@@ -1,0 +1,91 @@
+suite: hub-components-signing ApplicationSet
+templates:
+  - templates/hub/hub-components-signing.yaml
+
+tests:
+  - it: should fail closed when hubName is not set
+    asserts:
+      - failedTemplate:
+          errorPattern: hubName must be set
+
+  - it: should be gated on its own signing marker, not the compliance one
+    set:
+      hubName: nist-dev-infra
+    asserts:
+      - hasDocuments:
+          count: 1
+      - containsDocument:
+          kind: ApplicationSet
+          apiVersion: argoproj.io/v1alpha1
+          name: hub-components-signing
+      # The point of the separate ApplicationSet: a compliant hub that has
+      # not asked for signing generates nothing here, so it does not
+      # inherit an empty Application per chart just by being compliant.
+      - equal:
+          path: spec.generators[0].matrix.generators[0].git.files[0].path
+          value: "hosted-clusters/nist-dev-infra/signing.yaml"
+      - notEqual:
+          path: spec.generators[0].matrix.generators[0].git.files[0].path
+          value: "hosted-clusters/nist-dev-infra/compliance.yaml"
+
+  - it: should deploy exactly the two FIPS-compliant signing charts
+    set:
+      hubName: nist-dev-infra
+    asserts:
+      - lengthEqual:
+          path: spec.generators[0].matrix.generators[1].list.elements
+          count: 2
+      - contains:
+          path: spec.generators[0].matrix.generators[1].list.elements
+          content:
+            component: pipelines
+      - contains:
+          path: spec.generators[0].matrix.generators[1].list.elements
+          content:
+            component: rhtas
+      # rhtpa-operator and rhdh declare fips-compliant=false and must not
+      # appear here (compliance/RHADS-PLAN.md).
+      - notContains:
+          path: spec.generators[0].matrix.generators[1].list.elements
+          content:
+            component: rhtpa
+      - notContains:
+          path: spec.generators[0].matrix.generators[1].list.elements
+          content:
+            component: rhdh
+
+  - it: should read the hub's own values files for each component
+    set:
+      hubName: nist-dev-infra
+    asserts:
+      - equal:
+          path: spec.template.spec.source.helm.valueFiles
+          value:
+            - "/values/nist-dev-infra/{{component}}.yaml"
+            - "/values/nist-dev-infra/local-cluster/{{component}}.yaml"
+      - equal:
+          path: spec.template.spec.source.helm.ignoreMissingValueFiles
+          value: true
+
+  # managedFieldsManagers is inert unless Argo compares server-side, so
+  # these three belong together or not at all. Verified on the cluster:
+  # ignoreDifferences alone left the Securesign permanently OutOfSync.
+  - it: should ignore the operator's own fields on the Securesign
+    set:
+      hubName: nist-dev-infra
+    asserts:
+      - equal:
+          path: spec.template.spec.ignoreDifferences[0].group
+          value: rhtas.redhat.com
+      - equal:
+          path: spec.template.spec.ignoreDifferences[0].kind
+          value: Securesign
+      - contains:
+          path: spec.template.spec.ignoreDifferences[0].managedFieldsManagers
+          content: manager
+      - contains:
+          path: spec.template.spec.syncPolicy.syncOptions
+          content: ServerSideApply=true
+      - contains:
+          path: spec.template.spec.syncPolicy.syncOptions
+          content: RespectIgnoreDifferences=true

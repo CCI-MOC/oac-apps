@@ -1,0 +1,98 @@
+{{- $hub := required "hubName must be set" .Values.hubName }}
+# Build-artifact signing for the hub itself: OpenShift Pipelines builds,
+# Tekton Chains signs what a pipeline produces to Trusted Artifact Signer,
+# and Enterprise Contract can then refuse anything unsigned (MOC-issues
+# #812, compliance/APPROVED-SOFTWARE.md).
+#
+# Deliberately a separate ApplicationSet from hub-components-compliance,
+# for two reasons.
+#
+# It has its own marker file, hosted-clusters/<hub>/signing.yaml, so a hub
+# that has not asked for signing generates nothing at all -- not even an
+# empty Application per chart. Signing is being proven on dev and is not
+# something a compliant production hub should inherit by becoming
+# compliant. Adding the two charts to the compliance component list would
+# have done exactly that, since that list is shared by every compliant hub.
+#
+# It also needs sync settings the other compliance charts must not get.
+# ServerSideApply below is required for the Securesign ignoreDifferences
+# rule to work at all, and switching the nine existing compliance charts to
+# server-side apply is a change with nothing to do with signing.
+#
+# Why these two operators and not the rest of the developer suite:
+# rhtas-operator v1.5.1 and openshift-pipelines-operator-rh v1.24.4 both
+# declare features.operators.openshift.io/fips-compliant=true, while
+# rhtpa-operator and rhdh declare false (compliance/RHADS-PLAN.md).
+#
+# Each chart is gated again by its own enabled flag, which defaults to
+# false, so the marker file alone installs nothing.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: hub-components-signing
+  namespace: openshift-gitops
+spec:
+  generators:
+    - matrix:
+        generators:
+          - git:
+              repoURL: https://github.com/CCI-MOC/oac-apps.git
+              revision: main
+              files:
+                - path: "hosted-clusters/{{ $hub }}/signing.yaml"
+          - list:
+              elements:
+                - component: pipelines
+                - component: rhtas
+  template:
+    metadata:
+      name: "hub-{{`{{component}}`}}"
+    spec:
+      project: default
+      source:
+        repoURL: https://github.com/CCI-MOC/oac-apps.git
+        targetRevision: main
+        path: "charts/{{`{{component}}`}}"
+        helm:
+          ignoreMissingValueFiles: true
+          valueFiles:
+            - "/values/{{ $hub }}/{{`{{component}}`}}.yaml"
+            - "/values/{{ $hub }}/local-cluster/{{`{{component}}`}}.yaml"
+      destination:
+        server: https://kubernetes.default.svc
+      # The RHTAS operator defaults almost the whole Securesign spec --
+      # ctlog, trillian, tsa and the rest -- and writes it back under its
+      # own field manager. Without this the resource is permanently
+      # OutOfSync against a minimal spec nobody has edited, which is the
+      # kind of standing yellow that hides a real difference later.
+      #
+      # Known cost, measured rather than assumed: the operator writes back
+      # fields we set too, not only the ones it defaults, so those come
+      # under its manager and this rule then hides our own later edits to
+      # them. Changing securesign.oidc.clientID in git did not show as
+      # OutOfSync and did not apply. Treat a Securesign spec change as
+      # needing a manual sync.
+      #
+      # managedFieldsManagers does nothing on its own: Argo only knows who
+      # owns a field when it compares server-side, so without the two sync
+      # options below the resource stays OutOfSync and the rule looks like
+      # it is being ignored. Verified on the cluster 2026-12-02 -- adding
+      # ignoreDifferences alone left it yellow, adding these cleared it.
+      ignoreDifferences:
+        - group: rhtas.redhat.com
+          kind: Securesign
+          managedFieldsManagers:
+            - manager
+      syncPolicy:
+        syncOptions:
+          - ServerSideApply=true
+          - RespectIgnoreDifferences=true
+        automated:
+          prune: true
+          selfHeal: true
+        retry:
+          limit: 5
+          backoff:
+            duration: 30s
+            factor: 2
+            maxDuration: 10m
