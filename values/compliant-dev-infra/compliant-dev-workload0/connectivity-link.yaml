@@ -8,4 +8,4 @@ gateways:
   - name: oac-gateway
     namespace: oac-gateway
     createNamespace: true
-    hostname: oac-gateway.apps.compliant-dev-workload0.nist.int.massopen.cloud
+    hostname: oac-gateway.apps.compliant-dev-workload0.hcp.nist.int.massopen.cloud
