@@ -19,6 +19,14 @@ spec:
     - port: http-metrics
       interval: 30s
       path: /metrics
+      # The operator serves metrics over HTTPS only, plain HTTP gets a 400.
+      scheme: https
+      tlsConfig:
+        serverName: cert-manager.cert-manager.svc
+        ca:
+          secret:
+            name: cert-manager-metrics-ca
+            key: ca.crt
 ---
 apiVersion: monitoring.coreos.com/v1
 kind: PrometheusRule
