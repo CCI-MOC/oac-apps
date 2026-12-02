@@ -67,9 +67,14 @@ spec:
       # ctlog, trillian, tsa and the rest -- and writes it back under its
       # own field manager. Without this the resource is permanently
       # OutOfSync against a minimal spec nobody has edited, which is the
-      # kind of standing yellow that hides a real difference later. Scoped
-      # to that manager rather than to /spec, so a change we make is still
-      # seen.
+      # kind of standing yellow that hides a real difference later.
+      #
+      # Known cost, measured rather than assumed: the operator writes back
+      # fields we set too, not only the ones it defaults, so those come
+      # under its manager and this rule then hides our own later edits to
+      # them. Changing securesign.oidc.clientID in git did not show as
+      # OutOfSync and did not apply. Treat a Securesign spec change as
+      # needing a manual sync.
       #
       # managedFieldsManagers does nothing on its own: Argo only knows who
       # owns a field when it compares server-side, so without the two sync
