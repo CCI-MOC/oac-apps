@@ -1,0 +1,11 @@
+# Connectivity Link on the workload cluster, where the things worth putting
+# auth and rate limits in front of actually run.
+#
+# One gateway to start with, behind the cluster's own router. The hostname is
+# under the *.apps wildcard issued by letsencrypt-prod-dns01, so clients
+# already trust it and no certificate work is needed.
+gateways:
+  - name: oac-gateway
+    namespace: oac-gateway
+    createNamespace: true
+    hostname: oac-gateway.apps.compliant-dev-workload0.nist.int.massopen.cloud
