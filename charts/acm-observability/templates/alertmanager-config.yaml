@@ -1,0 +1,131 @@
+{{- /*
+MCO owns alertmanager-config; this ExternalSecret overwrites it.
+MOC 1.0 does the same since ACM 2.13. Verify on dev-infra before promoting to prod.
+
+External Secrets renders alertmanager.yaml with the same {{ }} delimiters, so
+printf keeps Alertmanager's own template calls from being executed there.
+*/}}
+{{- if .Values.alertmanager.enabled }}
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: acm-alertmanager-config
+  namespace: {{ .Values.namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    name: aws-secrets-manager
+    kind: ClusterSecretStore
+  target:
+    name: alertmanager-config
+    # MCO creates this Secret as its controller; Owner would fail on that reference.
+    creationPolicy: Merge
+    template:
+      data:
+        alertmanager.yaml: |
+          templates:
+            - /etc/alertmanager/config/*.tmpl
+          route:
+            receiver: default
+            group_by: [managed_cluster, alertname, namespace]
+            group_wait: 5m
+            group_interval: 1d
+            repeat_interval: 1d
+            routes:
+              - receiver: slack-alerts1
+                continue: true
+                matchers:
+                  - alertname = "Watchdog"
+              # alerts1 gets everything with a severity, alerts2 the MOC 1.0 subset.
+              - receiver: slack-alerts1
+                continue: true
+                group_by: [managed_cluster, alertname]
+                matchers:
+                  - severity =~ "critical|warning|info"
+              - receiver: slack-alerts2
+                group_by: [managed_cluster, alertname, namespace, persistentvolumeclaim]
+                matchers:
+                  - alertname =~ "CustomStoragePersistentVolume.*"
+              - receiver: slack-alerts2
+                group_by: [managed_cluster, alertname, namespace, instance]
+                matchers:
+                  - alertname =~ "CustomContainerMemoryUsage"
+              - receiver: slack-alerts2
+                group_by: [managed_cluster, alertname, namespace, pod, container]
+                matchers:
+                  - alertname =~ "CustomContainerCpuUsage"
+              - receiver: slack-alerts2
+                group_by: [managed_cluster, alertname, pool]
+                matchers:
+                  - alertname =~ "CustomCephStorage.*"
+              - receiver: slack-alerts2
+                group_by: [managed_cluster, alertname]
+                matchers:
+                  - alertname =~ "CustomNetworkInterfaceErrors"
+              - receiver: slack-alerts2
+                group_by: [managed_cluster, alertname, instance]
+                matchers:
+                  - alertname =~ "CustomIpmi.*"
+              - receiver: slack-alerts2
+                group_by: [managed_cluster, alertname, node]
+                matchers:
+                  - alertname =~ "CustomNodeNotReady"
+              - receiver: slack-alerts2
+                group_by: [managed_cluster, alertname, node]
+                group_wait: 1m
+                matchers:
+                  - alertname =~ "CustomNodeLowAvailableMemory"
+              - receiver: slack-alerts2
+                group_by: [managed_cluster, alertname]
+                matchers:
+                  - alertname =~ "LokiStackWriteRequestErrors|LokiRequestErrors|LokiRequestLatency|NooBaaBucketErrorState|NooBaaResourceErrorState|ClusterOperatorDown|ClusterOperatorDegraded|ClusterOperatorFlapping|ClusterVersionOperatorDown|ClusterMonitoringOperatorReconciliationErrors"
+              - receiver: slack-alerts2
+                group_by: [managed_cluster, alertname, pool]
+                matchers:
+                  - alertname =~ "CustomBlockedMachineConfigUpdate|CustomMachineConfigHighUnavailable|CustomMachineConfigPoolDegraded"
+              - receiver: slack-alerts2
+                group_by: [managed_cluster, alertname, namespace, cronjob]
+                matchers:
+                  - alertname =~ "CustomCronJob.*"
+              - receiver: slack-alerts2
+                group_by: [cluster, alertname, cronjob]
+                matchers:
+                  - alertname = "EtcdBackupStale"
+              - receiver: slack-alerts2
+                group_by: [managed_cluster, alertname, node, deviceid]
+                matchers:
+                  - alertname =~ "LowPCIeBandwidth|DCGMLevel1Errors|GPUPowerSlowdownEnabled|RemappedRowsActive|DCGMLevel3Errors|PingFailures|PVCAlert|GPUNodeHealth|AutopilotPodsFailing"
+          receivers:
+            - name: default
+            - name: slack-alerts1
+              slack_configs:
+                - channel: '{{ .Values.alertmanager.alerts1.channel }}'
+                  api_url: "{{ "{{ .slack_api_url_1 }}" }}"
+                  title: '{{ `{{ printf "{{ template \"moc.title\" . }}" }}` }}'
+                  text: '{{ `{{ printf "{{ template \"moc.text\" . }}" }}` }}'
+                  send_resolved: true
+            - name: slack-alerts2
+              slack_configs:
+                - channel: '{{ .Values.alertmanager.alerts2.channel }}'
+                  api_url: "{{ "{{ .slack_api_url_2 }}" }}"
+                  title: '{{ `{{ printf "{{ template \"moc.title\" . }}" }}` }}'
+                  text: '{{ `{{ printf "{{ template \"moc.text\" . }}" }}` }}'
+                  send_resolved: true
+        # Raw string, so External Secrets passes the Alertmanager templates through.
+        moc.tmpl: |
+          {{ "{{`" }}
+          {{- include "acm-observability.alertmanagerTemplates" . | nindent 10 }}
+          {{ "`}}" }}
+  data:
+    - secretKey: slack_api_url_1
+      remoteRef:
+        key: {{ .Values.alertmanager.alerts1.awsKey }}
+        property: api_url
+    - secretKey: slack_api_url_2
+      remoteRef:
+        key: {{ .Values.alertmanager.alerts2.awsKey }}
+        property: api_url
+{{- end }}

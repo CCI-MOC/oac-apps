@@ -1,0 +1,550 @@
+# compliant-dev-infra (test hub).
+#
+# Quotas (2026-10-19): every non-platform namespace. Object counts and
+# storage only, sized from what each namespace held then: pods and services
+# at twice the count (rounded up to 5; at least 10 and 5), 2 volumes and
+# 20Gi where none were used, no NodePort or LoadBalancer services.
+#
+# NetworkPolicies: the compliance charts' namespaces, and (2026-10-19) five
+# small ones whose traffic is fully known: two operators that serve only an
+# API server webhook and need only the API server, and three with no
+# ordinary pods. Neither Prometheus scrapes any of the five. ACM,
+# multicluster-engine, HyperShift and the rest wait until a spoke exists,
+# so its traffic can be measured first.
+# Rules taken from jetty (compliance/manifests/17-*, 18-*, 22-* in
+# EldritchJS/oac-eldritch-things).
+guardrails:
+  etcd-backup:
+    ingress: {}
+    # The hub's own backup runs on the host network; the hosted clusters'
+    # backups exec into their etcd pods through the API server.
+    egress:
+      apiAndDns: true
+    quota:
+      pods: '4'
+      # The hub's volume and one per hosted cluster.
+      persistentvolumeclaims: '4'
+      requests.storage: 50Gi
+      services: '0'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  rhacs-operator:
+    ingress:
+      monitoringPorts:
+      - 8443
+    egress:
+      apiAndDns: true
+    quota:
+      pods: '10'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '5'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  stackrox:
+    # The operator ships an ingress policy per pod, so this adds nothing
+    # for the pods running today (checked on both clusters, 2026-11-25):
+    # every one is already selected by one of its policies, and a
+    # deny-all-ingress adds nothing to the union of allows. It is here so
+    # that an ACS pod type arriving without its own policy is closed
+    # rather than open (verify.sh T-25, MOC-issues #832).
+    ingress: {}
+    egress:
+      apiAndDns: true
+      sameNamespace: true
+    extraPolicies:
+    - name: allow-egress-https-feeds
+      spec:
+        podSelector:
+          matchExpressions:
+          - key: app
+            operator: In
+            values:
+            - central
+            - scanner-v4-indexer
+        policyTypes:
+        - Egress
+        egress:
+        - ports:
+          - protocol: TCP
+            port: 443
+    quota:
+      pods: '45'
+      persistentvolumeclaims: '8'
+      requests.storage: 1Ti
+      services: '20'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  assisted-installer:
+    quota:
+      pods: '10'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '5'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  cert-manager:
+    # Ingress only (MOC-issues #756). Every listener is accounted for: the
+    # API server calls the webhook on pod port 10250 (its Service's 443
+    # targets it), and 9402 is the metrics port the hosted clusters' entry
+    # already allows. 9403 and 6080 are healthz, probed by kubelet, which
+    # NetworkPolicy does not affect.
+    ingress:
+      hostNetworkPorts: [10250]
+      monitoringPorts: [9402]
+    quota:
+      pods: '10'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '10'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  cert-manager-operator:
+    # Ingress only: one pod, one listener, 8443 metrics, as on the hosted
+    # clusters.
+    ingress:
+      monitoringPorts: [8443]
+    quota:
+      pods: '10'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '5'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  default-broker:
+    # No pods at all (counted 2026-11-27): ACM and HyperShift keep their
+    # objects here, not workloads, so a default-deny both ways denies
+    # nothing that exists. MOC-issues #756.
+    ingress: {}
+    egress: {}
+    quota:
+      pods: '10'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '5'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  external-dns-operator:
+    ingress:
+      hostNetworkPorts: [9443]
+      # oac-apps#302 labelled this namespace openshift.io/cluster-monitoring
+      # so the platform Prometheus would read its ServiceMonitor. The label
+      # alone is not enough here: the default-deny below still drops the
+      # scrape, and a blocked scrape times out rather than being refused, so
+      # it reads as "context deadline exceeded" and not as a policy denial.
+      # 8443 is the kube-rbac-proxy the operator's monitor targets.
+      monitoringPorts: [8443]
+    egress:
+      apiAndDns: true
+    extraPolicies:
+    # external-dns writes the hosted clusters' records in Route 53. Its
+    # endpoints have no fixed addresses, so: HTTPS to anything outside the
+    # private ranges, from the external-dns pods only.
+    - name: allow-egress-route53
+      spec:
+        podSelector:
+          matchLabels:
+            app.kubernetes.io/name: external-dns
+        policyTypes: [Egress]
+        egress:
+        - to:
+          - ipBlock:
+              cidr: 0.0.0.0/0
+              except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16]
+          ports:
+          - port: 443
+            protocol: TCP
+    quota:
+      pods: '10'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '5'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  external-secrets:
+    quota:
+      pods: '10'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '10'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  hive:
+    # Ingress only: the only listener is hiveadmission on 9443, an
+    # aggregated APIService the API server calls. The controllers' 2112 and
+    # 6060 are metrics and pprof that nothing scrapes here.
+    ingress:
+      hostNetworkPorts: [9443]
+    quota:
+      pods: '10'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '10'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  hypershift:
+    # Ingress only: 9443 is the webhook the API server calls, 9000 the
+    # scraped metrics port. 8081 is healthz, probed by kubelet.
+    ingress:
+      hostNetworkPorts: [9443]
+      monitoringPorts: [9000]
+    quota:
+      pods: '10'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '5'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  local-cluster:
+    # No pods at all (counted 2026-11-27): ACM and HyperShift keep their
+    # objects here, not workloads, so a default-deny both ways denies
+    # nothing that exists. MOC-issues #756.
+    ingress: {}
+    egress: {}
+    quota:
+      pods: '10'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '5'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  # MetalLB ships a NetworkPolicy, but it selects only the controller pods
+  # (app=metallb,component=controller). The operator's own two pods are not
+  # covered, so the namespace was open in both directions (MOC-issues #832).
+  # speaker is hostNetwork, so no policy here applies to it either way: this
+  # closes the operator, it does not protect the speakers. Measured with
+  # ACS's Network Graph over seven days; see the hosted-clusters values for
+  # what was observed. The entry is deliberately identical on both, and the
+  # note there about MetalLB's unscraped metrics (MOC-issues #834) applies
+  # here too, including that fixing it needs no change to this entry.
+  metallb-system:
+    ingress:
+      hostNetworkPorts: [9443, 8080, 7472]
+    egress:
+      apiAndDns: true
+    quota:
+      pods: '15'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '15'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  moc-metrics-collector:
+    ingress: {}
+    egress: {}
+    quota:
+      pods: '10'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '5'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  multicluster-engine:
+    quota:
+      pods: '50'
+      # The agent install service (cim in acm.yaml): database 100Gi, files
+      # 500Gi, images 200Gi.
+      persistentvolumeclaims: '5'
+      requests.storage: 1Ti
+      services: '30'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  nfs-tls:
+    ingress: {}
+    egress: {}
+    quota:
+      pods: '10'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '5'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  node-labels:
+    ingress: {}
+    egress: {}
+    quota:
+      pods: '10'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '5'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  open-cluster-management:
+    quota:
+      pods: '50'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '40'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  open-cluster-management-agent:
+    # Ingress only: the klusterlet and its agents dial the hub outbound. No
+    # Service, no declared port.
+    ingress: {}
+    quota:
+      pods: '10'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '5'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  open-cluster-management-agent-addon:
+    # Held back at first because ACS's generator returned "allow all" for four
+    # of the eight pods, meaning it saw inbound it could not attribute. The
+    # Network Graph says what that was: port 8000 to all four and 8888 to
+    # cluster-proxy, from an unattributed in-cluster source. Both are
+    # livenessProbe ports on /healthz, so the source is the kubelet, which
+    # NetworkPolicy does not govern. Nothing else reached them in seven days,
+    # including the agents' other listeners (workmgr 8080, cluster-proxy 8093
+    # and 7443, managed-serviceaccount 38080 and 38081), so those stay closed.
+    #
+    # What is left is the scrape: 8443 on the four policy and hypershift
+    # agents, and 8388 for mc-subscription-metrics.
+    #
+    # The hosted clusters' entry allows ingress on 8888 and 8000 for
+    # cluster-proxy. On this hub's copy that is redundant for the reason
+    # above, and worth re-checking there rather than assumed.
+    ingress:
+      monitoringPorts: [8443, 8388]
+    quota:
+      pods: '20'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '10'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  open-cluster-management-global-set:
+    # No pods at all (counted 2026-11-27): ACM and HyperShift keep their
+    # objects here, not workloads, so a default-deny both ways denies
+    # nothing that exists. MOC-issues #756.
+    ingress: {}
+    egress: {}
+    quota:
+      pods: '10'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '5'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  open-cluster-management-hub:
+    # Ingress only: the three webhook Deployments listen on 9443 and the
+    # API server calls them. The controllers declare no ports.
+    ingress:
+      hostNetworkPorts: [9443]
+    quota:
+      pods: '40'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '10'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  open-cluster-management-policies:
+    # No pods at all (counted 2026-11-27): ACM and HyperShift keep their
+    # objects here, not workloads, so a default-deny both ways denies
+    # nothing that exists. MOC-issues #756.
+    ingress: {}
+    egress: {}
+    quota:
+      pods: '10'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '5'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  patch-operator:
+    ingress:
+      hostNetworkPorts: [9443]
+      # oac-apps#302 labelled this namespace openshift.io/cluster-monitoring
+      # so the platform Prometheus would read its ServiceMonitor. The label
+      # alone is not enough here: the default-deny below still drops the
+      # scrape, and a blocked scrape times out rather than being refused, so
+      # it reads as "context deadline exceeded" and not as a policy denial.
+      # 8443 is the kube-rbac-proxy the operator's monitor targets.
+      monitoringPorts: [8443]
+    egress:
+      apiAndDns: true
+    quota:
+      pods: '10'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '10'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  portworx:
+    # Ingress only: 9443 is the operator's webhook, called by the API
+    # server, and 8999 and 9091 are the scraped metrics ports. 9814 is CSI
+    # internal and nothing reaches it. px-pure-csi-node is hostNetwork and
+    # so outside NetworkPolicy entirely, which is why this namespace is
+    # only half closed by it.
+    ingress:
+      hostNetworkPorts: [9443]
+      monitoringPorts: [8999, 9091]
+    quota:
+      pods: '15'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '10'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  # Namespaces that appeared with stage D and object storage (sized
+  # 2026-10-23, same rule as above). Quota only: their traffic is not
+  # measured yet. open-cluster-management-observability held 34 pods, 20
+  # services and 13 volumes (436Gi: Thanos receivers, store, compactor,
+  # Alertmanager).
+  clusters:
+    # No pods at all (counted 2026-11-27): ACM and HyperShift keep their
+    # objects here, not workloads, so a default-deny both ways denies
+    # nothing that exists. MOC-issues #756.
+    ingress: {}
+    egress: {}
+    quota:
+      pods: '10'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '10'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  container-object-storage-system:
+    # Ingress only: one pod, no Service and no declared port, so nothing
+    # addresses it. The COSI driver creates buckets outbound.
+    ingress: {}
+    quota:
+      pods: '10'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '5'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  hardware-inventory:
+    # No pods at all (counted 2026-11-27): ACM and HyperShift keep their
+    # objects here, not workloads, so a default-deny both ways denies
+    # nothing that exists. MOC-issues #756.
+    ingress: {}
+    egress: {}
+    quota:
+      pods: '10'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '5'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  klusterlet-compliant-dev-workload0:
+    # Ingress only: as klusterlet-andalusia.
+    ingress: {}
+    quota:
+      pods: '10'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '5'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  compliant-dev-workload0:
+    # No pods at all (counted 2026-11-27): ACM and HyperShift keep their
+    # objects here, not workloads, so a default-deny both ways denies
+    # nothing that exists. MOC-issues #756.
+    ingress: {}
+    egress: {}
+    quota:
+      pods: '10'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '5'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  # andalusia (2026-11-24): its ManagedCluster and klusterlet namespaces, as
+  # for compliant-dev-workload0. Its control plane namespace too: the
+  # hosted-cluster chart's machine-limit quota, which covers
+  # clusters-compliant-dev-workload0, is for agent clusters only, and
+  # andalusia is KubeVirt. Sized from 65 pods, 25 services (one
+  # LoadBalancer) and three 8Gi etcd volumes, with room for a roll.
+  andalusia:
+    # No pods at all (counted 2026-11-27): ACM and HyperShift keep their
+    # objects here, not workloads, so a default-deny both ways denies
+    # nothing that exists. MOC-issues #756.
+    ingress: {}
+    egress: {}
+    quota:
+      pods: '10'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '5'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  klusterlet-andalusia:
+    # Ingress only: the registration and work agents dial the managed
+    # cluster outbound. No Service, no declared port.
+    ingress: {}
+    quota:
+      pods: '10'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '5'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  clusters-andalusia:
+    quota:
+      pods: '130'
+      persistentvolumeclaims: '6'
+      requests.storage: 50Gi
+      services: '50'
+      services.nodeports: '2'
+      services.loadbalancers: '2'
+  object-storage-proxy:
+    # Measured with ACS's policy generator 2026-11-27, because this one is
+    # not enumerable: it is the FlashBlade's S3 endpoint and its clients are
+    # ordinary pods, invisible in any webhook, ServiceMonitor or Route.
+    # Eight of them, in two namespaces, all using it as their object store:
+    # LokiStack's ingester and compactor in openshift-logging, and Thanos
+    # receive, compact, rule and the three store shards in
+    # open-cluster-management-observability. A default-deny without these
+    # would take out hub log storage and ACM metrics storage at once.
+    #
+    # ACS named each client pod individually. Allowing the namespaces on the
+    # two ports instead is deliberate: the generated selectors include
+    # shard labels such as store.observatorium.io/shard, which change when
+    # Thanos is rescaled, and a policy that breaks on a rescale is worse
+    # than one scoped a namespace wider. Ports are the pods' 8080 and 8443;
+    # the Service's 80 and 443 target its named http and https ports.
+    #
+    # quay joins them as a third client (MOC-issues #812). Quay keeps image
+    # layers in object storage, so without this its registry pods cannot
+    # reach the bucket at all: the storage check fails with "context
+    # deadline exceeded" and quay-app crash-loops, having never logged a
+    # connection refusal, because a default-deny drops the packet.
+    ingress: {}
+    extraPolicies:
+      - name: allow-ingress-object-store-clients
+        spec:
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: object-storage-proxy
+          policyTypes: [Ingress]
+          ingress:
+            - from:
+                - namespaceSelector:
+                    matchLabels:
+                      kubernetes.io/metadata.name: openshift-logging
+                - namespaceSelector:
+                    matchLabels:
+                      kubernetes.io/metadata.name: open-cluster-management-observability
+                - namespaceSelector:
+                    matchLabels:
+                      kubernetes.io/metadata.name: quay
+              ports:
+                - {protocol: TCP, port: 8443}
+                - {protocol: TCP, port: 8080}
+    quota:
+      pods: '10'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '5'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  open-cluster-management-observability:
+    quota:
+      pods: '70'
+      persistentvolumeclaims: '26'
+      requests.storage: 900Gi
+      services: '40'
+      services.nodeports: '0'
+      services.loadbalancers: '0'

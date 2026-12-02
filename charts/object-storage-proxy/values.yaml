@@ -1,7 +1,28 @@
 namespace: object-storage-proxy
 
+# Which nodes run a proxy pod. Empty means every node, which is the default
+# because it is what every cluster using this chart has always had.
+#
+# It is worth setting. The proxy reaches object storage over a secondary
+# Multus network, and a node whose br-storage bridge has no physical uplink
+# cannot reach the backend at all. The pod still starts, still passes its own
+# readiness probe -- which only checks HAProxy's frontend -- and is still
+# registered as a Service endpoint. Because the Service is
+# internalTrafficPolicy: Cluster, every client in the cluster then has its
+# requests spread across working and non-working proxies alike, and sees
+# HAProxy's "503 <NOSRV>" for a share of them. Pod placement does not affect
+# who can reach the Service, so there is nothing to gain from running a proxy
+# on a node that cannot serve one.
+#
+# compliant-dev-infra hit exactly this on its three masters (MOC-issues #842).
+# Whether the other hubs have it too is unverified.
+nodeSelector: {}
+
 # Tolerations for the proxy pods. The default tolerates any NoSchedule taint so
-# the proxy runs on tainted nodes such as our GPU nodes.
+# the proxy runs on tainted nodes such as our GPU nodes. Note that this is also
+# what places a pod on a master; nodeSelector above is the way to keep it off
+# one, since narrowing this would stop the proxy running on tainted GPU nodes
+# where it is wanted.
 tolerations:
   - operator: Exists
     effect: NoSchedule

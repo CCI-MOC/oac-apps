@@ -1,0 +1,41 @@
+# compliant-dev-infra (test hub). Central on the hub, and the hub's own
+# SecuredCluster. Hosted clusters would later get SecuredClusters that
+# report to this Central.
+central:
+  enabled: true
+  spec:
+    central:
+      exposure:
+        route:
+          enabled: true
+      # Database PVC on the default StorageClass; nothing to set until the
+      # hub has one.
+    egress:
+      connectivityPolicy: Online
+securedCluster:
+  enabled: true
+  clusterName: compliant-dev-infra
+  centralEndpoint: central.stackrox.svc:443
+  spec:
+    admissionControl:
+      listenOnCreates: true
+      listenOnEvents: true
+      listenOnUpdates: true
+    perNode:
+      collector:
+        collection: CORE_BPF
+        # The operator's default CPU limit is 750m. Measured 2026-11-30 over
+        # seven days, the busiest collectors here peak at 0.64 cores on a
+        # five-minute average, so the average never reaches the limit - but
+        # CFS accounts per 100ms period, and the bursts inside those periods
+        # are clipped: s1d was throttled 28.3% of its periods and s3a 24.7%,
+        # against 1-5% on the quieter nodes. A throttled collector drops
+        # flows, and the Network Graph is the evidence base for the egress
+        # NetworkPolicies in MOC-issues #756, where a missing edge reads as
+        # "nothing talks to this" and becomes a deny. Peak memory is 604Mi
+        # against the 1Gi default, so only CPU moves.
+        resources:
+          requests: {cpu: 50m, memory: 320Mi}
+          limits: {cpu: "2", memory: 1Gi}
+    scannerV4:
+      scannerComponent: AutoSense

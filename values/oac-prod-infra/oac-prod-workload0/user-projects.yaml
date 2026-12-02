@@ -10,7 +10,9 @@ projects:
         role: edit
     quota:
       hard:
-        requests.nvidia.com/gpu: "4"
+        requests.nvidia.com/gpu: "1"
+        requests.memory: "64Gi"
+        limits.memory: "64Gi"
 
   - name: noah-labs
     requester: memalhot@redhat.com

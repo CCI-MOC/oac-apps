@@ -11,14 +11,16 @@ not to satisfy the check.
 
 A chart lists this one as a dependency, includes "namespace-guardrails.render"
 with its root context, and takes .Values.guardrails: a map of namespace to
-settings, empty by default. Per namespace, every key is optional:
+settings, empty by default; a namespace set to null renders nothing.
+Per namespace, every key is optional:
   quota:    ResourceQuota spec.hard. Object counts and storage only: a
             cpu/memory quota rejects pods that set no requests, which
             vendor operator pods often do.
   ingress:  default-deny ingress plus
               sameNamespace: true          pods in the namespace
-              monitoringPorts: [...]       from openshift-monitoring
+              monitoringPorts: [...]       from either monitoring stack
               hostNetworkPorts: [...]      from host-network (API server webhooks)
+              routerPorts: [...]           from the IngressController (Routes)
   egress:   default-deny egress plus
               apiAndDns: true              API server and DNS
               sameNamespace: true          pods in the namespace
@@ -28,6 +30,8 @@ an operator already ships ingress policies).
 */}}
 {{- define "namespace-guardrails.render" -}}
 {{- range $ns, $c := .Values.guardrails }}
+{{- /* A namespace set to null renders nothing. */}}
+{{- if $c }}
 {{- with $c.quota }}
 ---
 apiVersion: v1
@@ -71,10 +75,19 @@ spec:
 {{- end }}
 {{- with $i.monitoringPorts }}
 ---
+# A namespace outside openshift-* is scraped by user-workload Prometheus in
+# openshift-user-workload-monitoring, not by the platform stack in
+# openshift-monitoring, and some namespaces are scraped by both. Selecting
+# openshift-monitoring by name therefore misses the scraper that actually
+# calls: the target times out rather than being refused, so it shows up as
+# "context deadline exceeded" and not as a policy denial. OpenShift labels
+# both monitoring namespaces network.openshift.io/policy-group=monitoring
+# for exactly this, so one rule covers both tiers and keeps covering them if
+# a third is ever added.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: allow-platform-monitoring
+  name: allow-monitoring
   namespace: {{ $ns }}
 spec:
   podSelector: {}
@@ -83,7 +96,7 @@ spec:
     - from:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: openshift-monitoring
+              network.openshift.io/policy-group: monitoring
       ports:
         {{- range . }}
         - {port: {{ . }}, protocol: TCP}
@@ -106,6 +119,41 @@ spec:
         - namespaceSelector:
             matchLabels:
               policy-group.network.openshift.io/host-network: ""
+      ports:
+        {{- range . }}
+        - {port: {{ . }}, protocol: TCP}
+        {{- end }}
+{{- end }}
+{{- with $i.routerPorts }}
+---
+# A namespace with a Route needs the IngressController's traffic, and that
+# traffic is not always attributed to openshift-ingress. The default
+# IngressController on this fleet uses the HostNetwork publishing strategy,
+# so its router pods are host-network and OVN-Kubernetes attributes them to
+# the host-network policy group instead of to their namespace; a second
+# controller for the hosted clusters' routes runs on the pod network and is
+# attributed to openshift-ingress. Both are allowed here, so the policy is
+# right under either strategy and survives one being changed.
+#
+# These are POD ports. The router connects to the Service's targetPort, not
+# to its port, and a named targetPort resolves against the pod's container
+# port.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-ingress-from-router
+  namespace: {{ $ns }}
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              policy-group.network.openshift.io/host-network: ""
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: openshift-ingress
       ports:
         {{- range . }}
         - {port: {{ . }}, protocol: TCP}
@@ -171,6 +219,7 @@ metadata:
   namespace: {{ $ns }}
 spec:
   {{- toYaml .spec | nindent 2 }}
+{{- end }}
 {{- end }}
 {{- end }}
 {{- end -}}
