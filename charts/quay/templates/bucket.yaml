@@ -111,6 +111,11 @@ spec:
         # is the operator's to manage, and a key set here would be a key the
         # operator stops reconciling.
         config.yaml: |
+{{- if not .Values.registry.createPrivateRepoOnPush }}
+          # Push-created repositories are public; see
+          # registry.createPrivateRepoOnPush.
+          CREATE_PRIVATE_REPO_ON_PUSH: false
+{{- end }}
 {{- if .Values.registry.oidc.enabled }}
           AUTHENTICATION_TYPE: OIDC
           # No local login form. The bootstrap account, if one was ever made,

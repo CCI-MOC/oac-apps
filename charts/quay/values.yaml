@@ -61,6 +61,20 @@ registry:
   # work.
   hostname: ""
 
+  # Whether a repository created by a push starts private. Quay's default is
+  # true; left unset this chart keeps it, so nothing changes for a registry
+  # that has not asked.
+  #
+  # Setting it false suits a registry whose whole job is letting clusters
+  # pull without reaching the Internet: no pull secret has to be wired into
+  # every consuming chart, and repinning an image at this registry becomes a
+  # one-line change rather than a credential to distribute and rotate. What
+  # it gives up is that anything pushed is readable by anyone who can reach
+  # the registry, so the network boundary is doing the access control -- here
+  # that is the management VPN and an internal address. A registry on a
+  # different footing should leave this alone and wire up read-only robots.
+  createPrivateRepoOnPush: true
+
   # Serve blob downloads through Quay instead of redirecting clients to a
   # pre-signed object-storage URL. On by default here because the redirect
   # cannot work in this topology: the S3 endpoint is the object-storage-proxy
