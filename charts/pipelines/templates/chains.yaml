@@ -1,0 +1,36 @@
+{{- if and .Values.enabled .Values.chains.enabled }}
+{{- $c := .Values.chains }}
+# Tekton Chains signing to this cluster's Trusted Artifact Signer.
+#
+# The operator creates TektonConfig "config" and owns most of it. This sets
+# only the chain keys, applied server-side so the operator keeps the rest;
+# without ServerSideApply the two fight over the whole object.
+#
+# Sync wave 2: the Subscription in wave 0 has to install the operator, and
+# the operator has to create this object, before these fields can be set.
+#
+# Note the types, which the CRD does not make obvious and which fail
+# quietly: signers.x509.fulcio.enabled is a boolean, transparency.enabled is
+# a string. Passing a boolean for the second is rejected by the API server.
+apiVersion: operator.tekton.dev/v1alpha1
+kind: TektonConfig
+metadata:
+  name: config
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  targetNamespace: {{ $c.targetNamespace }}
+  chain:
+    signers.x509.fulcio.enabled: true
+    signers.x509.fulcio.address: {{ required "chains.fulcioURL is required when chains.enabled" $c.fulcioURL | quote }}
+    signers.x509.fulcio.issuer: {{ required "chains.oidcIssuer is required when chains.enabled: it must match the cluster's authentication.spec.serviceAccountIssuer" $c.oidcIssuer | quote }}
+    # filesystem, because the identity is a projected service account token
+    # on disk rather than a cloud metadata service or SPIFFE.
+    signers.x509.fulcio.provider: filesystem
+    signers.x509.identity.token.file: {{ $c.tokenFile | quote }}
+    signers.x509.tuf.mirror.url: {{ required "chains.tufURL is required when chains.enabled" $c.tufURL | quote }}
+    # A string, not a boolean. See above.
+    transparency.enabled: "true"
+    transparency.url: {{ required "chains.rekorURL is required when chains.enabled" $c.rekorURL | quote }}
+{{- end }}

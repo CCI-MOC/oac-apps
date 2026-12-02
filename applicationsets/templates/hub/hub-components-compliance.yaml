@@ -39,6 +39,14 @@ spec:
                 # Gated again by enabled in the chart's values, so it
                 # renders nothing on a hub that has not asked for it.
                 - component: quay
+                # Signing: Tekton builds, Chains signs to Trusted Artifact
+                # Signer, Enterprise Contract can then refuse what is not
+                # signed. Both operators declare fips-compliant=true, which
+                # is why these two and not the rest of the suite
+                # (compliance/RHADS-PLAN.md). Each is gated again by its
+                # own enabled flag.
+                - component: pipelines
+                - component: rhtas
   template:
     metadata:
       name: "hub-{{`{{component}}`}}"
@@ -55,7 +63,28 @@ spec:
             - "/values/{{ $hub }}/local-cluster/{{`{{component}}`}}.yaml"
       destination:
         server: https://kubernetes.default.svc
+      # The RHTAS operator defaults almost the whole Securesign spec --
+      # ctlog, trillian, tsa and the rest -- and writes it back under its
+      # own field manager. Without this the resource is permanently
+      # OutOfSync against a minimal spec nobody has edited, which is the
+      # kind of standing yellow that hides a real difference later. Scoped
+      # to that manager rather than to /spec, so a change we make is still
+      # seen.
+      #
+      # managedFieldsManagers does nothing on its own: Argo only knows who
+      # owns a field when it compares server-side, so without the two sync
+      # options below the resource stays OutOfSync and the rule looks like
+      # it is being ignored. Verified on the cluster 2026-12-02 -- adding
+      # ignoreDifferences alone left it yellow, adding these cleared it.
+      ignoreDifferences:
+        - group: rhtas.redhat.com
+          kind: Securesign
+          managedFieldsManagers:
+            - manager
       syncPolicy:
+        syncOptions:
+          - ServerSideApply=true
+          - RespectIgnoreDifferences=true
         automated:
           prune: true
           selfHeal: true

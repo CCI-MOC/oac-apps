@@ -32,11 +32,15 @@ tests:
             component: file-integrity
       - lengthEqual:
           path: spec.generators[0].matrix.generators[1].list.elements
-          count: 11
+          count: 13
       - contains:
           path: spec.generators[0].matrix.generators[1].list.elements
           content:
             component: quay
+      - contains:
+          path: spec.generators[0].matrix.generators[1].list.elements
+          content:
+            component: rhtas
       - contains:
           path: spec.generators[0].matrix.generators[1].list.elements
           content:
