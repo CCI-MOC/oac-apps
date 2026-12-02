@@ -118,6 +118,13 @@ tests:
       - matchRegex:
           path: spec.target.template.data["alertmanager.yaml"]
           pattern: 'alertname = "Watchdog"'
+      # Heartbeat every 6h without RESOLVED, the HA pods flap Watchdog otherwise.
+      - matchRegex:
+          path: spec.target.template.data["alertmanager.yaml"]
+          pattern: 'repeat_interval: 6h'
+      - matchRegex:
+          path: spec.target.template.data["alertmanager.yaml"]
+          pattern: 'send_resolved: false'
       - matchRegex:
           path: spec.target.template.data["alertmanager.yaml"]
           pattern: 'severity =~ "critical\|warning\|info"'

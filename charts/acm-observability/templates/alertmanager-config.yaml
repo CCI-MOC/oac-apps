@@ -35,8 +35,11 @@ spec:
             group_interval: 1d
             repeat_interval: 1d
             routes:
-              - receiver: slack-alerts1
+              # Heartbeat: one "OK" per cluster every 6h, no RESOLVED messages.
+              - receiver: slack-alerts1-heartbeat
                 continue: true
+                group_by: [managed_cluster, alertname]
+                repeat_interval: 6h
                 matchers:
                   - alertname = "Watchdog"
               # alerts1 gets everything with a severity, alerts2 the MOC 1.0 subset.
@@ -107,6 +110,13 @@ spec:
                   title: '{{ `{{ printf "{{ template \"moc.title\" . }}" }}` }}'
                   text: '{{ `{{ printf "{{ template \"moc.text\" . }}" }}` }}'
                   send_resolved: true
+            - name: slack-alerts1-heartbeat
+              slack_configs:
+                - channel: '{{ .Values.alertmanager.alerts1.channel }}'
+                  api_url: "{{ "{{ .slack_api_url_1 }}" }}"
+                  title: '{{ `{{ printf "{{ template \"moc.heartbeat\" . }}" }}` }}'
+                  text: ""
+                  send_resolved: false
             - name: slack-alerts2
               slack_configs:
                 - channel: '{{ .Values.alertmanager.alerts2.channel }}'
