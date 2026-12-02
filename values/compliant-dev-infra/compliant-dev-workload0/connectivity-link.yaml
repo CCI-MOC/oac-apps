@@ -42,7 +42,17 @@ rateLimitPolicies:
 # Authorino does not check the audience claim on its own, so the
 # authorization rule below is what actually narrows this to one caller.
 # Without it any token the cluster issued to any service account would pass
-# authentication and be allowed through.
+# authentication and be allowed through. Measured on 2026-12-02: the named
+# subject gets 200, another service account's token 403, no token 401, a
+# malformed token 401.
+#
+# The gateway-client ServiceAccount this names is not in git. It is a hand
+# made test identity, so a rebuild from this repo restores the policy and
+# nothing that satisfies it. Deliberate for a proof -- a chart that hands
+# out client identities is the wrong place for them -- but it does mean
+# this entry is a demonstration and not a working control yet. Whatever
+# ends up consuming the gateway should own its own identity and this
+# subject should change to it.
 authPolicies:
   - name: oac-gateway-auth
     namespace: oac-gateway
