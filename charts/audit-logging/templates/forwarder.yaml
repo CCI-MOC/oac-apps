@@ -1,4 +1,8 @@
-{{- if or .Values.forwarder.clusterAudit .Values.forwarder.hostedControlPlanes }}
+{{- $f := .Values.forwarder }}
+{{- if and (or $f.applicationLogs $f.infrastructureLogs) (not .Values.loki.enabled) }}
+{{- fail "forwarder.applicationLogs and infrastructureLogs need loki.enabled: forwarding them to a hub is not built yet" }}
+{{- end }}
+{{- if or $f.clusterAudit $f.hostedControlPlanes $f.applicationLogs $f.infrastructureLogs }}
 apiVersion: v1
 kind: ServiceAccount
 metadata:
@@ -8,7 +12,8 @@ metadata:
     argocd.argoproj.io/sync-wave: "1"
 {{- $roles := list "logging-collector-logs-writer" }}
 {{- if .Values.forwarder.clusterAudit }}{{ $roles = append $roles "collect-audit-logs" }}{{ end }}
-{{- if .Values.forwarder.hostedControlPlanes }}{{ $roles = append $roles "collect-application-logs" }}{{ end }}
+{{- if or $f.hostedControlPlanes $f.applicationLogs }}{{ $roles = append $roles "collect-application-logs" }}{{ end }}
+{{- if $f.infrastructureLogs }}{{ $roles = append $roles "collect-infrastructure-logs" }}{{ end }}
 {{- range $roles }}
 ---
 apiVersion: rbac.authorization.k8s.io/v1
@@ -38,8 +43,10 @@ metadata:
 spec:
   serviceAccount:
     name: audit-collector
-  {{- if .Values.forwarder.hostedControlPlanes }}
+  {{- if or $f.hostedControlPlanes $f.applicationLogs }}
   inputs:
+  {{- end }}
+  {{- if $f.hostedControlPlanes }}
     # The hosted API servers' audit logs, as their audit-logs sidecars
     # stream them. They land in Loki's application tenant, readable by
     # whoever can read the clusters-<name> namespace.
@@ -49,6 +56,15 @@ spec:
         includes:
           - namespace: "clusters-*"
             container: audit-logs
+  {{- end }}
+  {{- if $f.applicationLogs }}
+    # Workload logs. The hosted control planes stay out: their API servers'
+    # audit has its own input above, the rest would multiply the volume.
+    - name: workloads
+      type: application
+      application:
+        excludes:
+          - namespace: "clusters-*"
   {{- end }}
   outputs:
     {{- if .Values.loki.enabled }}
@@ -98,6 +114,16 @@ spec:
     {{- if .Values.forwarder.hostedControlPlanes }}
     - name: hosted-api-audit
       inputRefs: [hosted-api-audit]
+      outputRefs: [loki]
+    {{- end }}
+    {{- if $f.applicationLogs }}
+    - name: workloads
+      inputRefs: [workloads]
+      outputRefs: [loki]
+    {{- end }}
+    {{- if $f.infrastructureLogs }}
+    - name: infrastructure
+      inputRefs: [infrastructure]
       outputRefs: [loki]
     {{- end }}
 {{- end }}

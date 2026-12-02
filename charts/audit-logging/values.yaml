@@ -55,6 +55,11 @@ forwarder:
   clusterAudit: true
   # Hub only: the hosted API servers' audit-logs sidecars in clusters-*.
   hostedControlPlanes: false
+  # Workload logs (application tenant) and node and platform logs
+  # (infrastructure tenant) into this cluster's own LokiStack. Needs
+  # loki.enabled. Set their retention in loki.tenantLimits.
+  applicationLogs: false
+  infrastructureLogs: false
   # AtLeastOnce: the collector buffers on the node's disk while Loki is
   # unreachable, and resends. AtMostOnce drops what it cannot send.
   deliveryMode: AtLeastOnce

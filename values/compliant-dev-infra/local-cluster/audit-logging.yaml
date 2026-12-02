@@ -3,6 +3,8 @@
 # Let's Encrypt certificate needs no CA here.
 forwarder:
   hostedControlPlanes: true
+  applicationLogs: true
+  infrastructureLogs: true
 loki:
   # Test hub: the FlashBlade over NFS, the hub's only class.
   storageClassName: pure-fb-nfsv4
@@ -16,11 +18,28 @@ loki:
   # tenant: at its defaults (2 MB/s, 256 kB lines) Loki refused about 110
   # pushes a minute and dropped whole-ConfigMap lines (2026-11-19).
   tenantLimits:
+    # Workload logs for 7 days, but the hosted API servers' audit, which
+    # shares this tenant, stays as long as the audit tenant.
     application:
       ingestion:
         ingestionRate: 16
         ingestionBurstSize: 32
         maxLineSize: 2097152
+      retention:
+        days: 7
+        streams:
+          - days: 90
+            priority: 1
+            selector: '{kubernetes_namespace_name=~"clusters-.+"}'
+    # Node journald and openshift-* logs. 7 days on purpose: sshd and sudo also
+    # land in the node's auditd log, which the audit tenant keeps 90 days.
+    infrastructure:
+      ingestion:
+        ingestionRate: 16
+        ingestionBurstSize: 32
+        maxLineSize: 2097152
+      retention:
+        days: 7
     audit:
       ingestion:
         ingestionRate: 16
