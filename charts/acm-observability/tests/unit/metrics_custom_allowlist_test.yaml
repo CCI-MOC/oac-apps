@@ -40,6 +40,9 @@ tests:
       - matchRegex:
           path: data["uwl_metrics_list.yaml"]
           pattern: '- certmanager_certificate_expiration_timestamp_seconds'
+      - matchRegex:
+          path: data["uwl_metrics_list.yaml"]
+          pattern: '- apiserver_audit_error_total'
       - notMatchRegex:
           path: data["metrics_list.yaml"]
           pattern: 'certmanager_'
