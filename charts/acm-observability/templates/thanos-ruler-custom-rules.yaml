@@ -363,6 +363,28 @@ data:
           labels:
             severity: critical
 
+      # Copy of AuditLogError from charts/hosted-cluster-compliance. That one
+      # runs in user workload monitoring, whose alerts stay on the hub.
+      - name: apiserver-audit
+        rules:
+
+        - alert: AuditLogError
+          annotations:
+            summary: >-
+              {{ "{{ $labels.namespace }}" }} API server was unable to write audit logs
+            description: >-
+              API server {{ "{{ $labels.job }}" }} ({{ "{{ $labels.pod }}" }}) in
+              {{ "{{ $labels.namespace }}" }} on {{ "{{ $labels.cluster }}" }} had an error
+              writing to an audit log. This could be triggered by running out of space,
+              or a malicious actor tampering with the audit logs.
+          # The error counter has no series until the first error, so the raw
+          # counter is used, not rate(), as in the original.
+          expr: |
+            sum by (cluster, namespace, job, pod) (apiserver_audit_error_total{namespace=~"clusters-.+", job=~".+-apiserver"}) > 0
+          for: 1m
+          labels:
+            severity: warning
+
       - name: IBM autopilot
         rules:
 

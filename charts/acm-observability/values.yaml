@@ -47,6 +47,8 @@ customAllowlist:
   uwlNames:
     - certmanager_certificate_ready_status
     - certmanager_certificate_expiration_timestamp_seconds
+    # Hosted API servers, scraped in clusters-<name> on the hub.
+    - apiserver_audit_error_total
   # vllm names its metrics per model, so a list would go stale with the next
   # deployment.
   matches:
