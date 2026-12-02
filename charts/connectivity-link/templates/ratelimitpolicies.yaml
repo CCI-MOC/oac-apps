@@ -16,6 +16,15 @@
 # numTrustedProxies=1 and the NetworkPolicy lets nothing but the router
 # reach it, so x-forwarded-for cannot be forged by the caller.
 #
+# If every request through the gateway returns 503 with wasm_fail_stream in
+# the gateway log, the gateway's Envoy failed to fetch Kuadrant's wasm shim
+# from kuadrant-operator-wasm.kuadrant-system.svc:8082 and the plugin is
+# configured to fail closed. The fetch has a retry limit and does not try
+# again once exceeded, so a policy that lands before the operator's wasm
+# service is serving leaves the gateway 503ing permanently. Restarting the
+# gateway deployment re-fetches it. Nothing in the policy is wrong when this
+# happens, which is what makes it hard to read.
+#
 # Counters are in Limitador's memory unless it is given Redis. With more than
 # one replica each counts separately, so a limit of N becomes N per replica.
 # Limitador runs at one replica here for that reason; see the storage note in
