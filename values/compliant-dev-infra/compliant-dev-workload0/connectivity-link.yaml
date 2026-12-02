@@ -24,3 +24,39 @@ rateLimitPolicies:
         rates:
           - limit: 5
             window: 1m
+
+# Authentication at the gateway, proving the policy works before any real
+# tenant depends on it.
+#
+# The issuer is the cluster's own service account issuer, not Keycloak. It
+# publishes a real OIDC discovery document and JWKS, so Authorino validates
+# a projected service account token with no identity provider to stand up
+# and no client secret to hold -- the same reason Fulcio uses it for signing
+# (charts/rhtas/values.yaml). A Keycloak client is the right shape for human
+# traffic and is still worth doing; this proves the enforcement path without
+# waiting for one.
+#
+# Checked from inside kuadrant-system on 2026-12-02: discovery and keys.json
+# both return 200, so Authorino can reach them.
+#
+# Authorino does not check the audience claim on its own, so the
+# authorization rule below is what actually narrows this to one caller.
+# Without it any token the cluster issued to any service account would pass
+# authentication and be allowed through.
+authPolicies:
+  - name: oac-gateway-auth
+    namespace: oac-gateway
+    targetRef:
+      kind: Gateway
+      name: oac-gateway
+    authentication:
+      cluster-sa:
+        jwt:
+          issuerUrl: https://oac-clusters-oidc.s3.us-east-1.amazonaws.com/compliant-dev-workload0
+    authorization:
+      only-gateway-client:
+        patternMatching:
+          patterns:
+            - selector: auth.identity.sub
+              operator: eq
+              value: system:serviceaccount:oac-gateway:gateway-client
