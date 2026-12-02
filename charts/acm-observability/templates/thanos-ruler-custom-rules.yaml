@@ -330,6 +330,39 @@ data:
           labels:
             severity: warning
 
+      # Copies of the cert-manager chart's alerts. Those run in user workload
+      # monitoring, whose alerts stay in the cluster's own Alertmanager.
+      - name: cert-manager
+        rules:
+
+        - alert: CertManagerCertificateNotReady
+          annotations:
+            summary: >-
+              {{ "{{ $labels.cluster }}" }} certificate {{ "{{ $labels.name }}" }}
+              in {{ "{{ $labels.exported_namespace }}" }} is not Ready
+            description: >-
+              Certificate {{ "{{ $labels.exported_namespace }}" }}/{{ "{{ $labels.name }}" }}
+              on cluster {{ "{{ $labels.cluster }}" }} has failed issuance or renewal and has
+              been in a non-Ready state for more than 15 minutes.
+          expr: certmanager_certificate_ready_status{condition="True"} == 0
+          for: 15m
+          labels:
+            severity: warning
+
+        - alert: CertManagerCertificateExpiringSoon
+          annotations:
+            summary: >-
+              {{ "{{ $labels.cluster }}" }} certificate {{ "{{ $labels.name }}" }}
+              in {{ "{{ $labels.exported_namespace }}" }} is expiring soon
+            description: >-
+              Certificate {{ "{{ $labels.exported_namespace }}" }}/{{ "{{ $labels.name }}" }}
+              on cluster {{ "{{ $labels.cluster }}" }} will expire in less than 14 days.
+              Automated renewal may be stalled.
+          expr: (certmanager_certificate_expiration_timestamp_seconds - time()) < (14 * 86400)
+          for: 1h
+          labels:
+            severity: critical
+
       - name: IBM autopilot
         rules:
 

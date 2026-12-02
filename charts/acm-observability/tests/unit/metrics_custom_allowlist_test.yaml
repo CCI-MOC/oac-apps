@@ -21,11 +21,33 @@ tests:
       - hasDocuments:
           count: 0
 
-  # The user workload key would collect nothing here.
-  - it: should use the platform key
+  # DCGM is scraped by the platform Prometheus, the uwl key would miss it.
+  - it: should keep DCGM in the platform key
     asserts:
-      - exists:
+      - matchRegex:
           path: data["metrics_list.yaml"]
+          pattern: '- DCGM_FI_DEV_GPU_UTIL'
+      - notMatchRegex:
+          path: data["uwl_metrics_list.yaml"]
+          pattern: 'DCGM'
+
+  # cert-manager is scraped by user workload monitoring.
+  - it: should list the cert-manager metrics in the uwl key
+    asserts:
+      - matchRegex:
+          path: data["uwl_metrics_list.yaml"]
+          pattern: '- certmanager_certificate_ready_status'
+      - matchRegex:
+          path: data["uwl_metrics_list.yaml"]
+          pattern: '- certmanager_certificate_expiration_timestamp_seconds'
+      - notMatchRegex:
+          path: data["metrics_list.yaml"]
+          pattern: 'certmanager_'
+
+  - it: should leave the uwl key out when nothing sets it
+    set:
+      customAllowlist.uwlNames: null
+    asserts:
       - notExists:
           path: data["uwl_metrics_list.yaml"]
 

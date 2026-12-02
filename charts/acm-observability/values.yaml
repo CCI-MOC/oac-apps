@@ -21,9 +21,6 @@ customAllowlist:
     # Memory errors, until the BMC is readable.
     - node_edac_correctable_errors_total
     - node_edac_uncorrectable_errors_total
-    # Cert Manager metrics for Certificate status
-    - certmanager_certificate_ready_status
-    - certmanager_certificate_expiration_timestamp_seconds
     # Required by custom alert rules (thanos-ruler-custom-rules).
     - autopilot_health_checks
     - ceph_pool_quota_max_bytes
@@ -46,6 +43,10 @@ customAllowlist:
     - mco_unavailable_machine_count
     - mco_updated_machine_count
     - node_network_transmit_errs_total
+  # Scraped by user workload monitoring, so they need the uwl key.
+  uwlNames:
+    - certmanager_certificate_ready_status
+    - certmanager_certificate_expiration_timestamp_seconds
   # vllm names its metrics per model, so a list would go stale with the next
   # deployment.
   matches:
