@@ -14,6 +14,16 @@ externalSecret:
 
 # The workers only: the masters run no workloads (mastersSchedulable false)
 # and mount nothing.
+#
+# Each entry renders a br-storage NNCP, and br-storage is what the CSI
+# pods' storage-network interface plugs into. A worker left out of this
+# list gets an empty br-storage from the bridge CNI plugin, so its CSI
+# pods get a storage address and the management route below and reach
+# nothing.
+#
+# The interface name is not the same on every machine: the FC430s use the
+# onboard eno2, the SD530s a Mellanox port, and n04 sits in a different
+# slot from n02 and n03.
 nodes:
   - name: moc-r4pac10u31-s1d
     interface: eno2
@@ -21,6 +31,12 @@ nodes:
     interface: eno2
   - name: moc-r4pac10u31-s3b
     interface: eno2
+  - name: moc-r4pcc06u03-n02
+    interface: ens5f1np1
+  - name: moc-r4pcc06u03-n03
+    interface: ens5f1np1
+  - name: moc-r4pcc06u03-n04
+    interface: ens6f1np1
 
 network:
   cidr: "10.9.7.0/24"
