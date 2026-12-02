@@ -73,6 +73,53 @@ tests:
           content: {name: hosted-api-audit, inputRefs: [hosted-api-audit], outputRefs: [loki]}
         documentIndex: 4
 
+  - it: should forward workload and infrastructure logs to the local LokiStack
+    template: templates/forwarder.yaml
+    set:
+      forwarder:
+        hostedControlPlanes: true
+        applicationLogs: true
+        infrastructureLogs: true
+    asserts:
+      # Service account, three role bindings, the forwarder.
+      - hasDocuments:
+          count: 6
+      - equal:
+          path: roleRef.name
+          value: collect-infrastructure-logs
+        documentIndex: 4
+      # The hosted control planes stay out of the workload input.
+      - contains:
+          path: spec.inputs
+          content:
+            name: workloads
+            type: application
+            application:
+              excludes:
+                - {namespace: "clusters-*"}
+        documentIndex: 5
+      - contains:
+          path: spec.pipelines
+          content: {name: workloads, inputRefs: [workloads], outputRefs: [loki]}
+        documentIndex: 5
+      - contains:
+          path: spec.pipelines
+          content: {name: infrastructure, inputRefs: [infrastructure], outputRefs: [loki]}
+        documentIndex: 5
+
+  - it: should refuse workload logs on a cluster without its own Loki
+    template: templates/forwarder.yaml
+    set:
+      loki:
+        enabled: false
+      forwarder:
+        applicationLogs: true
+        remote:
+          url: https://hub.example/api/logs/v1/audit
+    asserts:
+      - failedTemplate:
+          errorPattern: "forwarding them to a hub is not built yet"
+
   - it: should buffer on disk rather than drop logs Loki cannot take
     template: templates/forwarder.yaml
     asserts:
@@ -164,6 +211,23 @@ tests:
       - equal:
           path: spec.limits.tenants.application.ingestion.maxLineSize
           value: 2097152
+
+  # The hosted API audit shares the application tenant. The stream rule fails
+  # silently if the label or regex drifts, so pin it against the hub values.
+  - it: should keep the hosted API audit at 90 days on compliant-dev-infra
+    template: templates/lokistack.yaml
+    values:
+      - ../../../../values/compliant-dev-infra/local-cluster/audit-logging.yaml
+    asserts:
+      - equal:
+          path: spec.limits.tenants.application.retention.streams
+          value:
+            - days: 90
+              priority: 1
+              selector: '{kubernetes_namespace_name=~"clusters-.+"}'
+      - equal:
+          path: spec.limits.global.retention.days
+          value: 90
 
   - it: should leave the hub's CA out when hubIngressCA is off
     template: templates/forwarder.yaml
