@@ -3,8 +3,8 @@
 # sre-metric-set, which drops from what is already scraped: a drop list left
 # alone keeps everything, an allowlist left alone keeps nothing.
 #
-# metrics_list.yaml is the platform key. uwl_metrics_list.yaml is for user
-# workload metrics and would collect nothing here.
+# metrics_list.yaml is for what the platform Prometheus scrapes, like DCGM.
+# uwl_metrics_list.yaml is for user workload monitoring, like cert-manager.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -22,4 +22,9 @@ data:
     matches:
     {{- . | toYaml | nindent 6 }}
     {{- end }}
+  {{- with .Values.customAllowlist.uwlNames }}
+  uwl_metrics_list.yaml: |
+    names:
+    {{- . | toYaml | nindent 6 }}
+  {{- end }}
 {{- end }}
