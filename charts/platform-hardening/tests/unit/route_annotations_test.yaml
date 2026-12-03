@@ -26,6 +26,14 @@ tests:
           pattern: '^\{\{ len \.Policy\.status\.relatedObjects \}\} routes .* have the rate-limit annotations$'
         documentIndex: 0
       - matchRegex:
+          path: spec.policy-templates[0].objectDefinition.spec.object-templates-raw
+          pattern: 'range \.metadata\.ownerReferences \}\}\{\{ if eq \.kind "Ingress" \}\}\{\{ \$fromIngress = true \}\}'
+        documentIndex: 0
+      - matchRegex:
+          path: spec.policy-templates[0].objectDefinition.spec.object-templates-raw
+          pattern: 'if and \(not \$fromIngress\) \(not \(or \(hasPrefix "openshift"'
+        documentIndex: 0
+      - matchRegex:
           path: spec.policy-templates[0].objectDefinition.spec.customMessage.noncompliant
           pattern: 'eq \.compliant "NonCompliant"'
         documentIndex: 0
@@ -54,6 +62,10 @@ tests:
       - matchRegex:
           path: spec.policy-templates[0].objectDefinition.spec.object-templates-raw
           pattern: 'ip_whitelist: "10.20.0.0/16"'
+        documentIndex: 0
+      - matchRegex:
+          path: spec.policy-templates[0].objectDefinition.spec.object-templates-raw
+          pattern: 'if eq \.kind "Ingress"'
         documentIndex: 0
   - it: fails when namespace plus policy name is over 62 characters
     set:
