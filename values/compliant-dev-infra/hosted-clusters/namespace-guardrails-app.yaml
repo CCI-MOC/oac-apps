@@ -155,6 +155,13 @@ guardrails:
                       kubernetes.io/metadata.name: openshift-monitoring
               ports:
                 - {protocol: TCP, port: 9091}
+            # The uwl collector reads the user workload Prometheus federate port.
+            - to:
+                - namespaceSelector:
+                    matchLabels:
+                      kubernetes.io/metadata.name: openshift-user-workload-monitoring
+              ports:
+                - {protocol: TCP, port: 9092}
             - to:
                 - ipBlock: {cidr: 10.20.19.12/32}
               ports:
