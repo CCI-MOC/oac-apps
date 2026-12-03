@@ -1,0 +1,84 @@
+suite: Securesign volumes
+templates:
+  - pvcs.yaml
+tests:
+  - it: renders nothing when the chart is off
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: creates one claim per named volume
+    set:
+      enabled: true
+    asserts:
+      - hasDocuments:
+          count: 3
+
+  - it: names, sizes and retains the trillian volume
+    set:
+      enabled: true
+    documentSelector:
+      path: metadata.name
+      value: trillian-mysql
+    asserts:
+      - isKind:
+          of: PersistentVolumeClaim
+      - equal:
+          path: metadata.namespace
+          value: trusted-artifact-signer
+      - equal:
+          path: spec.resources.requests.storage
+          value: 5Gi
+      - equal:
+          path: spec.accessModes
+          value: [ReadWriteOnce]
+      - equal:
+          path: metadata.annotations["argocd.argoproj.io/sync-options"]
+          value: Delete=false
+      - equal:
+          path: metadata.annotations["argocd.argoproj.io/sync-wave"]
+          value: "1"
+
+  - it: leaves the storage class unset so the cluster default applies
+    set:
+      enabled: true
+    documentSelector:
+      path: metadata.name
+      value: tuf
+    asserts:
+      - notExists:
+          path: spec.storageClassName
+      - equal:
+          path: spec.resources.requests.storage
+          value: 100Mi
+
+  - it: sets the storage class when one is given
+    set:
+      enabled: true
+      securesign.storage.tuf.storageClass: pure-fb-nfsv4
+    documentSelector:
+      path: metadata.name
+      value: tuf
+    asserts:
+      - equal:
+          path: spec.storageClassName
+          value: pure-fb-nfsv4
+
+  - it: skips a volume with no name, which the operator then creates itself
+    set:
+      enabled: true
+      securesign.storage.tuf.name: ""
+    asserts:
+      - hasDocuments:
+          count: 2
+
+  - it: does not protect a volume that is not retained
+    set:
+      enabled: true
+      securesign.storage.rekor.retain: false
+    documentSelector:
+      path: metadata.name
+      value: rekor-securesign-pvc
+    asserts:
+      - notExists:
+          path: metadata.annotations["argocd.argoproj.io/sync-options"]
