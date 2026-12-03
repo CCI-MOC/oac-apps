@@ -1,0 +1,16 @@
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: opentelemetry-collector-http
+  namespace: {{ .Values.namespace }}
+spec:
+  to:
+    kind: Service
+    name: opentelemetry-collector
+    weight: 100
+  port:
+    targetPort: otlp-http
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect
+  wildcardPolicy: None

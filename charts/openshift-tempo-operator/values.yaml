@@ -1,0 +1,12 @@
+# Open Telemetry is required for Pure Storage metrics collection.
+namespace: openshift-tempo-operator
+operatorgroup:
+  # The operator supports AllNamespaces only: an OperatorGroup with no
+  # target namespaces.
+  targetNamespaces: false
+subscription:
+  channel: stable
+  name: tempo-product
+  source: redhat-operators
+  sourceNamespace: openshift-marketplace
+  installPlanApproval: Automatic

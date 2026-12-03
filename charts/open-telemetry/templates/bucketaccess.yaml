@@ -1,0 +1,9 @@
+apiVersion: objectstorage.k8s.io/v1alpha1
+kind: BucketAccess
+metadata:
+  name: {{ .Values.bucketClaimName }}
+  namespace: {{ .Values.namespace }}
+spec:
+  bucketAccessClassName: fb-access-rw
+  bucketClaimName: {{ .Values.bucketClaimName }}
+  credentialsSecretName: bucketclaim-{{ .Values.bucketClaimName }}

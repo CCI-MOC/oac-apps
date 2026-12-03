@@ -1,0 +1,30 @@
+apiVersion: tempo.grafana.com/v1alpha1
+kind: TempoStack
+metadata:
+  name: opentelemetry
+  namespace: {{ .Values.namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  storageSize: 100Gi
+  storage:
+    secret:
+      name: s3-{{ .Values.bucketClaimName }}
+      type: s3
+    tls:
+      enabled: true
+  tenants:
+    mode: openshift
+    authentication:
+      - tenantName: Pure Storage Observability
+        tenantId: pure-storage-observability
+  template:
+    gateway:
+      enabled: true
+      ingress:
+        type: route
+  resources:
+    total:
+      limits:
+        memory: 4Gi
+        cpu: 4
