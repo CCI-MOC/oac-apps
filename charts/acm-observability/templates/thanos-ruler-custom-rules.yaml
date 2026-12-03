@@ -247,6 +247,8 @@ data:
         - record: gpu:active_hourly:count_per_cluster
           expr: count by (cluster) (gpu:active_hourly:raw > 0)
 
+      # Thresholds follow each CronJob's own schedule (next_schedule_time),
+      # fixed hours fired on every daily job.
       - name: cronjob-monitoring
         rules:
 
@@ -254,13 +256,21 @@ data:
           annotations:
             summary: >-
               {{ "{{ $labels.cluster }}" }} CronJob {{ "{{ $labels.cronjob }}" }}
-              hasn't been scheduled recently
+              hasn't been scheduled for two intervals
             description: >-
               CronJob {{ "{{ $labels.cronjob }}" }} in namespace {{ "{{ $labels.namespace }}" }}
-              on cluster {{ "{{ $labels.cluster }}" }} hasn't been scheduled for
-              {{ "{{ $value | humanizeDuration }}" }}.
-              This could indicate the CronJob controller is not triggering the schedule as expected.
-          expr: (time() - kube_cronjob_status_last_schedule_time) > (6 * 3600) and kube_cronjob_spec_suspend == 0
+              on cluster {{ "{{ $labels.cluster }}" }} was last scheduled more than two of its
+              own intervals ago. This could indicate the CronJob controller is not triggering
+              the schedule as expected.
+          expr: |
+            (
+              time() - max by (cluster, namespace, cronjob) (kube_cronjob_status_last_schedule_time)
+            ) > 2 * (
+              max by (cluster, namespace, cronjob) (kube_cronjob_next_schedule_time)
+              - max by (cluster, namespace, cronjob) (kube_cronjob_status_last_schedule_time)
+            )
+            unless on (cluster, namespace, cronjob)
+              max by (cluster, namespace, cronjob) (kube_cronjob_spec_suspend == 1)
           for: 10m
           labels:
             severity: critical
@@ -268,21 +278,29 @@ data:
         - alert: CustomCronJobFailed
           annotations:
             summary: >-
-              {{ "{{ $labels.cluster }}" }} CronJob {{ "{{ $labels.owner_name }}" }} job failed
+              {{ "{{ $labels.cluster }}" }} CronJob {{ "{{ $labels.cronjob }}" }} last run failed
             description: >-
-              Job {{ "{{ $labels.job_name }}" }} (owned by CronJob {{ "{{ $labels.owner_name }}" }})
-              in namespace {{ "{{ $labels.namespace }}" }} on cluster {{ "{{ $labels.cluster }}" }}
-              has failed. Failed pods: {{ "{{ $value }}" }}.
-              Jobs that eventually succeeded after retries are excluded.
+              The last scheduled run of CronJob {{ "{{ $labels.cronjob }}" }} in namespace
+              {{ "{{ $labels.namespace }}" }} on cluster {{ "{{ $labels.cluster }}" }} has not
+              succeeded for an hour. Older failed Jobs kept in the history do not count.
               Check pod logs for error details.
+          # A run in flight has a newer schedule than success too, hence for: 1h.
+          # last_successful_time is absent until the first success, so the second
+          # arm catches CronJobs that ran but never succeeded.
           expr: |
             (
-              kube_job_status_failed > 0
-            ) * on(cluster, namespace, job_name) group_left(owner_name)
-              kube_job_owner{owner_kind="CronJob"}
-            and on(cluster, namespace, job_name)
-              (kube_job_status_succeeded == 0)
-          for: 5m
+              max by (cluster, namespace, cronjob) (kube_cronjob_status_last_schedule_time)
+                > max by (cluster, namespace, cronjob) (kube_cronjob_status_last_successful_time)
+              or
+              (
+                max by (cluster, namespace, cronjob) (kube_cronjob_status_last_schedule_time)
+                unless on (cluster, namespace, cronjob)
+                  max by (cluster, namespace, cronjob) (kube_cronjob_status_last_successful_time)
+              )
+            )
+            unless on (cluster, namespace, cronjob)
+              max by (cluster, namespace, cronjob) (kube_cronjob_spec_suspend == 1)
+          for: 1h
           labels:
             severity: critical
 
@@ -293,9 +311,14 @@ data:
               missed its schedule
             description: >-
               CronJob {{ "{{ $labels.cronjob }}" }} in namespace {{ "{{ $labels.namespace }}" }}
-              on cluster {{ "{{ $labels.cluster }}" }} has not been scheduled in over 2 hours
-              despite not being suspended.
-          expr: time() - kube_cronjob_status_last_schedule_time > 2 * 60 * 60 and kube_cronjob_spec_suspend == 0
+              on cluster {{ "{{ $labels.cluster }}" }} is more than an hour past its next
+              scheduled run despite not being suspended.
+          expr: |
+            (
+              time() - max by (cluster, namespace, cronjob) (kube_cronjob_next_schedule_time)
+            ) > 3600
+            unless on (cluster, namespace, cronjob)
+              max by (cluster, namespace, cronjob) (kube_cronjob_spec_suspend == 1)
           for: 10m
           labels:
             severity: warning
