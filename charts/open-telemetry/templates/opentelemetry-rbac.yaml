@@ -1,0 +1,39 @@
+# The Red Hat build of OpenTelemetry Operator can auto-create RBAC
+# (ServiceAccount, ClusterRole, ClusterRoleBinding) for collector components,
+# but only after you grant the operator permission to create those objects.
+# This is not enabled out of the box.
+# Grant the operator's controller ServiceAccount permission
+# to create ClusterRoles and ClusterRoleBindings.
+# See Red Hat document: https://docs.google.com/document/d/17bEoh4oN6USIVW5_-JoXF6irqfs_LLpBWzZ8dJeUEXs/edit?tab=t.0
+
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: generate-processors-rbac
+rules:
+- apiGroups:
+  - rbac.authorization.k8s.io
+  resources:
+  - clusterrolebindings
+  - clusterroles
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - patch
+  - update
+  - watch
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: generate-processors-rbac
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: generate-processors-rbac
+subjects:
+- kind: ServiceAccount
+  name: opentelemetry-operator-controller-manager
+  namespace: openshift-opentelemetry-operator

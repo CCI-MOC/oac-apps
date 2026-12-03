@@ -1,0 +1,17 @@
+# Open Telemetry is required for Pure Storage metrics collection.
+namespace: open-telemetry
+
+bucketClaimName: open-telemetry
+receivers:
+  otlp:
+    enabled: true
+    protocols:
+      grpc:
+        enabled: true
+      http:
+        enabled: true
+exporters:
+  prometheus:
+    enabled: true
+  otlp:
+    enabled: true

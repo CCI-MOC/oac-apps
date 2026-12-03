@@ -35,6 +35,9 @@ spec:
           # and on the hubs both still mount emptyDir: the all-managed-clusters
           # placement selects local-cluster DoesNotExist, so it never ran here.
           - component: user-workload-monitoring
+          - component: open-telemetry-operator
+          - component: openshift-tempo-operator
+          - component: open-telemetry
   template:
     metadata:
       name: "hub-{{`{{component}}`}}"
