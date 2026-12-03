@@ -23,7 +23,7 @@ tests:
         documentIndex: 0
       - matchRegex:
           path: spec.policy-templates[0].objectDefinition.spec.customMessage.compliant
-          pattern: '^\{\{ len \.Policy\.status\.relatedObjects \}\} routes .* have the rate-limit annotations$'
+          pattern: '^\{\{ len \.Policy\.status\.relatedObjects \}\} routes [\s\S]* have the rate-limit annotations$'
         documentIndex: 0
       - matchRegex:
           path: spec.policy-templates[0].objectDefinition.spec.object-templates-raw
@@ -32,6 +32,18 @@ tests:
       - matchRegex:
           path: spec.policy-templates[0].objectDefinition.spec.object-templates-raw
           pattern: 'if and \(not \$fromIngress\) \(not \(or \(hasPrefix "openshift"'
+        documentIndex: 0
+      - matchRegex:
+          path: spec.policy-templates[0].objectDefinition.spec.object-templates-raw
+          pattern: 'lookup "networking\.k8s\.io/v1" "Ingress"'
+        documentIndex: 0
+      - matchRegex:
+          path: spec.policy-templates[0].objectDefinition.spec.object-templates-raw
+          pattern: 'kind: Ingress\n *metadata:'
+        documentIndex: 0
+      - matchRegex:
+          path: spec.policy-templates[0].objectDefinition.spec.customMessage.compliant
+          pattern: 'routes and\s+ingresses outside openshift-\* and kube-\*'
         documentIndex: 0
       - matchRegex:
           path: spec.policy-templates[0].objectDefinition.spec.customMessage.noncompliant
@@ -66,6 +78,10 @@ tests:
       - matchRegex:
           path: spec.policy-templates[0].objectDefinition.spec.object-templates-raw
           pattern: 'if eq \.kind "Ingress"'
+        documentIndex: 0
+      - matchRegex:
+          path: spec.policy-templates[0].objectDefinition.spec.object-templates-raw
+          pattern: 'lookup "networking\.k8s\.io/v1" "Ingress"'
         documentIndex: 0
   - it: fails when namespace plus policy name is over 62 characters
     set:

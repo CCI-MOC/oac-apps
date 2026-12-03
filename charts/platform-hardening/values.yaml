@@ -67,12 +67,12 @@ systemUseNotice:
 # passthrough routes. An allowlist needs the source ranges people reach the
 # cluster from; a wrong one locks everyone out, so it is per cluster.
 routeAnnotations:
-  # Routes generated from an Ingress are left alone: OpenShift's
-  # ingress-to-route-controller keeps their annotations equal to the
-  # Ingress's, so a policy cannot hold anything else on one. Those routes
-  # therefore carry no rate limit (SC-5) and no IP allowlist (SC-7).
-  # Annotating the Ingress instead would reach them, but the operator that
-  # owns the Ingress has to be checked first.
+  # Routes generated from an Ingress are annotated through their Ingress,
+  # not directly: OpenShift's ingress-to-route-controller keeps such a
+  # route's annotations equal to the Ingress's, so a policy cannot hold
+  # anything else on the route itself. Ingresses outside openshift-* and
+  # kube-* are therefore covered too, whether or not they generate a route
+  # today.
   enabled: false
   # A namespace with a ManagedClusterSetBinding for clusterSet. ACM makes
   # open-cluster-management-global-set with one for global.

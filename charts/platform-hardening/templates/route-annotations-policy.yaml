@@ -8,12 +8,17 @@
   own (HyperShift, ACS, multicluster-engine), and enforce puts them back
   if an operator drops them.
 
-  Routes generated from an Ingress are skipped. OpenShift's
-  ingress-to-route-controller forces such a route's annotations to equal
-  its Ingress's, so enforcing anything else on one is a fight neither side
-  can win: the policy writes the annotations, the controller strips them,
-  and every write reloads the router. See the SC-5 note in values.yaml for
-  what this leaves uncovered.
+  Routes generated from an Ingress are skipped and the Ingress is
+  annotated instead. OpenShift's ingress-to-route-controller forces such a
+  route's annotations to equal its Ingress's, so enforcing anything else
+  directly on one is a fight neither side can win: the policy writes the
+  annotations, the controller strips them, and every write reloads the
+  router. Annotating the Ingress reaches the route the controller derives
+  from it, and the annotations are then the controller's own.
+
+  Ingresses outside openshift-* and kube-* are covered whether or not they
+  generate a route today: the annotations are inert on one that does not,
+  and this way a route appearing later is covered the moment it exists.
 */}}
 {{- $policies := list }}
 {{- if $ra.rateLimit.clusters }}
@@ -58,11 +63,11 @@ spec:
           # cut to fit an event.
           customMessage:
             compliant: >-
-              {{`{{ len .Policy.status.relatedObjects }}`}} routes outside
-              openshift-* and kube-* have {{ .what }}
+              {{`{{ len .Policy.status.relatedObjects }}`}} routes and
+              ingresses outside openshift-* and kube-* have {{ .what }}
             noncompliant: >-
               {{`{{- $bad := "" }}{{ range .Policy.status.relatedObjects }}{{ if eq .compliant "NonCompliant" }}{{ $bad = printf "%s %s/%s" $bad .object.metadata.namespace .object.metadata.name }}{{ end }}{{ end }}`}}
-              {{`{{- if $bad }}`}}routes without {{ .what }}:{{`{{ $bad }}`}}
+              {{`{{- if $bad }}`}}without {{ .what }}:{{`{{ $bad }}`}}
               {{`{{- else if gt (len .DefaultMessage) 900 }}{{ printf "%.900s" .DefaultMessage }}...`}}
               {{`{{- else }}{{ .DefaultMessage }}{{ end }}`}}
           object-templates-raw: |
@@ -74,6 +79,21 @@ spec:
               objectDefinition:
                 apiVersion: route.openshift.io/v1
                 kind: Route
+                metadata:
+                  name: {{`{{ .metadata.name }}`}}
+                  namespace: {{`{{ .metadata.namespace }}`}}
+                  annotations:
+                    {{- range $k, $v := .annotations }}
+                    {{ $k }}: {{ $v | quote }}
+                    {{- end }}
+            {{`{{- end }}`}}
+            {{`{{- end }}`}}
+            {{`{{- range (lookup "networking.k8s.io/v1" "Ingress" "" "").items }}`}}
+            {{`{{- if not (or (hasPrefix "openshift" .metadata.namespace) (hasPrefix "kube-" .metadata.namespace)) }}`}}
+            - complianceType: musthave
+              objectDefinition:
+                apiVersion: networking.k8s.io/v1
+                kind: Ingress
                 metadata:
                   name: {{`{{ .metadata.name }}`}}
                   namespace: {{`{{ .metadata.namespace }}`}}
