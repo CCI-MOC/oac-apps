@@ -24,5 +24,5 @@ subscription:
 # Namespaces to opt in, each getting one AIBOMWorkloadNamespace, e.g.
 #   workloadNamespaces:
 #     - name: my-team
-#       vllmMetrics: true
+#       vllmMetrics: false   # on by default; false without the Prometheus Operator
 workloadNamespaces: []

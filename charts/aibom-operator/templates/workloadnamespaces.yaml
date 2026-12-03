@@ -12,6 +12,7 @@ metadata:
     argocd.argoproj.io/sync-wave: "1"
     argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
 spec:
-  vllmMetrics: {{ .vllmMetrics | default false }}
+  # On unless set to false: `default` would turn an explicit false into true.
+  vllmMetrics: {{ if hasKey . "vllmMetrics" }}{{ .vllmMetrics }}{{ else }}true{{ end }}
 {{- end }}
 {{- end }}

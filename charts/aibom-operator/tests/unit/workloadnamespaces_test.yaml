@@ -32,19 +32,19 @@ tests:
           path: metadata.annotations["argocd.argoproj.io/sync-options"]
           value: SkipDryRunOnMissingResource=true
 
-  - it: carries vllmMetrics through
+  - it: defaults vllmMetrics on and keeps an explicit false
     set:
       enabled: true
       workloadNamespaces:
         - name: team-a
-          vllmMetrics: true
+          vllmMetrics: false
         - name: team-b
     asserts:
       - equal:
           path: spec.vllmMetrics
-          value: true
+          value: false
         documentIndex: 0
       - equal:
           path: spec.vllmMetrics
-          value: false
+          value: true
         documentIndex: 1
