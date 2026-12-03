@@ -110,6 +110,8 @@ We currently boot the bulk of our hardware through the [`boot-image.yaml`](https
                   bmc_addr: 10.2.20.111
 ```
 
+For nodes that are not managed through ESI (`bm_management` other than `openstack`), `mac_addr` and `resource_class` are required: `update-agents.yaml` uses them to match each inventory host to its discovered agent and to label it. Any one of the node's MAC addresses works, since the playbook only checks that it matches one of the agent's interfaces. Use the resource classes from the [hardware inventory](#hardware-inventory). ESI-managed nodes (`bm_management: openstack`) get this information from ESI and can omit both fields.
+
 Note that nodes managed via direct BMC access (`bm_management: bmc`) have different attributes than those managed with `OpenStack` (`bm_management: openstack`).
 
 Afterwards, you can boot the desired nodes. For example, the following command boots nodes in the `oac_prod_workload0_gpu` group:
