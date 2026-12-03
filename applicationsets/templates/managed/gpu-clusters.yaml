@@ -16,6 +16,7 @@ spec:
               requeueAfterSeconds: 180
           - list:
               elements:
+                - component: aibom-operator
                 - component: jobset-operator
                 - component: kueue-operator
                 - component: nfd-operator
