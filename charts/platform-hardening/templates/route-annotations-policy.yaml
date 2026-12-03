@@ -7,6 +7,13 @@
   allowlists. musthave merges the annotations into routes their operators
   own (HyperShift, ACS, multicluster-engine), and enforce puts them back
   if an operator drops them.
+
+  Routes generated from an Ingress are skipped. OpenShift's
+  ingress-to-route-controller forces such a route's annotations to equal
+  its Ingress's, so enforcing anything else on one is a fight neither side
+  can win: the policy writes the annotations, the controller strips them,
+  and every write reloads the router. See the SC-5 note in values.yaml for
+  what this leaves uncovered.
 */}}
 {{- $policies := list }}
 {{- if $ra.rateLimit.clusters }}
@@ -60,7 +67,9 @@ spec:
               {{`{{- else }}{{ .DefaultMessage }}{{ end }}`}}
           object-templates-raw: |
             {{`{{- range (lookup "route.openshift.io/v1" "Route" "" "").items }}`}}
-            {{`{{- if not (or (hasPrefix "openshift" .metadata.namespace) (hasPrefix "kube-" .metadata.namespace)) }}`}}
+            {{`{{- $fromIngress := false }}`}}
+            {{`{{- range .metadata.ownerReferences }}{{ if eq .kind "Ingress" }}{{ $fromIngress = true }}{{ end }}{{ end }}`}}
+            {{`{{- if and (not $fromIngress) (not (or (hasPrefix "openshift" .metadata.namespace) (hasPrefix "kube-" .metadata.namespace))) }}`}}
             - complianceType: musthave
               objectDefinition:
                 apiVersion: route.openshift.io/v1
