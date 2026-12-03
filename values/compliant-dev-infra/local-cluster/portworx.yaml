@@ -21,16 +21,10 @@ externalSecret:
 # pods get a storage address and the management route below and reach
 # nothing.
 #
-# The interface name is not the same on every machine: the FC430s use the
-# onboard eno2, the SD530s a Mellanox port, and n04 sits in a different
-# slot from n02 and n03.
+# The interface name is not the same on every machine: n04 sits in a
+# different slot from n02 and n03, so its Mellanox port enumerates as
+# ens6f1np1 rather than ens5f1np1.
 nodes:
-  - name: moc-r4pac10u31-s1d
-    interface: eno2
-  - name: moc-r4pac10u31-s3a
-    interface: eno2
-  - name: moc-r4pac10u31-s3b
-    interface: eno2
   - name: moc-r4pcc06u03-n02
     interface: ens5f1np1
   - name: moc-r4pcc06u03-n03
