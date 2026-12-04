@@ -1,0 +1,7 @@
+# VLAN 227 (10.20.34.0/23). The nodes and DHCP pool (10.20.34.25 and up) are
+# in the lower /24; the VIPs (.11, .12) and this pool are in the upper /24,
+# as on the other clusters.
+addressPools:
+  - name: default
+    addresses:
+      - 10.20.35.200-10.20.35.250

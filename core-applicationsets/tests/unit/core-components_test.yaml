@@ -29,6 +29,42 @@ tests:
           content:
             component: openshift-gitops
 
+  - it: should deploy SSO, MetalLB and FlashBlade storage over TLS
+    set:
+      clusterName: se-core
+    asserts:
+      - lengthEqual:
+          path: spec.generators[0].list.elements
+          count: 8
+      - contains:
+          path: spec.generators[0].list.elements
+          content:
+            component: oac-simple-rbac
+      - contains:
+          path: spec.generators[0].list.elements
+          content:
+            component: external-secrets
+      - contains:
+          path: spec.generators[0].list.elements
+          content:
+            component: keycloak-oauth
+      - contains:
+          path: spec.generators[0].list.elements
+          content:
+            component: metallb
+      - contains:
+          path: spec.generators[0].list.elements
+          content:
+            component: nmstate
+      - contains:
+          path: spec.generators[0].list.elements
+          content:
+            component: portworx
+      - contains:
+          path: spec.generators[0].list.elements
+          content:
+            component: nfs-tls
+
   - it: should deploy only to the cluster ArgoCD runs on
     set:
       clusterName: se-core

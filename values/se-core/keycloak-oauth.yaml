@@ -1,0 +1,12 @@
+# The client and its secret come from moc-keycloak (openshift_oidc_clusters.se_core).
+keycloak:
+  clientID: se-core
+
+externalSecret:
+  remoteKey: cluster/se-core/keycloak-oidc
+
+# Token lifetimes required by ocp4-moderate
+# (oauth-or-oauthclient-token-maxage and -inactivity-timeout).
+tokenConfig:
+  accessTokenMaxAgeSeconds: 86400
+  accessTokenInactivityTimeout: 10m0s
