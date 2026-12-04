@@ -12,21 +12,22 @@
 # measured to fail closed about there, and a default would only make its
 # projects Pending for no reason. One line moves it if that changes.
 #
-# No node carries massopen.cloud/general-purpose, so a project created
-# without a nodeSelector of its own stays Pending with
-# "0/N nodes are available: N node(s) didn't match Pod's node affinity/
-# selector" until somebody decides where it belongs. That is the point: the
-# failure is visible and harmless, where landing on a tenant's GPU node is
-# neither. Verified on compliant-dev-infra 2026-12-04, where a pod in a
-# project annotated this way stayed Pending with that message and the
-# selector merged into its spec.
+# One node carries massopen.cloud/general-purpose: MOC-R4PCC06U11-N01, the
+# SD530 added as the `general` NodePool by #351, Ready 2026-12-04. It has no
+# GPU and no taint, 96 CPUs and 377 GiB, and shared capacity is its whole
+# job. An unpinned project lands there and nowhere else.
 #
-# Three ways out, all deliberate. Give the project its own `nodeSelector`
-# (what a tenant with whole GPU nodes gets); set `nodeSelector: ""` to opt
-# that project out of the default; or label a node
-# massopen.cloud/general-purpose=true through the node-labels chart and hold
-# it back as shared capacity. MOC-R4PCC06U11-N01 is being added as exactly
-# that node (oac-apps #351).
+# Should that node be drained or lost, projects created without a
+# nodeSelector of their own go Pending with "0/N nodes are available: N
+# node(s) didn't match Pod's node affinity/selector" rather than falling
+# back onto a tenant's GPU node. That is the intended failure: visible and
+# harmless. Verified on compliant-dev-infra 2026-12-04, before the node
+# existed, where a pod in a project annotated this way stayed Pending with
+# that message and the selector merged into its spec.
+#
+# Two other ways out, both deliberate: give the project its own
+# `nodeSelector` (what a tenant with whole GPU nodes gets), or set
+# `nodeSelector: ""` to opt that one project out of the default.
 #
 # OpenShift merges this into pods created after the annotation is set, so it
 # moves nothing already running. No project on this cluster is created by
