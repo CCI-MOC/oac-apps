@@ -1,0 +1,137 @@
+suite: signing-clusters ApplicationSet
+templates:
+  - templates/managed/signing-clusters.yaml
+
+tests:
+  - it: should fail closed when hubName is not set
+    asserts:
+      - failedTemplate:
+          errorPattern: hubName must be set
+
+  - it: should be gated on its own signing marker, not the compliance one
+    set:
+      hubName: nist-dev-infra
+    asserts:
+      - hasDocuments:
+          count: 1
+      - containsDocument:
+          kind: ApplicationSet
+          apiVersion: argoproj.io/v1alpha1
+          name: signing-clusters
+      # The point of the separate ApplicationSet: a compliant hub that has
+      # not asked for signing generates nothing here, so it does not
+      # inherit an empty Application per chart just by being compliant.
+      - equal:
+          path: spec.generators[0].matrix.generators[0].matrix.generators[0].git.files[0].path
+          value: "hosted-clusters/nist-dev-infra/signing.yaml"
+      - notEqual:
+          path: spec.generators[0].matrix.generators[0].matrix.generators[0].git.files[0].path
+          value: "hosted-clusters/nist-dev-infra/compliance.yaml"
+
+  - it: should deploy exactly the two FIPS-compliant signing charts
+    set:
+      hubName: nist-dev-infra
+    asserts:
+      - lengthEqual:
+          path: spec.generators[0].matrix.generators[0].matrix.generators[1].list.elements
+          count: 2
+      - contains:
+          path: spec.generators[0].matrix.generators[0].matrix.generators[1].list.elements
+          content:
+            component: pipelines
+      - contains:
+          path: spec.generators[0].matrix.generators[0].matrix.generators[1].list.elements
+          content:
+            component: rhtas
+      # rhtpa-operator and rhdh declare fips-compliant=false and must not
+      # appear here (compliance/RHADS-PLAN.md).
+      - notContains:
+          path: spec.generators[0].matrix.generators[0].matrix.generators[1].list.elements
+          content:
+            component: rhtpa
+      - notContains:
+          path: spec.generators[0].matrix.generators[0].matrix.generators[1].list.elements
+          content:
+            component: rhdh
+
+  # Signing belongs on the managed clusters, not on the hub, which holds
+  # every workload cluster's control plane and admin kubeconfig and has no
+  # tenant access at all (compliance/HUB-SPOKE.md). A destination of
+  # kubernetes.default.svc here would put a tenant-facing service back on
+  # the hub, as it was until 2026-12-03.
+  - it: should deploy to each managed cluster and never to the hub
+    set:
+      hubName: nist-dev-infra
+    asserts:
+      - equal:
+          path: spec.template.spec.destination.server
+          value: "{{server}}"
+      - notEqual:
+          path: spec.template.spec.destination.server
+          value: https://kubernetes.default.svc
+      - equal:
+          path: spec.generators[0].matrix.generators[1].matrix.generators[0].clusterDecisionResource.labelSelector.matchLabels["cluster.open-cluster-management.io/placement"]
+          value: all-managed-clusters
+
+  # A cluster opts in by having RHTAS values, the same way GPU clusters opt
+  # in through nvidia-gpu-operator.yaml. Without this the ApplicationSet
+  # would generate an Application for every managed cluster in the
+  # placement.
+  - it: should pick clusters by their own rhtas values file
+    set:
+      hubName: nist-dev-infra
+    asserts:
+      - equal:
+          path: spec.generators[0].matrix.generators[1].matrix.generators[1].git.files[0].path
+          value: "values/nist-dev-infra/{{name}}/rhtas.yaml"
+      - equal:
+          path: spec.generators[0].matrix.generators[1].matrix.generators[1].git.pathParamPrefix
+          value: cluster
+
+  - it: should read the cluster's own values files for each component
+    set:
+      hubName: nist-dev-infra
+    asserts:
+      - equal:
+          path: spec.template.spec.source.helm.valueFiles
+          value:
+            - "/values/nist-dev-infra/hosted-clusters/{{component}}.yaml"
+            - "/values/nist-dev-infra/{{name}}/{{component}}.yaml"
+      - equal:
+          path: spec.template.spec.source.helm.ignoreMissingValueFiles
+          value: true
+
+  # Rekor's log is append-only evidence that an artifact was signed, and it
+  # is not rebuildable. This keeps the volumes when a generated Application
+  # goes away; the Namespace and the PVCs carry Delete=false for the case
+  # where the Application itself is deleted (charts/rhtas).
+  - it: should keep the transparency log when an Application goes away
+    set:
+      hubName: nist-dev-infra
+    asserts:
+      - equal:
+          path: spec.syncPolicy.preserveResourcesOnDeletion
+          value: true
+
+  # managedFieldsManagers is inert unless Argo compares server-side, so
+  # these three belong together or not at all. Verified on the cluster:
+  # ignoreDifferences alone left the Securesign permanently OutOfSync.
+  - it: should ignore the operator's own fields on the Securesign
+    set:
+      hubName: nist-dev-infra
+    asserts:
+      - equal:
+          path: spec.template.spec.ignoreDifferences[0].group
+          value: rhtas.redhat.com
+      - equal:
+          path: spec.template.spec.ignoreDifferences[0].kind
+          value: Securesign
+      - contains:
+          path: spec.template.spec.ignoreDifferences[0].managedFieldsManagers
+          content: manager
+      - contains:
+          path: spec.template.spec.syncPolicy.syncOptions
+          content: ServerSideApply=true
+      - contains:
+          path: spec.template.spec.syncPolicy.syncOptions
+          content: RespectIgnoreDifferences=true

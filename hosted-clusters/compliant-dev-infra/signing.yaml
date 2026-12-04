@@ -1,10 +1,16 @@
 # Marks compliant-dev-infra as a hub that runs build-artifact signing:
 # OpenShift Pipelines, Tekton Chains and Trusted Artifact Signer
-# (applicationsets/templates/hub/hub-components-signing.yaml).
+# (applicationsets/templates/managed/signing-clusters.yaml).
 #
 # Separate from compliance.yaml on purpose. Signing is being proven here
 # first; a hub does not get it by being compliant, it gets it by having
 # this file. Without it that ApplicationSet generates nothing.
 #
-# The charts read values/<hub>/local-cluster/{pipelines,rhtas}.yaml and are
-# off by default, so this file alone installs nothing.
+# This marks the hub, not the place signing runs. The charts deploy to the
+# hub's managed clusters, and a cluster opts in by having
+# values/compliant-dev-infra/<cluster>/rhtas.yaml -- today only
+# compliant-dev-workload0. The hub itself is not in the placement and gets
+# nothing, which is the point: a signing service is tenant-facing and the
+# hub has no tenant access (compliance/HUB-SPOKE.md).
+#
+# The charts are also off by default, so this file alone installs nothing.

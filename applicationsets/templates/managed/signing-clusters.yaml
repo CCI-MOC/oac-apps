@@ -1,0 +1,136 @@
+{{- $hub := required "hubName must be set" .Values.hubName }}
+# Build-artifact signing on a compliant hub's managed clusters: OpenShift
+# Pipelines builds, Tekton Chains signs what a pipeline produces to Trusted
+# Artifact Signer, and Enterprise Contract can then refuse anything unsigned
+# (MOC-issues #812, compliance/APPROVED-SOFTWARE.md).
+#
+# On the managed clusters, not the hub. The hub holds every workload
+# cluster's control plane, etcd, encryption key and admin kubeconfig, and
+# runs ACM and Argo CD with write access to all of them, so its access model
+# is a small hub-admin group and no tenant access at all
+# (compliance/HUB-SPOKE.md). A signing service is tenant-facing by
+# definition. It also went wrong in practice: the four Ingress objects the
+# RHTAS operator creates deadlocked with the hub-wide route-rate-limits
+# policy and left the hub's ingress reloading every five seconds for 38
+# hours (oac-apps #339 and #343).
+#
+# Gated three times over.
+#
+# The hub needs hosted-clusters/<hub>/signing.yaml, its own marker rather
+# than compliance.yaml, so a hub that has not asked for signing generates
+# nothing at all -- not even an empty Application per chart. Signing is
+# being proven on dev and is not something a compliant production hub
+# should inherit by becoming compliant.
+#
+# A cluster then needs values/<hub>/<cluster>/rhtas.yaml, which is what
+# picks the clusters out of the placement, and each chart is gated again by
+# its own enabled flag, which defaults to false.
+#
+# Why these two operators and not the rest of the developer suite:
+# rhtas-operator v1.5.1 and openshift-pipelines-operator-rh v1.24.4 both
+# declare features.operators.openshift.io/fips-compliant=true, while
+# rhtpa-operator and rhdh declare false (compliance/RHADS-PLAN.md).
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: signing-clusters
+  namespace: openshift-gitops
+spec:
+  # Rekor's transparency log is append-only and is not rebuildable: an
+  # entry recorded here is the evidence that an artifact was signed. If a
+  # generated Application goes away -- a cluster leaving the placement, this
+  # ApplicationSet being removed -- the volumes stay. Deleting them is a
+  # deliberate act, done by hand. The Namespace and the three PVCs carry
+  # Delete=false for the same reason (charts/rhtas).
+  syncPolicy:
+    preserveResourcesOnDeletion: true
+  generators:
+    # The marker and the components, then each managed cluster that has
+    # RHTAS values. The inner matrix passes the cluster's name from ACM's
+    # placement to the git generator's path, so a cluster is picked by its
+    # values file and deployed to through the server ACM gives it.
+    - matrix:
+        generators:
+          - matrix:
+              generators:
+                - git:
+                    repoURL: https://github.com/CCI-MOC/oac-apps.git
+                    revision: main
+                    files:
+                      - path: "hosted-clusters/{{ $hub }}/signing.yaml"
+                - list:
+                    elements:
+                      - component: pipelines
+                      - component: rhtas
+          - matrix:
+              generators:
+                - clusterDecisionResource:
+                    configMapRef: acm-placement
+                    labelSelector:
+                      matchLabels:
+                        cluster.open-cluster-management.io/placement: all-managed-clusters
+                    requeueAfterSeconds: 180
+                # Both git generators set path; the prefix keeps the
+                # cluster's apart from the marker's. rhtas.yaml is the file
+                # that opts a cluster in: Chains has nothing to sign to
+                # without it, so pipelines follows rhtas rather than the
+                # other way round.
+                - git:
+                    repoURL: https://github.com/CCI-MOC/oac-apps.git
+                    revision: main
+                    pathParamPrefix: cluster
+                    files:
+                      - path: "values/{{ $hub }}/{{`{{name}}`}}/rhtas.yaml"
+  template:
+    metadata:
+      name: "{{`{{name}}`}}-{{`{{component}}`}}"
+    spec:
+      project: default
+      source:
+        repoURL: https://github.com/CCI-MOC/oac-apps.git
+        targetRevision: main
+        path: "charts/{{`{{component}}`}}"
+        helm:
+          releaseName: "{{`{{component}}`}}"
+          ignoreMissingValueFiles: true
+          valueFiles:
+            - "/values/{{ $hub }}/hosted-clusters/{{`{{component}}`}}.yaml"
+            - "/values/{{ $hub }}/{{`{{name}}`}}/{{`{{component}}`}}.yaml"
+      destination:
+        server: "{{`{{server}}`}}"
+      # The RHTAS operator defaults almost the whole Securesign spec --
+      # ctlog, trillian, tsa and the rest -- and writes it back under its
+      # own field manager. Without this the resource is permanently
+      # OutOfSync against a minimal spec nobody has edited, which is the
+      # kind of standing yellow that hides a real difference later.
+      #
+      # Known cost, measured rather than assumed: the operator writes back
+      # fields we set too, not only the ones it defaults, so those come
+      # under its manager and this rule then hides our own later edits to
+      # them. Changing securesign.oidc.clientID in git did not show as
+      # OutOfSync and did not apply. Treat a Securesign spec change as
+      # needing a manual sync.
+      #
+      # managedFieldsManagers does nothing on its own: Argo only knows who
+      # owns a field when it compares server-side, so without the two sync
+      # options below the resource stays OutOfSync and the rule looks like
+      # it is being ignored. Verified on the cluster 2026-12-02 -- adding
+      # ignoreDifferences alone left it yellow, adding these cleared it.
+      ignoreDifferences:
+        - group: rhtas.redhat.com
+          kind: Securesign
+          managedFieldsManagers:
+            - manager
+      syncPolicy:
+        syncOptions:
+          - ServerSideApply=true
+          - RespectIgnoreDifferences=true
+        automated:
+          prune: true
+          selfHeal: true
+        retry:
+          limit: 5
+          backoff:
+            duration: 30s
+            factor: 2
+            maxDuration: 10m

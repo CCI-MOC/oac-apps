@@ -22,9 +22,14 @@ operator found them already there and the gap never showed.
 
 Sync wave 1, with the namespace and before the Securesign in wave 2.
 
-retain: true is honoured with Delete=false, so removing the application does
-not take the transparency log with it. A volume kept this way has to be
-deleted by hand, which is the intent of retaining it.
+retain: true is honoured with Delete=false, which stops Argo from deleting
+the claim. On its own that does not keep the data: deleting the namespace
+garbage-collects the claims inside it whatever Argo was told, and
+pure-fb-nfsv4 reclaims with Delete, so the volumes go too. The namespace
+carries Delete=false as well (securesign.yaml), and the ApplicationSet sets
+preserveResourcesOnDeletion. All three together are what keeps Rekor's log
+when the Application goes; a volume kept this way has to be deleted by hand,
+which is the intent of retaining it.
 */}}
 {{- range $component, $pvc := $s.storage }}
 {{- if $pvc.name }}

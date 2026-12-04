@@ -1,11 +1,25 @@
 {{- if .Values.enabled }}
 {{- $s := .Values.securesign }}
+# The namespace the whole instance lives in, created here in wave 1 so the
+# volumes and the Securesign have somewhere to land.
+#
+# Delete=false, and not only on the PVCs. A PVC marked Delete=false is one
+# Argo will not delete; it is no protection against the namespace being
+# pruned, because the API server then garbage-collects everything inside it
+# and pure-fb-nfsv4 reclaims with Delete, so the volumes and Rekor's
+# transparency log go with it. Retaining the volumes only means something if
+# the namespace outlives the Application too.
+#
+# The cost is that removing signing from a cluster leaves an empty namespace
+# behind, which someone has to delete by hand. That is the intent: deleting
+# an append-only log should be a deliberate act.
 apiVersion: v1
 kind: Namespace
 metadata:
   name: {{ $s.namespace }}
   annotations:
     argocd.argoproj.io/sync-wave: "1"
+    argocd.argoproj.io/sync-options: Delete=false
 spec: {}
 ---
 # The Sigstore instance. The operator composes Trillian, Rekor, Fulcio, the

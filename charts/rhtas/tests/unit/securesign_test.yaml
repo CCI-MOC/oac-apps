@@ -60,3 +60,23 @@ tests:
           value: https://example.invalid/cluster
         documentIndex: 1
         template: templates/securesign.yaml
+
+  # Delete=false on the PVCs alone does not keep Rekor's log: deleting the
+  # namespace garbage-collects the claims inside it whatever Argo was told,
+  # and pure-fb-nfsv4 reclaims with Delete. The namespace has to outlive
+  # the Application too (see templates/pvcs.yaml, and
+  # preserveResourcesOnDeletion on the signing-clusters ApplicationSet).
+  - it: should keep the namespace when the application is deleted
+    template: templates/securesign.yaml
+    set:
+      enabled: true
+      securesign.oidc.issuer: https://example.invalid/cluster
+    asserts:
+      - equal:
+          path: kind
+          value: Namespace
+        documentIndex: 0
+      - equal:
+          path: metadata.annotations["argocd.argoproj.io/sync-options"]
+          value: Delete=false
+        documentIndex: 0
