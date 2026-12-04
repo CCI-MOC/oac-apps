@@ -1,0 +1,4 @@
+# Temporary: keeps the 2026-11-19..12-02 data the hub Thanos never stored
+# until it is copied. Delete this file after that.
+platform:
+  retention: 31d
