@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Reject alert rules that the Alertmanager config would silently drop.
+"""Reject alert rules that match no alertname route.
 
-The Alertmanager route in charts/acm-observability is opt-in: its default
-receiver has no configuration, so an alert whose name matches no route is
-discarded without any error. Rules and routes live in separate templates,
-so a rule group added without its route fails silently in production.
+The Alertmanager route in charts/acm-observability is opt-in: an alert
+whose name matches no route misses the channel it was written for and
+lands in alerts1 or the alerts4 catch-all, depending on its severity.
+Rules and routes live in separate templates, so this goes unnoticed.
 
 This renders both templates and checks every alert name in
-thanos-ruler-custom-rules against the route matchers, so the check can
-never drift from what Alertmanager would actually do.
+thanos-ruler-custom-rules against the alertname matchers of the routes;
+matchers on other labels, such as severity, are ignored.
 """
 
 from __future__ import annotations
@@ -93,8 +93,8 @@ def main() -> int:
 
     if unrouted:
         print(
-            f"{len(unrouted)} of {len(names)} alerts match no route and would be "
-            f"dropped by the default receiver:",
+            f"{len(unrouted)} of {len(names)} alerts match no alertname route "
+            f"and only reach alerts1 or the alerts4 catch-all:",
             file=sys.stderr,
         )
         for name in unrouted:
