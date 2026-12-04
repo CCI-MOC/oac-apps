@@ -83,6 +83,22 @@ tests:
           path: spec.policy-templates[0].objectDefinition.spec.object-templates-raw
           pattern: 'lookup "networking\.k8s\.io/v1" "Ingress"'
         documentIndex: 0
+  - it: keeps several CIDRs in one annotation value
+    set:
+      routeAnnotations.enabled: true
+      routeAnnotations.ipAllowlists:
+        vpn:
+          clusters: [w0]
+          cidrs: 10.20.0.0/16 10.208.0.0/23 10.132.0.0/14
+    asserts:
+      # haproxy takes a space-separated list in one ip_whitelist value. An
+      # allowlist that names only the network the ingress VIP sits on
+      # rejects VPN clients and the cluster's own pods, which is what
+      # happened to the signing routes on compliant-dev-workload0.
+      - matchRegex:
+          path: spec.policy-templates[0].objectDefinition.spec.object-templates-raw
+          pattern: 'ip_whitelist: "10\.20\.0\.0/16 10\.208\.0\.0/23 10\.132\.0\.0/14"'
+        documentIndex: 0
   - it: fails when namespace plus policy name is over 62 characters
     set:
       routeAnnotations.enabled: true
