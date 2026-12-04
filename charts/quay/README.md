@@ -11,9 +11,11 @@ compliant, so nothing appears on a hub that has not asked twice.
 
 ## What it builds
 
-Eleven components, of which the operator manages ten: the registry itself,
-its Postgres, Redis, Clair and Clair's Postgres, the Route and its TLS. Only
-object storage is unmanaged.
+12 components, but the operator manages eight: the registry itself, its
+Postgres, Redis and cache, Clair and Clair's Postgres, the Route and its
+TLS. Object storage, monitoring, mirroring and the autoscaler are
+unmanaged, each for a reason given in `values.yaml`. Monitoring is the one
+to know: managed, the operator blocks the rollout and no registry appears.
 
 Quay on OpenShift is an operator, not an appliance. Everything but the image
 blobs runs as pods on the cluster, so it consumes existing capacity rather
