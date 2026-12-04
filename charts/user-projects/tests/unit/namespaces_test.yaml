@@ -33,3 +33,41 @@ tests:
       - equal:
           path: metadata.labels["opendatahub.io/dashboard"]
           value: "true"
+
+  - it: sets no node selector by default
+    set:
+      projects:
+        - name: project1
+          groups:
+            - name: editors
+              role: edit
+    asserts:
+      - notExists:
+          path: metadata.annotations["openshift.io/node-selector"]
+
+  - it: applies defaultNodeSelector to a project that sets none
+    set:
+      defaultNodeSelector: "nvidia.com/gpu.present!=true"
+      projects:
+        - name: project1
+          groups:
+            - name: editors
+              role: edit
+    asserts:
+      - equal:
+          path: metadata.annotations["openshift.io/node-selector"]
+          value: "nvidia.com/gpu.present!=true"
+
+  - it: lets a project override the default, which is how a GPU tenant is pinned
+    set:
+      defaultNodeSelector: "nvidia.com/gpu.present!=true"
+      projects:
+        - name: project1
+          nodeSelector: "kubernetes.io/hostname=gpu-node-1"
+          groups:
+            - name: editors
+              role: edit
+    asserts:
+      - equal:
+          path: metadata.annotations["openshift.io/node-selector"]
+          value: "kubernetes.io/hostname=gpu-node-1"

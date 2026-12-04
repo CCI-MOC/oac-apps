@@ -19,6 +19,22 @@ defaultLimitRange:
         cpu: "1"
         memory: "2Gi"
 
+# Node selector for every project that does not set its own, as a
+# comma-separated label selector ("nvidia.com/gpu.present!=true"). Empty
+# means projects are pinned to nothing and schedule anywhere, which is the
+# behaviour before this setting existed.
+#
+# Set it on a cluster whose nodes are not interchangeable. On a cluster with
+# tenant GPU nodes, a project that asks for nothing otherwise lands on one of
+# them next to the tenant that was promised it (MOC-issues #814). Where every
+# worker is a GPU node there is nothing to fall back to, so the useful value
+# is one no node carries: unpinned projects then stay Pending and someone has
+# to decide where they belong, rather than landing in a tenant's lap.
+#
+# Per project, `nodeSelector` overrides this. Both apply to pods created
+# afterwards, so neither moves anything already running.
+defaultNodeSelector: ""
+
 # groups is an optional list of groups to create on the target cluster. In
 # general this isn't necessary because we manage groups in keycloak (or
 # github).
@@ -41,6 +57,9 @@ projects: []
 #       role: edit
 #   grafana:
 #     enabled: true
+#   # Pins this project to its own nodes, overriding defaultNodeSelector.
+#   # This is what a tenant given whole GPU nodes gets.
+#   nodeSelector: "kubernetes.io/hostname=gpu-node-1"
 
 # grafana.enabled above is per project, off by default. This Grafana stores
 # nothing, it reads thanos-querier, so the project inherits the cluster's

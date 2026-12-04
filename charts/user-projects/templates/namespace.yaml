@@ -1,4 +1,27 @@
 {{ range .Values.projects }}
+{{- /*
+  openshift.io/node-selector pins a project to a set of nodes: OpenShift
+  merges it into every pod the project creates, launcher pods for VMs
+  included, and refuses a pod that asks for a node outside it. A tenant with
+  admin in its own project cannot change it (measured on jetty 2026-10-29,
+  compliance/vms/gpu/test-gpu-tenant-pinning.sh in
+  EldritchJS/oac-eldritch-things).
+
+  Two uses, and the second is why there is a cluster-wide default:
+
+    - a tenant given whole GPU nodes is pinned to them, which is what makes
+      "this tenant has the node to itself" true rather than a promise;
+    - a project that asks for nothing still has to land somewhere, and
+      without a default it lands anywhere, GPU nodes included. On jetty an
+      unpinned project's pod ran on another tenant's GPU node, next to that
+      tenant's VM (MOC-issues #814).
+
+  The value is a comma-separated label selector, the Kubernetes syntax, not
+  YAML: "nvidia.com/gpu.present!=true" or "kubernetes.io/hostname=node1".
+  It applies to pods created after it is set, so changing it does not move
+  what is already running.
+*/}}
+{{- $nodeSelector := default $.Values.defaultNodeSelector .nodeSelector }}
 apiVersion: v1
 kind: Namespace
 metadata:
@@ -12,6 +35,9 @@ metadata:
     {{- end }}
     {{- if .requester }}
     massopen.cloud/project-requester: "{{ .requester }}"
+    {{- end }}
+    {{- if $nodeSelector }}
+    openshift.io/node-selector: "{{ $nodeSelector }}"
     {{- end }}
 spec: {}
 ---
