@@ -1,0 +1,24 @@
+portworx:
+  snapshot_directory: "false"
+  tls: true
+
+externalSecret:
+  secretStore: aws-secrets-manager
+  remoteKey: "cluster/se-prod-hub/portworx"
+
+nodes:
+  - name: moc-r440-u18
+    interface: ens2f1
+  - name: moc-r440-u19
+    interface: ens2f1
+  - name: moc-r440-u20
+    interface: ens2f1
+
+network:
+  cidr: "10.9.17.0/24"
+  range:
+    start: "10.9.17.230"
+    end: "10.9.17.254"
+  routes:
+    - dst: 10.3.11.50/32
+      gw: 10.9.17.1

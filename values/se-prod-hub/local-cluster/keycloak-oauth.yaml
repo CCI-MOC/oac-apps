@@ -1,0 +1,7 @@
+keycloak:
+  clientID: se-prod-hub
+externalSecret:
+  remoteKey: cluster/se-prod-hub/keycloak-oidc
+tokenConfig:
+  accessTokenMaxAgeSeconds: 86400
+  accessTokenInactivityTimeout: 10m0s

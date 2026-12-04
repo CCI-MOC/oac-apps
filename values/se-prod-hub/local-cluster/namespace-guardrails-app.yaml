@@ -1,0 +1,430 @@
+# se-prod-hub. Quotas and NetworkPolicies per namespace.
+# These are copied from compliant-dev-infra as a starting point.
+guardrails:
+  etcd-backup:
+    ingress: {}
+    egress:
+      apiAndDns: true
+    quota:
+      pods: '4'
+      persistentvolumeclaims: '4'
+      requests.storage: 50Gi
+      services: '0'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  rhacs-operator:
+    ingress:
+      monitoringPorts:
+      - 8443
+    egress:
+      apiAndDns: true
+    quota:
+      pods: '10'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '5'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  stackrox:
+    ingress: {}
+    egress:
+      apiAndDns: true
+      sameNamespace: true
+    extraPolicies:
+    - name: allow-egress-https-feeds
+      spec:
+        podSelector:
+          matchExpressions:
+          - key: app
+            operator: In
+            values:
+            - central
+            - scanner-v4-indexer
+        policyTypes:
+        - Egress
+        egress:
+        - ports:
+          - protocol: TCP
+            port: 443
+    quota:
+      pods: '45'
+      persistentvolumeclaims: '8'
+      requests.storage: 1Ti
+      services: '20'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  assisted-installer:
+    quota:
+      pods: '10'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '5'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  cert-manager:
+    ingress:
+      hostNetworkPorts: [10250]
+      monitoringPorts: [9402]
+    quota:
+      pods: '10'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '10'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  cert-manager-operator:
+    ingress:
+      monitoringPorts: [8443]
+    quota:
+      pods: '10'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '5'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  default-broker:
+    ingress: {}
+    egress: {}
+    quota:
+      pods: '10'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '5'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  external-dns-operator:
+    ingress:
+      hostNetworkPorts: [9443]
+      monitoringPorts: [8443]
+    egress:
+      apiAndDns: true
+    extraPolicies:
+    - name: allow-egress-route53
+      spec:
+        podSelector:
+          matchLabels:
+            app.kubernetes.io/name: external-dns
+        policyTypes: [Egress]
+        egress:
+        - to:
+          - ipBlock:
+              cidr: 0.0.0.0/0
+              except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16]
+          ports:
+          - port: 443
+            protocol: TCP
+    quota:
+      pods: '10'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '5'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  external-secrets:
+    quota:
+      pods: '10'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '10'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  hive:
+    ingress:
+      hostNetworkPorts: [9443]
+    quota:
+      pods: '10'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '10'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  hypershift:
+    ingress:
+      hostNetworkPorts: [9443]
+      monitoringPorts: [9000]
+    quota:
+      pods: '10'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '5'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  local-cluster:
+    ingress: {}
+    egress: {}
+    quota:
+      pods: '10'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '5'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  metallb-system:
+    ingress:
+      hostNetworkPorts: [9443, 8080, 7472]
+    egress:
+      apiAndDns: true
+    quota:
+      pods: '15'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '15'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  moc-metrics-collector:
+    ingress: {}
+    egress: {}
+    quota:
+      pods: '10'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '5'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  multicluster-engine:
+    ingress:
+      sameNamespace: true
+      routerPorts: [8080, 8090, 8091, 9091, 9092]
+      hostNetworkPorts: [6443, 8000, 9443]
+      monitoringPorts: [8080, 8090, 8443]
+    extraPolicies:
+      - name: allow-console-plugin
+        spec:
+          podSelector:
+            matchLabels:
+              app: console-mce
+          policyTypes: [Ingress]
+          ingress:
+            - from:
+                - namespaceSelector:
+                    matchLabels:
+                      kubernetes.io/metadata.name: openshift-console
+              ports:
+                - {port: 3000, protocol: TCP}
+      - name: allow-gitops-cluster-proxy
+        spec:
+          podSelector:
+            matchLabels:
+              component: cluster-proxy-addon-user
+          policyTypes: [Ingress]
+          ingress:
+            - from:
+                - namespaceSelector:
+                    matchLabels:
+                      kubernetes.io/metadata.name: openshift-gitops
+              ports:
+                - {port: 9092, protocol: TCP}
+    quota:
+      pods: '50'
+      persistentvolumeclaims: '5'
+      requests.storage: 1Ti
+      services: '30'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  nfs-tls:
+    ingress: {}
+    egress: {}
+    quota:
+      pods: '10'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '5'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  node-labels:
+    ingress: {}
+    egress: {}
+    quota:
+      pods: '10'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '5'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  open-cluster-management:
+    ingress:
+      sameNamespace: true
+      routerPorts: [8443]
+      hostNetworkPorts: [9442, 9443]
+      monitoringPorts: [3010, 4010, 5010, 8383, 8443]
+    extraPolicies:
+      - name: allow-console-plugin
+        spec:
+          podSelector:
+            matchLabels:
+              app: console-chart-v2
+              component: console
+          policyTypes: [Ingress]
+          ingress:
+            - from:
+                - namespaceSelector:
+                    matchLabels:
+                      kubernetes.io/metadata.name: openshift-console
+              ports:
+                - {port: 3000, protocol: TCP}
+      - name: allow-mce-search
+        spec:
+          podSelector:
+            matchExpressions:
+              - key: name
+                operator: In
+                values: [search-indexer, search-api]
+          policyTypes: [Ingress]
+          ingress:
+            - from:
+                - namespaceSelector:
+                    matchLabels:
+                      kubernetes.io/metadata.name: multicluster-engine
+              ports:
+                - {port: 3010, protocol: TCP}
+                - {port: 4010, protocol: TCP}
+    quota:
+      pods: '50'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '40'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  open-cluster-management-agent:
+    ingress: {}
+    quota:
+      pods: '10'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '5'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  open-cluster-management-agent-addon:
+    ingress:
+      monitoringPorts: [8443, 8388]
+    quota:
+      pods: '20'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '10'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  open-cluster-management-global-set:
+    ingress: {}
+    egress: {}
+    quota:
+      pods: '10'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '5'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  open-cluster-management-hub:
+    ingress:
+      hostNetworkPorts: [9443]
+    quota:
+      pods: '40'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '10'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  open-cluster-management-policies:
+    ingress: {}
+    egress: {}
+    quota:
+      pods: '10'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '5'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  patch-operator:
+    ingress:
+      hostNetworkPorts: [9443]
+      monitoringPorts: [8443]
+    egress:
+      apiAndDns: true
+    quota:
+      pods: '10'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '10'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  portworx:
+    ingress:
+      hostNetworkPorts: [9443]
+      monitoringPorts: [8999, 9091]
+    quota:
+      pods: '15'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '10'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  clusters:
+    ingress: {}
+    egress: {}
+    quota:
+      pods: '10'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '10'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  container-object-storage-system:
+    ingress: {}
+    quota:
+      pods: '10'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '5'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  hardware-inventory:
+    ingress: {}
+    egress: {}
+    quota:
+      pods: '10'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '5'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  object-storage-proxy:
+    ingress: {}
+    extraPolicies:
+      - name: allow-ingress-object-store-clients
+        spec:
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: object-storage-proxy
+          policyTypes: [Ingress]
+          ingress:
+            - from:
+                - namespaceSelector:
+                    matchLabels:
+                      kubernetes.io/metadata.name: openshift-logging
+                - namespaceSelector:
+                    matchLabels:
+                      kubernetes.io/metadata.name: open-cluster-management-observability
+              ports:
+                - {protocol: TCP, port: 8443}
+                - {protocol: TCP, port: 8080}
+    quota:
+      pods: '10'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '5'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  open-cluster-management-observability:
+    ingress:
+      sameNamespace: true
+      routerPorts: [8080, 8443, 9095, 9443]
+      monitoringPorts: [8080, 8081, 9090, 9096, 9150, 9533, 10902]
+    quota:
+      pods: '70'
+      persistentvolumeclaims: '26'
+      requests.storage: 900Gi
+      services: '40'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  # add klusterlet-<cluster>, <cluster>, and clusters-<cluster>
+  # entries as hosted clusters are created
