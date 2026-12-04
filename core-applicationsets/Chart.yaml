@@ -1,0 +1,8 @@
+apiVersion: v2
+name: core-applicationsets
+description: >-
+  ArgoCD ApplicationSets for a core cluster: a standalone cluster outside the
+  ACM hubs whose own ArgoCD manages only itself. Rendered by the bootstrap
+  Application with `clusterType=core`.
+type: application
+version: 0.1.0

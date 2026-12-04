@@ -51,3 +51,37 @@ tests:
     asserts:
       - notExists:
           path: spec.source.directory
+
+  - it: should point a core cluster at the core-applicationsets chart
+    set:
+      clusterName: se-core
+      clusterType: core
+    asserts:
+      - hasDocuments:
+          count: 1
+      - equal:
+          path: spec.source.path
+          value: core-applicationsets
+      - equal:
+          path: spec.source.helm.parameters[0].name
+          value: clusterName
+      - equal:
+          path: spec.source.helm.parameters[0].value
+          value: se-core
+
+  - it: should require clusterName, not hubName, for a core cluster
+    set:
+      hubName: se-core
+      clusterType: core
+    asserts:
+      - failedTemplate:
+          errorPattern: clusterName must be set
+
+  - it: should fail closed on an unknown clusterType
+    set:
+      hubName: se-core
+      clusterName: se-core
+      clusterType: spoke
+    asserts:
+      - failedTemplate:
+          errorPattern: clusterType must be hub or core
