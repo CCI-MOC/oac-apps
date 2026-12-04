@@ -14,3 +14,26 @@ defaultGrafana:
   # requiring authentication to pull it is an accepted, recorded exception
   # (MOC-issues #780), as for tlshd.
   image: ghcr.io/cci-moc/grafana-fips@sha256:12f564f544e9ee3f58bc1ce92514f0a56dac34bbfbe51246b22d669c68073bc8
+
+# Tenant projects this chart creates are pinned, and nothing on these
+# clusters is general purpose. Every worker on compliant-dev-workload0 is a
+# GPU node, so an unpinned project's pods can land on a node a tenant was
+# promised to itself: measured on jetty 2026-10-29, where exactly that
+# happened (MOC-issues #814, 800-171 3.13.4 and 3.1.3).
+#
+# No node carries massopen.cloud/general-purpose, so a project created
+# without a nodeSelector of its own stays Pending with
+# "0/N nodes are available: N node(s) didn't match Pod's node affinity/
+# selector" until somebody decides where it belongs. That is the point: the
+# failure is visible and harmless, where landing on a tenant's GPU node is
+# neither.
+#
+# Two ways out, both deliberate. Give the project its own `nodeSelector`
+# (what a tenant with whole GPU nodes gets), or label a node
+# massopen.cloud/general-purpose=true through the node-labels chart and hold
+# it back as shared capacity.
+#
+# OpenShift merges this into pods created after the annotation is set, so it
+# moves nothing already running. No project on these clusters is created by
+# this chart today, so it changes nothing until one is.
+defaultNodeSelector: "massopen.cloud/general-purpose=true"
