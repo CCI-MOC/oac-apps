@@ -120,3 +120,22 @@ guardrails:
       services: '5'
       services.nodeports: '0'
       services.loadbalancers: '0'
+  # Trusted Artifact Signer, the same chart as on the hub, measured here on
+  # 2026-12-04: three Routes, no webhook or aggregated API, and no
+  # cross-namespace caller in any sampling pass. Ingress only, as on the hub.
+  trusted-artifact-signer:
+    ingress:
+      sameNamespace: true
+      # Three Routes, resolved to POD ports: rekor-server 3000, fulcio-server
+      # 5555, tuf 8080. No console-ui on a spoke. This cluster's Chains also
+      # signs through the hostnames rather than the Services, so it arrives
+      # from the router.
+      routerPorts: [3000, 5555, 8080]
+    # Rekor's log and Trillian's MySQL at 5Gi each, the TUF root at 100Mi.
+    quota:
+      pods: '25'
+      persistentvolumeclaims: '5'
+      requests.storage: 20Gi
+      services: '20'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
