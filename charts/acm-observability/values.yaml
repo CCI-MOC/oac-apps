@@ -50,6 +50,23 @@ customAllowlist:
     - certmanager_certificate_expiration_timestamp_seconds
     # Hosted API servers, scraped in clusters-<name> on the hub.
     - apiserver_audit_error_total
+    # Pure CSI driver of Portworx: calls to the FlashArray/FlashBlade API and
+    # volume operation latencies. Not the array's own metrics.
+    - px_csi_attachments_per_node
+    - px_csi_fafb_all_apis_requests_total
+    - px_csi_fafb_apis_array_requests_total
+    - px_csi_nodepublishvolume_latency_ms_bucket
+    - px_csi_nodepublishvolume_latency_ms_count
+    - px_csi_nodepublishvolume_latency_ms_sum
+    - px_csi_nodestagevolume_latency_ms_bucket
+    - px_csi_nodestagevolume_latency_ms_count
+    - px_csi_nodestagevolume_latency_ms_sum
+    - px_csi_nodeunpublishvolume_latency_ms_bucket
+    - px_csi_nodeunpublishvolume_latency_ms_count
+    - px_csi_nodeunpublishvolume_latency_ms_sum
+    - px_csi_nodeunstagevolume_latency_ms_bucket
+    - px_csi_nodeunstagevolume_latency_ms_count
+    - px_csi_nodeunstagevolume_latency_ms_sum
   # vllm names its metrics per model, so a list would go stale with the next
   # deployment.
   matches:

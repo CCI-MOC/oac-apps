@@ -148,3 +148,19 @@ tests:
       - matchRegex:
           path: data["metrics_list.yaml"]
           pattern: '- node_boot_time_seconds'
+
+  # The Pure CSI driver of Portworx is scraped by user workload monitoring.
+  - it: should list the Portworx CSI metrics in the uwl key
+    asserts:
+      - matchRegex:
+          path: data["uwl_metrics_list.yaml"]
+          pattern: '- px_csi_fafb_all_apis_requests_total'
+      - matchRegex:
+          path: data["uwl_metrics_list.yaml"]
+          pattern: '- px_csi_nodestagevolume_latency_ms_bucket'
+      - matchRegex:
+          path: data["uwl_metrics_list.yaml"]
+          pattern: '- px_csi_attachments_per_node'
+      - notMatchRegex:
+          path: data["metrics_list.yaml"]
+          pattern: 'px_csi_'
