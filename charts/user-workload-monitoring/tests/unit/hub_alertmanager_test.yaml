@@ -1,0 +1,66 @@
+suite: hub alertmanager for user workload alerts
+templates:
+  - templates/tuning.yaml
+
+tests:
+  - it: sends workload alerts nowhere new by default
+    asserts:
+      - notMatchRegex:
+          path: data["config.yaml"]
+          pattern: additionalAlertmanagerConfigs
+      - notMatchRegex:
+          path: data["config.yaml"]
+          pattern: thanosRuler
+
+  # User namespace rules run in the Thanos Ruler, so both need it.
+  - it: points the workload prometheus and the thanos ruler at the hub
+    set:
+      hubAlertmanager:
+        enabled: true
+        host: alertmanager.apps.hub.example
+        secretSuffix: abc123
+    asserts:
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: '(?s)prometheus:.*additionalAlertmanagerConfigs:.*thanosRuler:\n  additionalAlertmanagerConfigs:'
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: '(?s)(staticConfigs:\n *- alertmanager\.apps\.hub\.example.*){2}'
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: '(?s)(name: observability-alertmanager-accessor-abc123.*){2}'
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: '(?s)(name: hub-alertmanager-router-ca-abc123.*){2}'
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: 'insecureSkipVerify: false'
+
+  - it: keeps the retention when the hub target is added
+    set:
+      hubAlertmanager:
+        enabled: true
+        host: alertmanager.apps.hub.example
+        secretSuffix: abc123
+    asserts:
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: 'retentionSize: 18GiB'
+
+  - it: fails without the hub host
+    set:
+      hubAlertmanager:
+        enabled: true
+        secretSuffix: abc123
+    asserts:
+      - failedTemplate:
+          errorPattern: hubAlertmanager.host is required
+
+  - it: fails without the secret suffix
+    set:
+      hubAlertmanager:
+        enabled: true
+        host: alertmanager.apps.hub.example
+    asserts:
+      - failedTemplate:
+          errorPattern: hubAlertmanager.secretSuffix is required

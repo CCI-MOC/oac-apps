@@ -81,3 +81,11 @@ retentionAlerts:
   # alert, e.g. `0.85` for 85%.
   # @section -- Retention alerts
   volumeFullRatio: 0.85
+
+# Workload alerts to the hub; MCO only does this for the platform prometheus.
+hubAlertmanager:
+  enabled: false
+  # alertmanager-open-cluster-management-observability.apps.<hub domain>
+  host: ""
+  # suffix of MCO's accessor and router-ca secrets, same per hub
+  secretSuffix: ""
