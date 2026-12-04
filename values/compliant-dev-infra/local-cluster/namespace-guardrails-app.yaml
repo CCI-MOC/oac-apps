@@ -675,3 +675,64 @@ guardrails:
       services: '40'
       services.nodeports: '0'
       services.loadbalancers: '0'
+  # Quay (MOC-issues #812), measured 2026-12-04 by oac-apps#312's method:
+  # Route, webhook and APIService registrations first, then the pods' own
+  # socket tables over three passes. It arrived after the 2026-11-27
+  # inventory on MOC-issues #756 and had no NetworkPolicy at all. Ingress
+  # only; egress for this namespace is still open on #756.
+  quay:
+    ingress:
+      sameNamespace: true
+      # Two Routes, resolved through moc-quay-quay-app's targetPorts to the
+      # POD ports: the registry itself on 8080 and the builder's gRPC on
+      # 55443. Nothing listens on 55443 today, since builds are not enabled,
+      # but the operator creates that Route either way.
+      routerPorts: [8080, 55443]
+      # No monitoringPorts. The operator's monitoring component is
+      # deliberately unmanaged (charts/quay/values.yaml), so no
+      # ServiceMonitor exists and neither Prometheus stack scrapes here. If
+      # that changes the ports are quay-app 9091, clair 8089 and
+      # quay-operator 7071.
+      #
+      # Nothing outside the namespace reached these pods in any pass. Nodes
+      # and pods pull through the registry's Route, so those arrive from the
+      # router; Clair, jwtproxy, Redis and both Postgres databases are all
+      # in-namespace and covered above.
+    # Image layers live in the FlashBlade bucket, not in a volume. The PVCs
+    # are the two Postgres databases at 50Gi each and one Clair layer cache
+    # per replica at 20Gi.
+    quota:
+      pods: '20'
+      persistentvolumeclaims: '6'
+      requests.storage: 200Gi
+      services: '15'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  # Trusted Artifact Signer, the signing half of RHADS. Same method and date
+  # as quay above, and likewise absent from the 2026-11-27 inventory: four
+  # Routes, no webhook or aggregated API, and no cross-namespace caller in
+  # any pass.
+  trusted-artifact-signer:
+    ingress:
+      sameNamespace: true
+      # Four Routes, resolved to POD ports: console-ui and tuf on 8080,
+      # rekor-server on 3000, fulcio-server on 5555.
+      #
+      # Tekton Chains signs through those hostnames rather than through the
+      # Services (TektonConfig chain.signers.x509.fulcio.address, .tuf.mirror
+      # .url and transparency.url), so a signer's traffic arrives from the
+      # router like any other client's and needs no rule of its own. One
+      # pointed at the ClusterIPs instead would be denied here, which is the
+      # right place to find that out.
+      routerPorts: [3000, 5555, 8080]
+      # No monitoringPorts. Fulcio and Rekor expose 2112, CTlog 6963 and the
+      # Trillian pair 8090, but the operator ships no ServiceMonitor and
+      # nothing scrapes them today.
+    # Rekor's log and Trillian's MySQL at 5Gi each, the TUF root at 100Mi.
+    quota:
+      pods: '25'
+      persistentvolumeclaims: '5'
+      requests.storage: 20Gi
+      services: '20'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
