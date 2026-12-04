@@ -1,0 +1,34 @@
+# se-core: FlashBlade realm se-core (VIP 10.9.18.10, VLAN 2324,
+# everpure-moc realms.yaml). The realm playbook writes the credentials to
+# cluster/se-core/portworx.
+portworx:
+  # NFS over TLS only (tlshd on every node, from the nfs-tls chart), and the
+  # realm's TLS export policy. This is the cluster's one FlashBlade class.
+  tls: true
+
+externalSecret:
+  remoteKey: "cluster/se-core/portworx"
+
+# Port 2 of each R440, on VLAN 2324. Each one's NNCP moves it into
+# br-storage, which takes over its DHCP lease (the storage DHCP hands out no
+# gateway, and the chart ignores DNS and gateway from it anyway).
+nodes:
+  - name: moc-r440-u17
+    interface: ens2f1
+  - name: moc-r440-u21
+    interface: ens2f1
+  - name: moc-r440-u36
+    interface: ens2f1
+
+# Addresses for the CSI pods' storage-network interface. DHCP hands out
+# .20-.130 (naved, 2026-12-04). Portworx takes .230-.254 and leaves
+# .131-.229 for object-storage-proxy, as on the other clusters.
+network:
+  cidr: "10.9.18.0/24"
+  range:
+    start: "10.9.18.230"
+    end: "10.9.18.254"
+  # The FlashBlade management address, which the CSI controller talks to.
+  routes:
+    - dst: 10.3.11.50/32
+      gw: 10.9.18.1

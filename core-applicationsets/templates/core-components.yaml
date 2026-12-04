@@ -17,6 +17,17 @@ spec:
     - list:
         elements:
           - component: openshift-gitops
+          - component: external-secrets
+          - component: keycloak-oauth
+          # What the SSO groups may do: cluster-reader, plus impersonating
+          # system:admin.
+          - component: oac-simple-rbac
+          - component: metallb
+          # Portworx's br-storage NNCPs need the NMState operator.
+          - component: nmstate
+          - component: portworx
+          # tlshd, for Portworx's NFS-over-TLS volumes.
+          - component: nfs-tls
   template:
     metadata:
       name: "core-{{`{{component}}`}}"
