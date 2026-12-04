@@ -1,0 +1,26 @@
+central:
+  enabled: true
+  spec:
+    central:
+      exposure:
+        route:
+          enabled: true
+    egress:
+      connectivityPolicy: Online
+securedCluster:
+  enabled: true
+  clusterName: se-prod-hub
+  centralEndpoint: central.stackrox.svc:443
+  spec:
+    admissionControl:
+      listenOnCreates: true
+      listenOnEvents: true
+      listenOnUpdates: true
+    perNode:
+      collector:
+        collection: CORE_BPF
+        resources:
+          requests: {cpu: 50m, memory: 320Mi}
+          limits: {cpu: "2", memory: 1Gi}
+    scannerV4:
+      scannerComponent: AutoSense

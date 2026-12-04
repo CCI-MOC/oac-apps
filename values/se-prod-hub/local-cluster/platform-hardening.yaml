@@ -1,0 +1,38 @@
+systemUseNotice:
+  enabled: true
+  banner: "SE PROD (se-prod-hub): authorized use only. Approved notice text pending."
+  motd: |
+    SE PROD (se-prod-hub)
+
+    This is a production hub cluster. Use is limited to
+    authorized users. The approved system use notice is pending.
+
+imageConfig:
+  enabled: true
+  allowedRegistries:
+    - registry.redhat.io
+    - registry.access.redhat.com
+    - registry.connect.redhat.com
+    - quay.io/openshift-release-dev
+    - quay.io/redhat-cop
+    - quay.io/community-operator-pipeline-prod
+    - registry.k8s.io/sig-storage
+    - docker.io/portworx
+    - docker.io/library/haproxy
+    - ghcr.io/cci-moc
+    - gcr.io/k8s-staging-sig-storage
+  allowedRegistriesForImport:
+    - domainName: registry.redhat.io
+    - domainName: registry.access.redhat.com
+    - domainName: quay.io
+  samplesRegistry: registry.redhat.io
+
+apiServerAudit:
+  enabled: true
+
+routeAnnotations:
+  enabled: true
+  rateLimit:
+    clusters: [local-cluster]
+  # update as hosted clusters are added
+  ipAllowlists: []
