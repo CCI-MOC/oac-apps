@@ -22,6 +22,7 @@ You may want:
 | `applicationsets/`                   | ArgoCD ApplicationSets (Helm chart rendered with `hubName`)      |
 | `applicationsets/templates/hub/`     | ApplicationSets targeting the hub cluster                        |
 | `applicationsets/templates/managed/` | ApplicationSets targeting managed (spoke) clusters via ACM       |
+| `core-applicationsets/`              | ApplicationSets for standalone core clusters                     |
 | `charts/`                            | Helm charts, one per component                                   |
 | `charts/operator-library/`           | Shared library chart providing helpers for operator installation |
 | `values/`                            | Per-hub, per-cluster Helm values overrides (optional)            |
@@ -113,3 +114,29 @@ per-hub drop-in app for that hub.
 
 Everything on `main` is shared across hubs; the only per-hub input is the
 `hubName` parameter in the bootstrap Application.
+
+## Core clusters
+
+A core cluster is a standalone OpenShift cluster that is neither an ACM hub
+nor managed by one. It runs its own ArgoCD, which manages only that cluster.
+Core clusters host shared services for a compliance boundary, for example
+`se-core`, which runs the Tang servers for the SE clusters.
+
+Core clusters do not use `applicationsets/`. That chart would install the hub
+stack (ACM, HyperShift, ...) and its managed sets need ACM Placements.
+Instead, bootstrapping with `clusterType=core` points the bootstrap
+Application at `core-applicationsets/`, whose `core-components`
+ApplicationSet deploys the listed charts to the cluster itself. Each Application
+reads `values/<cluster>/<component>.yaml` if it exists.
+
+To onboard a core cluster, logged in to it as cluster-admin:
+
+1. Install GitOps: `./bootstrap/setup-gitops.sh`
+2. Apply the bootstrap Application:
+   `helm template bootstrap ./bootstrap --set clusterType=core --set clusterName=<cluster> | oc apply -f -`
+3. Add per-cluster overrides under `values/<cluster>/` as needed.
+
+To add a component to every core cluster, add it to the list in
+`core-applicationsets/templates/core-components.yaml`. A chart that should only
+run on some core clusters should render nothing unless enabled in that
+cluster's values file.

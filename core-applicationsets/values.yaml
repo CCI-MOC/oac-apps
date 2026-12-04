@@ -1,0 +1,5 @@
+# clusterName identifies the core cluster this ArgoCD runs on and selects its
+# values/<clusterName>/ directory. It is supplied by the bootstrap Application
+# and has no safe default, so it is left empty here and enforced with
+# `required` in every template.
+clusterName: ""

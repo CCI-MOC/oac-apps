@@ -1,0 +1,44 @@
+{{- $cluster := required "clusterName must be set" .Values.clusterName }}
+{{/*
+core-components deploys charts to a core cluster: a standalone cluster that is
+not an ACM hub or managed by one, and whose own ArgoCD manages only itself
+(e.g. se-core, which hosts the SE clusters' Tang servers). Each core cluster
+is its own boundary, so each runs its own ArgoCD and renders this same set.
+Per-cluster overrides go in values/<cluster>/<component>.yaml, which is
+optional; a chart with no overrides needs no file.
+*/}}
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: core-components
+  namespace: openshift-gitops
+spec:
+  generators:
+    - list:
+        elements:
+          - component: openshift-gitops
+  template:
+    metadata:
+      name: "core-{{`{{component}}`}}"
+    spec:
+      project: default
+      source:
+        repoURL: https://github.com/CCI-MOC/oac-apps.git
+        targetRevision: main
+        path: "charts/{{`{{component}}`}}"
+        helm:
+          ignoreMissingValueFiles: true
+          valueFiles:
+            - "/values/{{ $cluster }}/{{`{{component}}`}}.yaml"
+      destination:
+        server: https://kubernetes.default.svc
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        retry:
+          limit: 5
+          backoff:
+            duration: 30s
+            factor: 2
+            maxDuration: 10m
