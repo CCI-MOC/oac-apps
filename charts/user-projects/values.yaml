@@ -19,10 +19,14 @@ defaultLimitRange:
         cpu: "1"
         memory: "2Gi"
 
-# Node selector for every project that does not set its own, as a
-# comma-separated label selector ("nvidia.com/gpu.present!=true"). Empty
-# means projects are pinned to nothing and schedule anywhere, which is the
-# behaviour before this setting existed.
+# Node selector for every project that does not set its own, as
+# comma-separated key=value pairs ("massopen.cloud/general-purpose=true").
+# Equality only: openshift.io/node-selector does not take "!=", "in (...)"
+# or a bare key, and a malformed value is accepted by the namespace and then
+# rejects every pod in the project, so the template refuses one at render
+# time (templates/namespace.yaml). Empty means projects are pinned to
+# nothing and schedule anywhere, which is the behaviour before this setting
+# existed.
 #
 # Set it on a cluster whose nodes are not interchangeable. On a cluster with
 # tenant GPU nodes, a project that asks for nothing otherwise lands on one of
@@ -31,8 +35,9 @@ defaultLimitRange:
 # is one no node carries: unpinned projects then stay Pending and someone has
 # to decide where they belong, rather than landing in a tenant's lap.
 #
-# Per project, `nodeSelector` overrides this. Both apply to pods created
-# afterwards, so neither moves anything already running.
+# Per project, `nodeSelector` overrides this, and `nodeSelector: ""` opts out
+# of it entirely. Both apply to pods created afterwards, so neither moves
+# anything already running.
 defaultNodeSelector: ""
 
 # groups is an optional list of groups to create on the target cluster. In
@@ -58,7 +63,8 @@ projects: []
 #   grafana:
 #     enabled: true
 #   # Pins this project to its own nodes, overriding defaultNodeSelector.
-#   # This is what a tenant given whole GPU nodes gets.
+#   # This is what a tenant given whole GPU nodes gets. key=value only, and
+#   # "" opts out of the cluster's default rather than inheriting it.
 #   nodeSelector: "kubernetes.io/hostname=gpu-node-1"
 
 # grafana.enabled above is per project, off by default. This Grafana stores

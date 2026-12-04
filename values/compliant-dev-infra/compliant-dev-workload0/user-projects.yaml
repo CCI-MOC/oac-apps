@@ -1,0 +1,34 @@
+# user-projects on compliant-dev-workload0.
+#
+# Tenant projects this chart creates are pinned, and nothing on this cluster
+# is general purpose. Every worker is a GPU node, so an unpinned project's
+# pods can land on a node a tenant was promised to itself: measured on jetty
+# 2026-10-29, where exactly that happened (MOC-issues #814, 800-171 3.13.4
+# and 3.1.3).
+#
+# Here rather than in the hub-wide values file, which andalusia reads too
+# (raised in review of oac-apps #346). andalusia's workers are KubeVirt VMs
+# on this cluster and no tenant has been promised one, so there is nothing
+# measured to fail closed about there, and a default would only make its
+# projects Pending for no reason. One line moves it if that changes.
+#
+# No node carries massopen.cloud/general-purpose, so a project created
+# without a nodeSelector of its own stays Pending with
+# "0/N nodes are available: N node(s) didn't match Pod's node affinity/
+# selector" until somebody decides where it belongs. That is the point: the
+# failure is visible and harmless, where landing on a tenant's GPU node is
+# neither. Verified on compliant-dev-infra 2026-12-04, where a pod in a
+# project annotated this way stayed Pending with that message and the
+# selector merged into its spec.
+#
+# Three ways out, all deliberate. Give the project its own `nodeSelector`
+# (what a tenant with whole GPU nodes gets); set `nodeSelector: ""` to opt
+# that project out of the default; or label a node
+# massopen.cloud/general-purpose=true through the node-labels chart and hold
+# it back as shared capacity. MOC-R4PCC06U11-N01 is being added as exactly
+# that node (oac-apps #351).
+#
+# OpenShift merges this into pods created after the annotation is set, so it
+# moves nothing already running. No project on this cluster is created by
+# this chart today, so it changes nothing until one is.
+defaultNodeSelector: "massopen.cloud/general-purpose=true"
