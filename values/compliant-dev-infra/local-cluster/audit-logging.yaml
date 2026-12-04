@@ -33,11 +33,8 @@ loki:
             selector: '{kubernetes_namespace_name=~"clusters-.+"}'
     # Node journald and openshift-* logs. 7 days on purpose: sshd and sudo also
     # land in the node's auditd log, which the audit tenant keeps 90 days.
+    # Ingestion stays at the size defaults until something is refused.
     infrastructure:
-      ingestion:
-        ingestionRate: 16
-        ingestionBurstSize: 32
-        maxLineSize: 2097152
       retention:
         days: 7
     audit:
