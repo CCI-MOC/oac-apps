@@ -6,6 +6,19 @@
 {{- /* Istio names the Service and Deployment it makes "<gateway>-<class>". */}}
 {{- $svc := printf "%s-%s" $name $class }}
 {{- $cert := printf "%s-serving-cert" $name }}
+{{- if .createNamespace }}
+---
+# The Gateway's namespace. Optional because a gateway often belongs in a
+# namespace something else owns; without it that namespace has to exist
+# already or the whole first sync wave fails on the Gateway.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ $ns }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec: {}
+{{- end }}
 ---
 apiVersion: gateway.networking.k8s.io/v1
 kind: Gateway

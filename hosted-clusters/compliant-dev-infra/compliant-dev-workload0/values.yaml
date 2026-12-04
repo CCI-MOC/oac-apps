@@ -262,3 +262,9 @@ clusterLabels:
   massopen.cloud/feature-virtualization: "true"
   massopen.cloud/feature-hypervisor: "true"
   massopen.cloud/feature-portworx: "true"
+  # Connectivity Link: the Kuadrant operators, a Gateway behind the router,
+  # and the auth and rate limit policies in values/compliant-dev-infra/
+  # compliant-dev-workload0/connectivity-link.yaml. This label is what the
+  # connectivity-link-clusters placement selects on, so without it the
+  # ApplicationSet selects nothing and none of that deploys.
+  massopen.cloud/feature-connectivity-link: "true"

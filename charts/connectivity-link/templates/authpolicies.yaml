@@ -1,0 +1,68 @@
+{{- range .Values.authPolicies }}
+{{- $name := required "authPolicies[].name is required" .name }}
+{{- $ns := required "authPolicies[].namespace is required" .namespace }}
+{{- $t := required "authPolicies[].targetRef is required" .targetRef }}
+---
+# Authentication and authorization at the gateway, enforced by Authorino
+# before a request reaches any application.
+#
+# enforcement decides whether a tenant can replace this. Kuadrant treats a
+# bare spec.rules, and spec.defaults, as a default that a policy attached to
+# a route further down may replace wholesale -- so a tenant's own AuthPolicy
+# on their HTTPRoute would switch this off for their traffic. spec.overrides
+# cannot be replaced. Anything that exists to satisfy a control belongs in
+# overrides, which is why that is the default here.
+apiVersion: kuadrant.io/v1
+kind: AuthPolicy
+metadata:
+  name: {{ $name }}
+  namespace: {{ $ns }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+spec:
+  targetRef:
+    group: {{ $t.group | default "gateway.networking.k8s.io" }}
+    kind: {{ $t.kind | default "Gateway" }}
+    name: {{ required "authPolicies[].targetRef.name is required" $t.name }}
+    {{- with $t.sectionName }}
+    sectionName: {{ . }}
+    {{- end }}
+  {{ .enforcement | default "overrides" }}:
+    rules:
+      authentication:
+        {{- range $an, $a := .authentication }}
+        {{ $an }}:
+          {{- /* hasKey, not a truth test: jwt: {} is falsy in Helm, so a
+                 bare key would skip this block and render an authentication
+                 entry with nothing in it rather than failing. */}}
+          {{- if hasKey $a "jwt" }}
+          # Authorino reads the issuer's discovery document to find its JWKS,
+          # so issuerUrl must be the issuer exactly as it appears in the
+          # token's iss claim, not the discovery URL.
+          jwt:
+            issuerUrl: {{ required "authentication jwt.issuerUrl is required" $a.jwt.issuerUrl | quote }}
+            {{- with $a.jwt.jwksUrl }}
+            jwksUrl: {{ . | quote }}
+            {{- end }}
+            {{- with $a.jwt.ttl }}
+            ttl: {{ . }}
+            {{- end }}
+          {{- end }}
+          {{- with $a.credentials }}
+          credentials:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with $a.when }}
+          when:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+        {{- end }}
+      {{- with .authorization }}
+      authorization:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .response }}
+      response:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+{{- end }}

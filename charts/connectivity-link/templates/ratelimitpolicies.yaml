@@ -1,0 +1,67 @@
+{{- range .Values.rateLimitPolicies }}
+{{- $name := required "rateLimitPolicies[].name is required" .name }}
+{{- $ns := required "rateLimitPolicies[].namespace is required" .namespace }}
+{{- $t := required "rateLimitPolicies[].targetRef is required" .targetRef }}
+---
+# Rate limits counted by Limitador in front of the application.
+#
+# Same enforcement question as AuthPolicy: a bare spec.limits is a default a
+# route-level policy may replace, so a limit meant as a protection goes in
+# overrides.
+#
+# A limit with no counters is counted once for the whole target -- that is a
+# total request rate, not a per-client rate, and one noisy client exhausts
+# everyone's budget. counters[].expression is CEL over the request; the
+# client address is usable here only because the Gateway sets
+# numTrustedProxies=1 and the NetworkPolicy lets nothing but the router
+# reach it, so x-forwarded-for cannot be forged by the caller.
+#
+# If every request through the gateway returns 503 with wasm_fail_stream in
+# the gateway log, the gateway's Envoy failed to fetch Kuadrant's wasm shim
+# from kuadrant-operator-wasm.kuadrant-system.svc:8082 and the plugin is
+# configured to fail closed. The fetch has a retry limit and does not try
+# again once exceeded, so a policy that lands before the operator's wasm
+# service is serving leaves the gateway 503ing permanently. Restarting the
+# gateway deployment re-fetches it. Nothing in the policy is wrong when this
+# happens, which is what makes it hard to read.
+#
+# Counters are in Limitador's memory unless it is given Redis. With more than
+# one replica each counts separately, so a limit of N becomes N per replica.
+# Limitador runs at one replica here for that reason; see the storage note in
+# values.yaml before scaling it.
+apiVersion: kuadrant.io/v1
+kind: RateLimitPolicy
+metadata:
+  name: {{ $name }}
+  namespace: {{ $ns }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+spec:
+  targetRef:
+    group: {{ $t.group | default "gateway.networking.k8s.io" }}
+    kind: {{ $t.kind | default "Gateway" }}
+    name: {{ required "rateLimitPolicies[].targetRef.name is required" $t.name }}
+    {{- with $t.sectionName }}
+    sectionName: {{ . }}
+    {{- end }}
+  {{ .enforcement | default "overrides" }}:
+    limits:
+      {{- range $ln, $l := .limits }}
+      {{ $ln }}:
+        rates:
+          {{- range $l.rates }}
+          - limit: {{ required "rates[].limit is required" .limit }}
+            window: {{ required "rates[].window is required" .window | quote }}
+          {{- end }}
+        {{- with $l.counters }}
+        counters:
+          {{- range . }}
+          - expression: {{ .expression | quote }}
+          {{- end }}
+        {{- end }}
+        {{- with $l.when }}
+        when:
+          {{- toYaml . | nindent 10 }}
+        {{- end }}
+      {{- end }}
+{{- end }}

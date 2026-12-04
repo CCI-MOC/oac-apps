@@ -1,0 +1,72 @@
+# Connectivity Link on the workload cluster, where the things worth putting
+# auth and rate limits in front of actually run.
+#
+# One gateway to start with, behind the cluster's own router. The hostname is
+# under the *.apps wildcard issued by letsencrypt-prod-dns01, so clients
+# already trust it and no certificate work is needed.
+gateways:
+  - name: oac-gateway
+    namespace: oac-gateway
+    createNamespace: true
+    hostname: oac-gateway.apps.compliant-dev-workload0.hcp.nist.int.massopen.cloud
+
+# A deliberately low total limit, as the first thing to prove the gateway can
+# enforce one at all. Counted for the whole gateway, not per client: there is
+# nothing behind it yet worth distinguishing clients for.
+rateLimitPolicies:
+  - name: oac-gateway-smoke
+    namespace: oac-gateway
+    targetRef:
+      kind: Gateway
+      name: oac-gateway
+    limits:
+      smoke:
+        rates:
+          - limit: 5
+            window: 1m
+
+# Authentication at the gateway, proving the policy works before any real
+# tenant depends on it.
+#
+# The issuer is the cluster's own service account issuer, not Keycloak. It
+# publishes a real OIDC discovery document and JWKS, so Authorino validates
+# a projected service account token with no identity provider to stand up
+# and no client secret to hold -- the same reason Fulcio uses it for signing
+# (charts/rhtas/values.yaml). A Keycloak client is the right shape for human
+# traffic and is still worth doing; this proves the enforcement path without
+# waiting for one.
+#
+# Checked from inside kuadrant-system on 2026-12-02: discovery and keys.json
+# both return 200, so Authorino can reach them.
+#
+# Authorino does not check the audience claim on its own, so the
+# authorization rule below is what actually narrows this to one caller.
+# Without it any token the cluster issued to any service account would pass
+# authentication and be allowed through. Measured on 2026-12-02: the named
+# subject gets 200, another service account's token 403, no token 401, a
+# malformed token 401.
+#
+# The gateway-client ServiceAccount this names is not in git. It is a hand
+# made test identity, so a rebuild from this repo restores the policy and
+# nothing that satisfies it. Deliberate for a proof -- a chart that hands
+# out client identities is the wrong place for them -- but it does mean
+# this entry is a demonstration and not a working control yet. Whatever
+# ends up consuming the gateway should own its own identity and this
+# subject should change to it.
+authPolicies:
+  - name: oac-gateway-auth
+    namespace: oac-gateway
+    targetRef:
+      kind: Gateway
+      name: oac-gateway
+    authentication:
+      cluster-sa:
+        jwt:
+          issuerUrl: https://oac-clusters-oidc.s3.us-east-1.amazonaws.com/compliant-dev-workload0
+    authorization:
+      only-gateway-client:
+        patternMatching:
+          patterns:
+            - selector: auth.identity.sub
+              operator: eq
+              value: system:serviceaccount:oac-gateway:gateway-client

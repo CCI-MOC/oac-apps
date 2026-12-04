@@ -1,0 +1,121 @@
+suite: Gateway policies
+templates:
+  - templates/authpolicies.yaml
+  - templates/ratelimitpolicies.yaml
+
+tests:
+  - it: renders no policies by default
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  # Both policy kinds treat a bare spec.rules, and spec.defaults, as
+  # something a route-level policy may replace outright. A control that can
+  # be switched off by the traffic it governs is not a control, so these
+  # default to overrides.
+  - it: puts rules under overrides, not defaults
+    template: templates/authpolicies.yaml
+    set:
+      authPolicies:
+        - name: sso
+          namespace: oac-gateway
+          targetRef:
+            kind: Gateway
+            name: oac-gateway
+          authentication:
+            moc-sso:
+              jwt:
+                issuerUrl: https://sso.example/realms/moc
+    asserts:
+      - exists:
+          path: spec.overrides.rules.authentication.moc-sso.jwt
+      - notExists:
+          path: spec.defaults
+      - equal:
+          path: spec.overrides.rules.authentication.moc-sso.jwt.issuerUrl
+          value: https://sso.example/realms/moc
+      - equal:
+          path: spec.targetRef.group
+          value: gateway.networking.k8s.io
+
+  - it: allows defaults where a tenant is meant to override
+    template: templates/authpolicies.yaml
+    set:
+      authPolicies:
+        - name: sso
+          namespace: oac-gateway
+          enforcement: defaults
+          targetRef:
+            kind: Gateway
+            name: oac-gateway
+          authentication:
+            moc-sso:
+              jwt:
+                issuerUrl: https://sso.example/realms/moc
+    asserts:
+      - exists:
+          path: spec.defaults.rules.authentication.moc-sso.jwt
+      - notExists:
+          path: spec.overrides
+
+  - it: refuses an authentication block with no issuer
+    template: templates/authpolicies.yaml
+    set:
+      authPolicies:
+        - name: sso
+          namespace: oac-gateway
+          targetRef:
+            kind: Gateway
+            name: oac-gateway
+          authentication:
+            moc-sso:
+              jwt: {}
+    asserts:
+      - failedTemplate:
+          errorPattern: "jwt.issuerUrl is required"
+
+  # window is a duration string; unquoted 1m would render as a bare token and
+  # the API server rejects it.
+  - it: keeps the rate window a quoted string and carries counters through
+    template: templates/ratelimitpolicies.yaml
+    set:
+      rateLimitPolicies:
+        - name: default
+          namespace: oac-gateway
+          targetRef:
+            kind: Gateway
+            name: oac-gateway
+          limits:
+            per-client:
+              rates:
+                - limit: 300
+                  window: 1m
+              counters:
+                - expression: request.headers["x-forwarded-for"]
+    asserts:
+      - equal:
+          path: spec.overrides.limits.per-client.rates[0].window
+          value: "1m"
+      - equal:
+          path: spec.overrides.limits.per-client.rates[0].limit
+          value: 300
+      - equal:
+          path: spec.overrides.limits.per-client.counters[0].expression
+          value: request.headers["x-forwarded-for"]
+
+  - it: refuses a rate with no window
+    template: templates/ratelimitpolicies.yaml
+    set:
+      rateLimitPolicies:
+        - name: default
+          namespace: oac-gateway
+          targetRef:
+            kind: Gateway
+            name: oac-gateway
+          limits:
+            per-client:
+              rates:
+                - limit: 300
+    asserts:
+      - failedTemplate:
+          errorPattern: "rates\\[\\].window is required"
