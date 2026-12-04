@@ -8,6 +8,15 @@ tests:
       - hasDocuments:
           count: 0
 
+  # The values file the gpu-clusters ApplicationSet passes this cluster. No
+  # other cluster has one, so they all get the disabled default above.
+  - it: installs on oac-dev-workload0 from its values file
+    values:
+      - ../../../../values/oac-dev-infra/oac-dev-workload0/aibom-operator.yaml
+    asserts:
+      - hasDocuments:
+          count: 3
+
   - it: renders namespace, operatorgroup and subscription when enabled
     set:
       enabled: true
