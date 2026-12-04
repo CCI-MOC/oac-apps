@@ -63,6 +63,20 @@ forwarder:
   # AtLeastOnce: the collector buffers on the node's disk while Loki is
   # unreachable, and resends. AtMostOnce drops what it cannot send.
   deliveryMode: AtLeastOnce
+  # The collector DaemonSet's tolerations. Setting this replaces the
+  # operator's defaults, so master and disk-pressure are repeated; the third
+  # is NFD's per-card GPU taint (nvidia.com/gpu.product=<model>:NoSchedule,
+  # nfd-operator chart), matched on the key so any card model counts.
+  #
+  # The collector is what ships /var/log/audit/audit.log. Without this it is
+  # repelled from tainted GPU nodes and audit collection stops there with no
+  # error anywhere, which is the worst way for an audit control to fail
+  # (MOC-issues #858, 800-171 3.3.1). A toleration for a taint no node
+  # carries does nothing, so this is safe on clusters without the taint.
+  collectorTolerations:
+    - {key: node-role.kubernetes.io/master, operator: Exists, effect: NoSchedule}
+    - {key: node.kubernetes.io/disk-pressure, operator: Exists, effect: NoSchedule}
+    - {key: nvidia.com/gpu.product, operator: Exists, effect: NoSchedule}
   remote:
     # The hub LokiStack gateway's audit tenant, e.g.
     # https://logging-loki-openshift-logging.apps.<hub domain>/api/logs/v1/audit

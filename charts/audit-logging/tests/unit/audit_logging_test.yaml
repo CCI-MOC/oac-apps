@@ -238,3 +238,32 @@ tests:
     asserts:
       - notExists:
           path: spec.outputs[0].tls
+
+  # The collector ships /var/log/audit/audit.log. Repelled from a tainted
+  # GPU node, audit collection stops there with no error (MOC-issues #858).
+  - it: should let the collector onto tainted GPU nodes, keeping the operator's own two
+    template: templates/forwarder.yaml
+    documentSelector:
+      path: kind
+      value: ClusterLogForwarder
+    set:
+      forwarder.clusterAudit: true
+    asserts:
+      - equal:
+          path: spec.collector.tolerations
+          value:
+            - {key: node-role.kubernetes.io/master, operator: Exists, effect: NoSchedule}
+            - {key: node.kubernetes.io/disk-pressure, operator: Exists, effect: NoSchedule}
+            - {key: nvidia.com/gpu.product, operator: Exists, effect: NoSchedule}
+
+  - it: should omit spec.collector when no tolerations are set
+    template: templates/forwarder.yaml
+    documentSelector:
+      path: kind
+      value: ClusterLogForwarder
+    set:
+      forwarder.clusterAudit: true
+      forwarder.collectorTolerations: []
+    asserts:
+      - notExists:
+          path: spec.collector

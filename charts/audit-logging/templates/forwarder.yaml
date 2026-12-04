@@ -43,6 +43,13 @@ metadata:
 spec:
   serviceAccount:
     name: audit-collector
+  {{- with $f.collectorTolerations }}
+  # Replaces the operator's defaults rather than adding to them, so the
+  # two it sets itself (master, disk-pressure) have to be repeated here.
+  collector:
+    tolerations:
+      {{- toYaml . | nindent 6 }}
+  {{- end }}
   {{- if or $f.hostedControlPlanes $f.applicationLogs }}
   inputs:
   {{- end }}
