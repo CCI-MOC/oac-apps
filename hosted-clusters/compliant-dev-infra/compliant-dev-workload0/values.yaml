@@ -152,6 +152,16 @@ nodePools:
     # for anything that drifts it would not be.
     nodeLabels:
       massopen.cloud/general-purpose: "true"
+    # The same multus pids problem as the hypervisor pool, with the numbers
+    # read off this machine rather than assumed. Each Go CNI plugin multus
+    # runs starts a thread per CPU, and they share one pod's pid cgroup, so
+    # the ceiling is concurrent-plugins x CPUs. The SD665s have 512 CPUs and
+    # passed 4096 at about 70 pods; the agent inventory says this SD530 has
+    # 96, which crosses it at about 42. That is not a comfortable margin on
+    # the node unpinned projects land on by default, and the headroom costs
+    # nothing, so it gets the same value.
+    kubeletConfig:
+      podPidsLimit: 65536
     # Both labels are put on the Agent by hand, and that is deliberate. The
     # hub's own three SD530 workers (MOC-R4PCC06U03-N02/N03/N04) still have
     # Agent records in this same InfraEnv, unbound and SD530s as well, so a
@@ -167,9 +177,12 @@ nodePools:
       # workers' network. Same reason as the hypervisor pool's enp163s0np0
       # file, but the names differ: on this platform the ports come up as
       # ens5f0np0/ens5f1np1 or ens6f0np0/ens6f1np1 depending on the slot,
-      # and which a given node gets is not known until it boots. The second
-      # port of the card was the storage one on all three SD530s measured
-      # (2026-12-04), so both profiles are shipped and NetworkManager
+      # and which a given node gets is not known until it boots. On
+      # MOC-R4PCC06U11-N01 it is ens5f1np1, read off the agent inventory
+      # once it had booted the discovery ISO: ens5f0np0 holds 10.20.20.155/23
+      # on the cluster network and ens5f1np1 holds 10.9.12.27/24 in the
+      # FlashBlade realm. The second port of the card was the storage one on
+      # every SD530 measured, so both profiles are shipped and NetworkManager
       # ignores whichever interface does not exist.
       - name: 80-storage-never-default
         files:
