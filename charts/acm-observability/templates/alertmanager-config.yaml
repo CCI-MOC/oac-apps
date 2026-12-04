@@ -29,7 +29,8 @@ spec:
           templates:
             - /etc/alertmanager/config/*.tmpl
           route:
-            receiver: default
+            # Catch-all: alerts that match no route below land in alerts4.
+            receiver: slack-alerts4
             group_by: [managed_cluster, alertname, namespace]
             group_wait: 5m
             group_interval: 1d
@@ -110,7 +111,6 @@ spec:
                 matchers:
                   - alertname =~ "LowPCIeBandwidth|DCGMLevel1Errors|GPUPowerSlowdownEnabled|RemappedRowsActive|DCGMLevel3Errors|PingFailures|PVCAlert|GPUNodeHealth|AutopilotPodsFailing"
           receivers:
-            - name: default
             - name: slack-alerts1
               slack_configs:
                 - channel: '{{ .Values.alertmanager.alerts1.channel }}'
@@ -132,6 +132,13 @@ spec:
                   title: '{{ `{{ printf "{{ template \"moc.title\" . }}" }}` }}'
                   text: '{{ `{{ printf "{{ template \"moc.text\" . }}" }}` }}'
                   send_resolved: true
+            - name: slack-alerts4
+              slack_configs:
+                - channel: '{{ .Values.alertmanager.alerts4.channel }}'
+                  api_url: "{{ "{{ .slack_api_url_4 }}" }}"
+                  title: '{{ `{{ printf "{{ template \"moc.title\" . }}" }}` }}'
+                  text: '{{ `{{ printf "{{ template \"moc.text\" . }}" }}` }}'
+                  send_resolved: true
         # Raw string, so External Secrets passes the Alertmanager templates through.
         moc.tmpl: |
           {{ "{{`" }}
@@ -145,5 +152,9 @@ spec:
     - secretKey: slack_api_url_2
       remoteRef:
         key: {{ .Values.alertmanager.alerts2.awsKey }}
+        property: api_url
+    - secretKey: slack_api_url_4
+      remoteRef:
+        key: {{ .Values.alertmanager.alerts4.awsKey }}
         property: api_url
 {{- end }}
