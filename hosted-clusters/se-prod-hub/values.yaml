@@ -1,0 +1,36 @@
+baseDomain: hcp.hub.se.massopen.cloud
+managementCluster: se-prod-hub
+
+hcpInternalDomain: hcp-int.hub.se.massopen.cloud
+
+fips: true
+
+nodePoolConfig:
+  - compliance-node-hardening
+
+apiServer:
+  audit:
+    profile: WriteRequestBodies
+
+oauth:
+  tokenConfig:
+    accessTokenMaxAgeSeconds: 86400
+    accessTokenInactivityTimeout: 10m0s
+
+imageConfig:
+  registrySources:
+    allowedRegistries:
+      - quay.io
+      - registry.redhat.io
+      - registry.connect.redhat.com
+      - registry.access.redhat.com
+      - nvcr.io
+      - registry.k8s.io/sig-storage
+      - docker.io/portworx
+      - docker.io/library/haproxy
+      - ghcr.io/cci-moc
+      - ghcr.io/llm-d
+  allowedRegistriesForImport:
+    - {domainName: quay.io, insecure: false}
+    - {domainName: registry.access.redhat.com, insecure: false}
+    - {domainName: registry.redhat.io, insecure: false}

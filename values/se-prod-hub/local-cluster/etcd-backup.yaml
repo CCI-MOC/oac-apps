@@ -1,0 +1,7 @@
+# set to the cli image of the installed release
+# (`oc adm release info --image-for=cli`)
+image: quay.io/openshift-release-dev/ocp-v4.0-art-dev@sha256:dd774d7a11bb59a6500e5f24130cb3fe8e2fa6f15c85b9a44d52e1635b015699
+storage:
+  storageClassName: ""
+# add hosted clusters as they arrive
+hostedClusters: []

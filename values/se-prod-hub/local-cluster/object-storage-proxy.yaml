@@ -1,0 +1,23 @@
+backend:
+  address: 10.9.17.10
+  verify: true
+  # TODO: paste the FlashBlade realm certificate (must be CA-marked)
+  cacert: |
+    TODO
+certificate:
+  dnsName: "s3.hub.se.massopen.cloud"
+
+network:
+  cidr: "10.9.17.0/24"
+  range:
+    start: "10.9.17.130"
+    end: "10.9.17.229"
+  routes:
+    - dst: 10.3.11.50/32
+      gw: 10.9.17.1
+
+service:
+  clusterIP: 172.30.0.53
+
+nodeSelector:
+  node-role.kubernetes.io/worker: ""

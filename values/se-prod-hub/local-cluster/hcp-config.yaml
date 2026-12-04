@@ -1,0 +1,9 @@
+ingressController:
+  enabled: true
+  domain: hcp.hub.se.massopen.cloud
+  addresses:
+    - 10.20.33.10/32
+  wildcardPolicy: WildcardsAllowed
+
+sshKey:
+  aws_secret_name: cluster/se-prod-hub/sshkey

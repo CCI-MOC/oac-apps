@@ -1,0 +1,2 @@
+# Marks se-prod-hub as a compliant hub: every hosted cluster on it gets
+# the hub-side compliance resources (charts/hosted-cluster-compliance).

@@ -1,0 +1,10 @@
+multiClusterHub:
+  availabilityConfig: High
+
+cim:
+  enabled: true
+  sshAuthorizedKey: ecdsa-sha2-nistp384 AAAAE2VjZHNhLXNoYTItbmlzdHAzODQAAAAIbmlzdHAzODQAAABhBA84Rg8/B7pQy9+KmRiv6YA5fCkrd4odKxG0odAlk/mN4GJm/k7gQExIR2NVaxKIu4dvsAisjGLCilUD6ssZSWi1JF7MuZO9DQahUWKSK4u2OztJqMuIjfpVSWlvYu66bQ== tzumainn@tzumainn-thinkpadt14sgen2i.rmtusma.csb
+  location: MGHPCC
+  kernelArguments:
+    - operation: append
+      value: fips=1
