@@ -1,0 +1,63 @@
+# OpenShift Pipelines (Tekton). Here to build and sign images for the
+# compliant clusters: Tekton Chains signs what a pipeline produces to
+# Trusted Artifact Signer, and Enterprise Contract can then refuse anything
+# unsigned (MOC-issues #812, compliance/APPROVED-SOFTWARE.md).
+#
+# Off by default. It brings a large operator and a cluster-wide set of CRDs,
+# and no hub should get it by accident.
+enabled: false
+
+# openshift-operators, not a namespace of its own. The operator supports
+# only AllNamespaces install mode, and that namespace already carries the
+# global-operators OperatorGroup -- which is also where
+# openshift-gitops-operator lives. A second AllNamespaces OperatorGroup in
+# its own namespace would work but conflicts with the one here, so this
+# follows the existing precedent instead.
+namespace: openshift-operators
+
+# openshift-pipelines-operator-rh v1.24.4 declares
+# features.operators.openshift.io/fips-compliant=true, which is why it is a
+# candidate for a compliant cluster at all.
+subscription:
+  channel: latest
+  name: openshift-pipelines-operator-rh
+  source: redhat-operators
+  sourceNamespace: openshift-marketplace
+  installPlanApproval: Automatic
+
+# Tekton Chains signing to Trusted Artifact Signer. Off until a cluster has
+# an rhtas instance to sign to; the URLs have no sensible default because
+# they are that cluster's routes.
+#
+# No deployment patch is needed for the identity. The operator already gives
+# tekton-chains-controller a projected service account token with audience
+# "sigstore", mounted at /var/run/sigstore/cosign/oidc-token -- which is why
+# charts/rhtas sets its Fulcio clientID to sigstore. Fulcio requires the
+# audience to equal clientID, and Chains hardcodes this one, so any other
+# value would make Chains unable to sign at all.
+#
+# The signing identity is therefore the controller's own service account,
+# system:serviceaccount:openshift-pipelines:tekton-chains-controller, and
+# that is the identity to pin in any verification policy.
+chains:
+  enabled: false
+
+  # This cluster's rhtas routes. https, because the *.apps wildcard is
+  # issued by letsencrypt-prod-dns01 and every node already trusts it, and
+  # because verifiers outside the cluster see the same URLs.
+  fulcioURL: ""
+  rekorURL: ""
+  tufURL: ""
+
+  # Must match the cluster's authentication.spec.serviceAccountIssuer, the
+  # same value charts/rhtas pins.
+  oidcIssuer: ""
+
+  # Where the operator mounts the projected token. Changing this means
+  # patching a deployment the operator owns, so it is a value rather than a
+  # constant only to keep that visible.
+  tokenFile: /var/run/sigstore/cosign/oidc-token
+
+  # The operator creates TektonConfig "config" itself. This chart sets only
+  # the chain fields on it, server-side, and leaves the rest to the operator.
+  targetNamespace: openshift-pipelines

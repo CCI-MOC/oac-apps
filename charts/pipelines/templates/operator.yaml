@@ -1,0 +1,3 @@
+{{- if .Values.enabled }}
+{{ include "operator-library.subscription" . }}
+{{- end }}

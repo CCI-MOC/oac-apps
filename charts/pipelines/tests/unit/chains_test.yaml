@@ -1,0 +1,78 @@
+suite: Chains signing to rhtas
+templates:
+  - templates/chains.yaml
+
+tests:
+  - it: renders nothing when chains is off
+    set:
+      enabled: true
+      chains:
+        enabled: false
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: renders nothing when the chart itself is off
+    set:
+      enabled: false
+      chains:
+        enabled: true
+        fulcioURL: https://fulcio.example
+        rekorURL: https://rekor.example
+        tufURL: https://tuf.example
+        oidcIssuer: https://issuer.example
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  # The two enabled keys have different types and the CRD does not make that
+  # obvious: a boolean for transparency.enabled is rejected on apply. Pinned
+  # because the failure is a rejected patch rather than a bad signature.
+  - it: keeps fulcio.enabled a boolean and transparency.enabled a string
+    set:
+      enabled: true
+      chains:
+        enabled: true
+        fulcioURL: https://fulcio.example
+        rekorURL: https://rekor.example
+        tufURL: https://tuf.example
+        oidcIssuer: https://issuer.example
+    asserts:
+      - equal:
+          path: spec.chain["signers.x509.fulcio.enabled"]
+          value: true
+      - equal:
+          path: spec.chain["transparency.enabled"]
+          value: "true"
+
+  # The audience of this token is "sigstore" and the operator sets it, so
+  # charts/rhtas must use that as its Fulcio clientID or Chains cannot sign.
+  - it: reads the identity token the operator already mounts
+    set:
+      enabled: true
+      chains:
+        enabled: true
+        fulcioURL: https://fulcio.example
+        rekorURL: https://rekor.example
+        tufURL: https://tuf.example
+        oidcIssuer: https://issuer.example
+    asserts:
+      - equal:
+          path: spec.chain["signers.x509.identity.token.file"]
+          value: /var/run/sigstore/cosign/oidc-token
+      - equal:
+          path: spec.chain["signers.x509.fulcio.provider"]
+          value: filesystem
+
+  - it: refuses to render without an issuer
+    set:
+      enabled: true
+      chains:
+        enabled: true
+        fulcioURL: https://fulcio.example
+        rekorURL: https://rekor.example
+        tufURL: https://tuf.example
+        oidcIssuer: ""
+    asserts:
+      - failedTemplate:
+          errorPattern: "chains.oidcIssuer is required"

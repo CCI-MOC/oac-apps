@@ -1,0 +1,15 @@
+# OpenShift Pipelines on the workload cluster, with Chains signing to the
+# rhtas instance on this same cluster (charts/rhtas). Moved off the hub on
+# 2026-12-03 along with signing; see this cluster's rhtas.yaml for why.
+#
+# These URLs are this cluster's routes, not the hub's. The operator names
+# them <component>-<namespace>.<ingress domain>, and this cluster's domain is
+# apps.compliant-dev-workload0.hcp.nist.int.massopen.cloud.
+enabled: true
+
+chains:
+  enabled: true
+  fulcioURL: https://fulcio-server-trusted-artifact-signer.apps.compliant-dev-workload0.hcp.nist.int.massopen.cloud
+  rekorURL: https://rekor-server-trusted-artifact-signer.apps.compliant-dev-workload0.hcp.nist.int.massopen.cloud
+  tufURL: https://tuf-trusted-artifact-signer.apps.compliant-dev-workload0.hcp.nist.int.massopen.cloud
+  oidcIssuer: https://oac-clusters-oidc.s3.us-east-1.amazonaws.com/compliant-dev-workload0

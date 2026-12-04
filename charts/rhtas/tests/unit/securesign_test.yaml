@@ -1,0 +1,82 @@
+suite: Trusted Artifact Signer
+templates:
+  - templates/operator.yaml
+  - templates/securesign.yaml
+
+tests:
+  - it: should render nothing by default
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  # The operator supports only AllNamespaces mode, so it goes where the
+  # global OperatorGroup already is. The Securesign workloads get their own
+  # namespace; only the operator shares openshift-operators.
+  - it: should put the operator and the instance in different namespaces
+    set:
+      enabled: true
+      securesign.oidc.issuer: https://example.invalid/cluster
+    asserts:
+      - equal:
+          path: metadata.namespace
+          value: openshift-operators
+        template: templates/operator.yaml
+      - equal:
+          path: metadata.name
+          value: trusted-artifact-signer
+        documentIndex: 0
+        template: templates/securesign.yaml
+      - equal:
+          path: metadata.namespace
+          value: trusted-artifact-signer
+        documentIndex: 1
+        template: templates/securesign.yaml
+
+  # Fulcio rejects a token whose issuer does not match exactly, and the
+  # failure is at signing time rather than at install, so this fails the
+  # render instead of shipping something that looks fine.
+  - it: should refuse to render without an issuer
+    template: templates/securesign.yaml
+    set:
+      enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: "securesign.oidc.issuer is required"
+
+  # Keyless signing from a pipeline authenticates with a projected service
+  # account token, so the identity is the service account, not a person.
+  - it: should trust the cluster's own service accounts
+    set:
+      enabled: true
+      securesign.oidc.issuer: https://example.invalid/cluster
+    asserts:
+      - equal:
+          path: spec.fulcio.config.oidcIssuers[0].type
+          value: kubernetes
+        documentIndex: 1
+        template: templates/securesign.yaml
+      - equal:
+          path: spec.fulcio.config.oidcIssuers[0].issuer
+          value: https://example.invalid/cluster
+        documentIndex: 1
+        template: templates/securesign.yaml
+
+  # Delete=false on the PVCs alone does not keep Rekor's log: deleting the
+  # namespace garbage-collects the claims inside it whatever Argo was told,
+  # and pure-fb-nfsv4 reclaims with Delete. The namespace has to outlive
+  # the Application too (see templates/pvcs.yaml, and
+  # preserveResourcesOnDeletion on the signing-clusters ApplicationSet).
+  - it: should keep the namespace when the application is deleted
+    template: templates/securesign.yaml
+    set:
+      enabled: true
+      securesign.oidc.issuer: https://example.invalid/cluster
+    asserts:
+      - equal:
+          path: kind
+          value: Namespace
+        documentIndex: 0
+      - equal:
+          path: metadata.annotations["argocd.argoproj.io/sync-options"]
+          value: Delete=false
+        documentIndex: 0
