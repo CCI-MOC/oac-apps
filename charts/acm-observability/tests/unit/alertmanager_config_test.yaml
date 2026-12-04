@@ -32,11 +32,12 @@ tests:
             name: aws-secrets-manager
             kind: ClusterSecretStore
 
-  - it: should read the two webhook keys from AWS Secrets Manager
+  - it: should read the webhook keys from AWS Secrets Manager
     set:
       alertmanager.enabled: true
       alertmanager.alerts1.awsKey: moc/alertmanager/slack-test-alerts1
       alertmanager.alerts2.awsKey: moc/alertmanager/slack-test-alerts2
+      alertmanager.alerts4.awsKey: moc/alertmanager/slack-test-alerts4
     asserts:
       - equal:
           path: spec.data[0].remoteRef.key
@@ -50,6 +51,12 @@ tests:
       - equal:
           path: spec.data[1].remoteRef.property
           value: api_url
+      - equal:
+          path: spec.data[2].remoteRef.key
+          value: moc/alertmanager/slack-test-alerts4
+      - equal:
+          path: spec.data[2].remoteRef.property
+          value: api_url
 
   - it: should embed the channel names in the alertmanager config
     set:
@@ -58,6 +65,7 @@ tests:
       alertmanager.alerts1.channel: "#moc_2_0_test_alerts1"
       alertmanager.alerts2.awsKey: moc/alertmanager/slack-test-alerts2
       alertmanager.alerts2.channel: "#moc_2_0_test_alerts2"
+      alertmanager.alerts4.channel: "#moc_2_0_test_alerts4"
     asserts:
       - matchRegex:
           path: spec.target.template.data["alertmanager.yaml"]
@@ -65,6 +73,9 @@ tests:
       - matchRegex:
           path: spec.target.template.data["alertmanager.yaml"]
           pattern: "channel: '#moc_2_0_test_alerts2'"
+      - matchRegex:
+          path: spec.target.template.data["alertmanager.yaml"]
+          pattern: "channel: '#moc_2_0_test_alerts4'"
 
   - it: should keep the external-secrets template braces intact
     set:
@@ -100,7 +111,7 @@ tests:
           path: spec.target.template.data["alertmanager.yaml"]
           pattern: "text: .\\{\\{ template"
 
-  - it: should use opt-in routing with null as the default receiver
+  - it: should send alerts that match no route to the alerts4 catch-all
     set:
       alertmanager.enabled: true
       alertmanager.alerts1.awsKey: moc/alertmanager/slack-test-alerts1
@@ -108,10 +119,13 @@ tests:
     asserts:
       - matchRegex:
           path: spec.target.template.data["alertmanager.yaml"]
-          pattern: "receiver: default"
+          pattern: "route:\n *# Catch-all.*\n *receiver: slack-alerts4\n"
       - matchRegex:
           path: spec.target.template.data["alertmanager.yaml"]
-          pattern: "- name: default\n"
+          pattern: "- name: slack-alerts4\n"
+      - notMatchRegex:
+          path: spec.target.template.data["alertmanager.yaml"]
+          pattern: "- name: default"
       - matchRegex:
           path: spec.target.template.data["alertmanager.yaml"]
           pattern: "continue: true"

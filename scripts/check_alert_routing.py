@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Reject alert rules that the Alertmanager config would silently drop.
+"""Reject alert rules that match no Alertmanager route.
 
-The Alertmanager route in charts/acm-observability is opt-in: its default
-receiver has no configuration, so an alert whose name matches no route is
-discarded without any error. Rules and routes live in separate templates,
+The Alertmanager route in charts/acm-observability is opt-in: an alert
+whose name matches no route only reaches the alerts4 catch-all, not the
+channel it was written for. Rules and routes live in separate templates,
 so a rule group added without its route fails silently in production.
 
 This renders both templates and checks every alert name in
@@ -93,8 +93,8 @@ def main() -> int:
 
     if unrouted:
         print(
-            f"{len(unrouted)} of {len(names)} alerts match no route and would be "
-            f"dropped by the default receiver:",
+            f"{len(unrouted)} of {len(names)} alerts match no route and would "
+            f"only reach the alerts4 catch-all:",
             file=sys.stderr,
         )
         for name in unrouted:
