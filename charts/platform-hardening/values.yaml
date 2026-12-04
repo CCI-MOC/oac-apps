@@ -66,6 +66,21 @@ systemUseNotice:
 # The rate limits are per source IP, TCP-level, so they also work on
 # passthrough routes. An allowlist needs the source ranges people reach the
 # cluster from; a wrong one locks everyone out, so it is per cluster.
+#
+# "Source ranges" means the addresses haproxy sees on the connection, which
+# are not the networks the route's address belongs to. Two are easy to miss:
+#
+#   - the WireGuard VPN client pool (10.208.0.0/23, oac-infra
+#     docs/vpn-access.md). A laptop on the VPN reaches an ingress VIP on
+#     10.20.0.0/16 but arrives from 10.208.0.x, so an allowlist of
+#     10.20.0.0/16 alone rejects every human.
+#   - the cluster's own pod network. A pod that uses a route's public
+#     hostname -- Tekton Chains signing to the Fulcio route, say -- goes out
+#     to the ingress VIP and arrives with its pod IP, not a node IP.
+#
+# haproxy rejects a blocked connection after the TLS handshake and without a
+# response, so the symptom is an empty reply or a client-side EOF rather
+# than a 403, and it looks like the backend is broken.
 routeAnnotations:
   # Routes generated from an Ingress are annotated through their Ingress,
   # not directly: OpenShift's ingress-to-route-controller keeps such a
@@ -87,5 +102,7 @@ routeAnnotations:
   #   ipAllowlists:
   #     vpn:
   #       clusters: [compliant-dev-workload0]
-  #       cidrs: 10.20.0.0/16        # space-separated
+  #       # space-separated: management networks, the VPN client pool, and
+  #       # the cluster's pod network
+  #       cidrs: 10.20.0.0/16 10.208.0.0/23 10.132.0.0/14
   ipAllowlists: {}

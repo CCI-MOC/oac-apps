@@ -1,3 +1,17 @@
+{{- $path := "" }}
+{{- $param := "" }}
+{{- $name := "" }}
+{{- if eq .Values.clusterType "hub" }}
+{{- $path = "applicationsets" }}
+{{- $param = "hubName" }}
+{{- $name = required "hubName must be set" .Values.hubName }}
+{{- else if eq .Values.clusterType "core" }}
+{{- $path = "core-applicationsets" }}
+{{- $param = "clusterName" }}
+{{- $name = required "clusterName must be set" .Values.clusterName }}
+{{- else }}
+{{- fail (printf "clusterType must be hub or core, got %q" .Values.clusterType) }}
+{{- end }}
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -8,13 +22,14 @@ spec:
   source:
     repoURL: https://github.com/CCI-MOC/oac-apps.git
     targetRevision: main
-    path: applicationsets
+    path: {{ $path }}
     helm:
       parameters:
-        # This value flows into the applicationsets chart at sync time; the
-        # `required` guard fails the render if hubName is unset or empty.
-        - name: hubName
-          value: {{ required "hubName must be set" .Values.hubName | quote }}
+        # This value flows into the applicationsets (hubName) or
+        # core-applicationsets (clusterName) chart at sync time; the
+        # `required` guards fail the render if it is unset or empty.
+        - name: {{ $param }}
+          value: {{ $name | quote }}
   destination:
     server: https://kubernetes.default.svc
     namespace: openshift-gitops

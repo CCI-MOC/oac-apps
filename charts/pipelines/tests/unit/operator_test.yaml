@@ -1,0 +1,25 @@
+suite: Pipelines operator
+templates:
+  - templates/operator.yaml
+
+tests:
+  - it: should render nothing by default
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  # The operator supports only AllNamespaces mode, so it goes where the
+  # global OperatorGroup already is rather than taking a namespace and an
+  # OperatorGroup of its own.
+  - it: should subscribe in openshift-operators when enabled
+    set:
+      enabled: true
+    asserts:
+      - hasDocuments:
+          count: 1
+      - equal:
+          path: metadata.namespace
+          value: openshift-operators
+      - equal:
+          path: spec.name
+          value: openshift-pipelines-operator-rh

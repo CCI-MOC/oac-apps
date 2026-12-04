@@ -1,0 +1,92 @@
+# Red Hat Trusted Artifact Signer: Sigstore, as Fulcio, Rekor, Trillian,
+# a certificate transparency log, TUF and a timestamp authority.
+#
+# Why this and not the rest of the developer suite: rhtas-operator v1.5.1
+# declares features.operators.openshift.io/fips-compliant=true, and so does
+# the Pipelines operator. The other two parts, rhtpa-operator and rhdh,
+# declare false -- trustd is Rust with bundled aws-lc and the portal image
+# carries a non-certified OpenSSL. Installing something flagged non-FIPS on
+# a cluster whose purpose is the FIPS claim undercuts the claim, so this
+# chart covers the signing half only (compliance/RHADS-PLAN.md).
+#
+# Off by default. It is a large install and no hub should get it by
+# accident.
+enabled: false
+
+# openshift-operators, for the same reason as the pipelines chart: the
+# operator supports only AllNamespaces install mode, and that namespace
+# already carries the global-operators OperatorGroup.
+namespace: openshift-operators
+
+subscription:
+  channel: stable
+  name: rhtas-operator
+  source: redhat-operators
+  sourceNamespace: openshift-marketplace
+  installPlanApproval: Automatic
+
+securesign:
+  # The Securesign CR gets its own namespace; only the operator lives in
+  # openshift-operators.
+  namespace: trusted-artifact-signer
+  name: securesign
+
+  # Who Fulcio will issue signing certificates to.
+  #
+  # Deliberately the cluster's own service account issuer rather than a
+  # Keycloak client. Keyless signing from a pipeline authenticates with a
+  # projected service account token, so the issuer that matters is the
+  # cluster's, and the identity is the service account rather than a
+  # person. That removes a moc-keycloak dependency the earlier plan
+  # assumed, and it is the right shape: a pipeline is not a person and
+  # should not sign as one.
+  #
+  # issuer must match the cluster's authentication.spec.serviceAccountIssuer
+  # exactly, or Fulcio rejects the token.
+  # Fulcio requires the identity token's audience to equal clientID exactly.
+  # Mismatch is rejected with "There was an error processing the identity
+  # token", which says nothing about audiences; the reason is only in the
+  # fulcio-server log ("expected audience X got [Y]"). sigstore is the
+  # ecosystem's conventional audience, so cosign and Tekton Chains need no
+  # extra configuration -- changing it here means every signer must pass
+  # --audience to match.
+  oidc:
+    issuer: ""
+    clientID: sigstore
+    type: kubernetes
+
+  # Storage for the components that keep state. These are declared rather
+  # than left to the operator for one reason: the operator defaults
+  # retain: true, so the volumes outlive the Securesign. On a redeploy it
+  # then refuses the new CR with "accessModes is immutable when a PVC name
+  # is not specified", because it cannot tell whether the surviving volume
+  # matches. Naming each PVC makes a rebuild reuse it instead of failing,
+  # which is the property a GitOps chart has to have.
+  #
+  # storageClass empty means the cluster default. On the compliant clusters
+  # that is pure-fb-nfsv4, so Trillian's MySQL and Rekor's log sit on NFS --
+  # the same shape as the ACS Postgres stalls in MOC-issues #845.
+  storage:
+    trillian:
+      name: trillian-mysql
+      size: 5Gi
+      accessModes: [ReadWriteOnce]
+      retain: true
+      storageClass: ""
+    rekor:
+      name: rekor-securesign-pvc
+      size: 5Gi
+      accessModes: [ReadWriteOnce]
+      retain: true
+      storageClass: ""
+    tuf:
+      name: tuf
+      size: 100Mi
+      accessModes: [ReadWriteOnce]
+      retain: true
+      storageClass: ""
+
+  # Names on the certificates this instance issues. Cosmetic, but they show
+  # up in every signature and in Rekor, so they are worth setting
+  # deliberately rather than leaving as the operator's "Red Hat".
+  organizationName: Massachusetts Open Cloud

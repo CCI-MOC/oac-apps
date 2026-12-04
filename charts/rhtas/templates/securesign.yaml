@@ -1,0 +1,101 @@
+{{- if .Values.enabled }}
+{{- $s := .Values.securesign }}
+# The namespace the whole instance lives in, created here in wave 1 so the
+# volumes and the Securesign have somewhere to land.
+#
+# Delete=false, and not only on the PVCs. A PVC marked Delete=false is one
+# Argo will not delete; it is no protection against the namespace being
+# pruned, because the API server then garbage-collects everything inside it
+# and pure-fb-nfsv4 reclaims with Delete, so the volumes and Rekor's
+# transparency log go with it. Retaining the volumes only means something if
+# the namespace outlives the Application too.
+#
+# The cost is that removing signing from a cluster leaves an empty namespace
+# behind, which someone has to delete by hand. That is the intent: deleting
+# an append-only log should be a deliberate act.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ $s.namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+    argocd.argoproj.io/sync-options: Delete=false
+spec: {}
+---
+# The Sigstore instance. The operator composes Trillian, Rekor, Fulcio, the
+# certificate transparency log, TUF and a timestamp authority from this one
+# object.
+#
+# v1, not v1alpha1. Both are served, v1 is the storage version, and the two
+# differ in more than a name: v1alpha1 spells the issuer list OIDCIssuers
+# and v1 spells it oidcIssuers. Sending v1's field names to v1alpha1 is
+# accepted by the API server and then rejected by the operator's webhook
+# with "At least one of OIDCIssuers or MetaIssuers must be defined", which
+# reads as a missing value rather than a wrong apiVersion.
+#
+# Only fulcio is required at the top level, and only config and signer
+# within it. ctlog, trillian and tsa are left out so the operator defaults
+# them; ctlog in particular requires a logs list if it is named at all.
+#
+# Sync wave 2: the CRDs come from the Subscription in wave 0 and must exist
+# first, which is also why this carries SkipDryRunOnMissingResource.
+apiVersion: rhtas.redhat.com/v1
+kind: Securesign
+metadata:
+  name: {{ $s.name }}
+  namespace: {{ $s.namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  fulcio:
+    config:
+      oidcIssuers:
+        - issuer: {{ required "securesign.oidc.issuer is required: it must match the cluster's authentication.spec.serviceAccountIssuer" $s.oidc.issuer | quote }}
+          issuerURL: {{ $s.oidc.issuer | quote }}
+          clientID: {{ $s.oidc.clientID | quote }}
+          type: {{ $s.oidc.type | quote }}
+    signer:
+      certificateChain:
+        organizationName: {{ $s.organizationName | quote }}
+    ingress:
+      enabled: true
+  # Trillian is named explicitly so a redeploy reuses the existing volume.
+  # Without a name the operator rejects the new CR once its own retained
+  # PVC is still present.
+  trillian:
+    database:
+      create: true
+      pvc:
+        name: {{ $s.storage.trillian.name | quote }}
+        size: {{ $s.storage.trillian.size | quote }}
+        retain: {{ $s.storage.trillian.retain }}
+        accessModes: {{ toJson $s.storage.trillian.accessModes }}
+        {{- with $s.storage.trillian.storageClass }}
+        storageClass: {{ . | quote }}
+        {{- end }}
+  rekor:
+    ingress:
+      enabled: true
+    attestations:
+      enabled: true
+      pvc:
+        name: {{ $s.storage.rekor.name | quote }}
+        size: {{ $s.storage.rekor.size | quote }}
+        retain: {{ $s.storage.rekor.retain }}
+        accessModes: {{ toJson $s.storage.rekor.accessModes }}
+        {{- with $s.storage.rekor.storageClass }}
+        storageClass: {{ . | quote }}
+        {{- end }}
+  tuf:
+    ingress:
+      enabled: true
+    pvc:
+      name: {{ $s.storage.tuf.name | quote }}
+      size: {{ $s.storage.tuf.size | quote }}
+      retain: {{ $s.storage.tuf.retain }}
+      accessModes: {{ toJson $s.storage.tuf.accessModes }}
+      {{- with $s.storage.tuf.storageClass }}
+      storageClass: {{ . | quote }}
+      {{- end }}
+{{- end }}

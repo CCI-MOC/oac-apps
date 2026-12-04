@@ -1,5 +1,16 @@
-# hubName has no default and MUST be set at deploy time, e.g.
+# What kind of cluster this ArgoCD runs on:
+#   hub  - an ACM hub; renders applicationsets/ for the hub and the clusters
+#          it manages and hosts. Requires hubName.
+#   core - a standalone cluster whose ArgoCD manages only itself; renders
+#          core-applicationsets/. Requires clusterName.
+clusterType: hub
+
+# The name for the cluster type in use has no default and MUST be set at
+# deploy time, e.g.
 #   helm template bootstrap ./bootstrap --set hubName=oac-dev-infra | oc apply -f -
-# The `required` guard in templates/bootstrap.yaml fails the render if it is
+#   helm template bootstrap ./bootstrap \
+#     --set clusterType=core --set clusterName=se-core | oc apply -f -
+# The `required` guards in templates/bootstrap.yaml fail the render if it is
 # unset or empty, so an unparameterized deploy fails closed.
 hubName: ""
+clusterName: ""

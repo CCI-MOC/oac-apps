@@ -1,0 +1,55 @@
+suite: core-components ApplicationSet
+templates:
+  - templates/core-components.yaml
+
+tests:
+  - it: should fail closed when clusterName is not set
+    asserts:
+      - failedTemplate:
+          errorPattern: clusterName must be set
+
+  - it: should render a single core-components ApplicationSet
+    set:
+      clusterName: se-core
+    asserts:
+      - hasDocuments:
+          count: 1
+      - containsDocument:
+          kind: ApplicationSet
+          apiVersion: argoproj.io/v1alpha1
+          name: core-components
+          namespace: openshift-gitops
+
+  - it: should let ArgoCD manage itself
+    set:
+      clusterName: se-core
+    asserts:
+      - contains:
+          path: spec.generators[0].list.elements
+          content:
+            component: openshift-gitops
+
+  - it: should deploy only to the cluster ArgoCD runs on
+    set:
+      clusterName: se-core
+    asserts:
+      - equal:
+          path: spec.template.spec.destination.server
+          value: https://kubernetes.default.svc
+      - equal:
+          path: spec.template.metadata.name
+          value: "core-{{component}}"
+
+  - it: should read the cluster's own values file
+    set:
+      clusterName: se-core
+    asserts:
+      - equal:
+          path: spec.template.spec.source.path
+          value: "charts/{{component}}"
+      - lengthEqual:
+          path: spec.template.spec.source.helm.valueFiles
+          count: 1
+      - equal:
+          path: spec.template.spec.source.helm.valueFiles[0]
+          value: "/values/se-core/{{component}}.yaml"

@@ -1,0 +1,9 @@
+apiVersion: v2
+name: pipelines
+description: Install the OpenShift Pipelines operator (Tekton)
+type: application
+version: 0.1.0
+dependencies:
+  - name: operator-library
+    version: "0.1.0"
+    repository: "file://../operator-library"

@@ -1,0 +1,60 @@
+{{- if .Values.enabled }}
+{{- $s := .Values.securesign }}
+{{- /*
+The volumes Trillian, Rekor and TUF keep state on.
+
+These are created here, by the chart, and not left to the operator. Giving a
+pvc a name in the Securesign CR switches the operator from "create a volume
+for me" to "use the volume called this", so on a cluster where that volume
+does not already exist nothing creates it and trillian-db sits Pending on
+`persistentvolumeclaim "trillian-mysql" not found`. Rekor and TUF never
+initialise, and Securesign reports Ready=False Pending with no indication
+that storage is the reason.
+
+The names cannot simply be dropped, because that is what makes a rebuild
+reuse the surviving volume instead of failing with "accessModes is immutable
+when a PVC name is not specified" (see values.yaml). So the chart names them
+and therefore has to own them.
+
+This was missed until signing was deployed to a second cluster: the hub's
+volumes had been created by an earlier deploy that did not name them, so the
+operator found them already there and the gap never showed.
+
+Sync wave 1, with the namespace and before the Securesign in wave 2.
+
+retain: true is honoured with Delete=false, which stops Argo from deleting
+the claim. On its own that does not keep the data: deleting the namespace
+garbage-collects the claims inside it whatever Argo was told, and
+pure-fb-nfsv4 reclaims with Delete, so the volumes go too. The namespace
+carries Delete=false as well (securesign.yaml), and the ApplicationSet sets
+preserveResourcesOnDeletion. All three together are what keeps Rekor's log
+when the Application goes; a volume kept this way has to be deleted by hand,
+which is the intent of retaining it.
+*/}}
+{{- range $component, $pvc := $s.storage }}
+{{- if $pvc.name }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ $pvc.name | quote }}
+  namespace: {{ $s.namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+    {{- if $pvc.retain }}
+    argocd.argoproj.io/sync-options: Delete=false
+    {{- end }}
+  labels:
+    app.kubernetes.io/name: {{ $component }}
+    app.kubernetes.io/part-of: {{ $s.name }}
+spec:
+  accessModes: {{ toJson $pvc.accessModes }}
+  resources:
+    requests:
+      storage: {{ $pvc.size | quote }}
+  {{- with $pvc.storageClass }}
+  storageClassName: {{ . | quote }}
+  {{- end }}
+{{- end }}
+{{- end }}
+{{- end }}

@@ -1,0 +1,33 @@
+# Trusted Artifact Signer on the workload cluster, not the hub.
+#
+# It ran on compliant-dev-infra itself until 2026-12-03, which was the wrong
+# place: the hub holds every workload cluster's control plane, etcd,
+# encryption key and admin kubeconfig, and runs ACM and Argo CD with write
+# access to all of them, so its access model is a small hub-admin group and
+# no tenant access at all (compliance/HUB-SPOKE.md). A signing service is
+# tenant-facing by definition.
+#
+# That was not theoretical. The four Ingress objects the operator creates
+# deadlocked with the hub-wide route-rate-limits policy and left the hub's
+# ingress reloading every five seconds for 38 hours
+# (compliance/ROUTER-RELOAD-ISSUE.md, oac-apps #339 and #343). A workload on
+# a spoke cannot reach the hub's router.
+#
+# The trust root is not migrated. Fulcio's CA, the CT log key and the TUF
+# root are generated fresh here and the hub's are discarded: nothing depends
+# on verifying what a test instance signed, and carrying an append-only log
+# between clusters is a migration rather than a redeploy.
+enabled: true
+
+securesign:
+  # Must match this cluster's authentication.spec.serviceAccountIssuer
+  # exactly or Fulcio rejects the token, and it fails at signing time rather
+  # than at install. This is a hosted cluster, so the issuer is its own, not
+  # the hub's. Read from the cluster on 2026-12-03.
+  oidc:
+    issuer: https://oac-clusters-oidc.s3.us-east-1.amazonaws.com/compliant-dev-workload0
+
+# Storage note, not a setting: the only class here is pure-fb-nfsv4, the same
+# as on the hub, so Trillian's MySQL, Rekor's log and TUF still sit on NFS.
+# Moving clusters changes nothing about that. If Trillian stalls, see
+# MOC-issues #845 before suspecting RHTAS.
