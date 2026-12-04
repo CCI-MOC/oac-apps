@@ -1,4 +1,58 @@
 {{ range .Values.projects }}
+{{- /*
+  openshift.io/node-selector pins a project to a set of nodes: OpenShift
+  merges it into every pod the project creates, launcher pods for VMs
+  included, and refuses a pod that asks for a node outside it. A tenant with
+  admin in its own project cannot change it (measured on jetty 2026-10-29,
+  compliance/vms/gpu/test-gpu-tenant-pinning.sh in
+  EldritchJS/oac-eldritch-things).
+
+  Two uses, and the second is why there is a cluster-wide default:
+
+    - a tenant given whole GPU nodes is pinned to them, which is what makes
+      "this tenant has the node to itself" true rather than a promise;
+    - a project that asks for nothing still has to land somewhere, and
+      without a default it lands anywhere, GPU nodes included. On jetty an
+      unpinned project's pod ran on another tenant's GPU node, next to that
+      tenant's VM (MOC-issues #814).
+
+  The value is comma-separated key=value pairs and nothing else:
+  "kubernetes.io/hostname=node1" or "a=1,b=2". Not the full label selector
+  syntax -- no "!=", no "in (...)", no bare keys. OpenShift's parser
+  (apiserver-library-go labelselector) takes only equality, and the pod
+  nodeSelector it merges into is a plain map, which cannot express anything
+  else.
+
+  This matters more than it looks, because nothing warns you. The namespace
+  accepts any string here, and the parse error surfaces later, on every pod
+  the project creates:
+
+    error when creating: unable to parse requirement: label key:
+    Invalid value: "nvidia.com/gpu.present!": must match format ...
+
+  Measured on compliant-dev-infra 2026-12-04, and raised in review of
+  oac-apps #346. So the template refuses a malformed selector at render
+  time rather than shipping a project where nothing can run.
+
+  It applies to pods created after it is set, so changing it does not move
+  what is already running.
+
+  A project may set nodeSelector: "" to opt out deliberately, which writes
+  an empty annotation. OpenShift reads that as "no selector" and it
+  overrides a cluster-wide default (verified on the same cluster: the pod
+  ran with no selector). hasKey rather than `default` is what makes that
+  reachable -- to Helm's `default`, "" is unset, so an explicit opt-out
+  would silently become the default instead.
+*/}}
+{{- $hasOwn := hasKey . "nodeSelector" }}
+{{- $nodeSelector := ternary .nodeSelector $.Values.defaultNodeSelector $hasOwn }}
+{{- $projectName := .name }}
+{{- range $part := compact (splitList "," ($nodeSelector | toString)) }}
+{{- $pair := trim $part }}
+{{- if not (regexMatch "^[A-Za-z0-9]([-A-Za-z0-9_.]*[A-Za-z0-9])?(/[A-Za-z0-9]([-A-Za-z0-9_.]*[A-Za-z0-9])?)?=([A-Za-z0-9]([-A-Za-z0-9_.]*[A-Za-z0-9])?)?$" $pair) }}
+{{- fail (printf "project %s: node selector %q is not comma-separated key=value, which is all openshift.io/node-selector accepts; a value like this is accepted by the namespace and then rejects every pod in the project" $projectName $pair) }}
+{{- end }}
+{{- end }}
 apiVersion: v1
 kind: Namespace
 metadata:
@@ -12,6 +66,9 @@ metadata:
     {{- end }}
     {{- if .requester }}
     massopen.cloud/project-requester: "{{ .requester }}"
+    {{- end }}
+    {{- if or $hasOwn $nodeSelector }}
+    openshift.io/node-selector: "{{ $nodeSelector }}"
     {{- end }}
 spec: {}
 ---

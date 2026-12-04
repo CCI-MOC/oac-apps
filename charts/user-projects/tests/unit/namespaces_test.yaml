@@ -33,3 +33,85 @@ tests:
       - equal:
           path: metadata.labels["opendatahub.io/dashboard"]
           value: "true"
+
+  - it: sets no node selector by default
+    set:
+      projects:
+        - name: project1
+          groups:
+            - name: editors
+              role: edit
+    asserts:
+      - notExists:
+          path: metadata.annotations["openshift.io/node-selector"]
+
+  - it: applies defaultNodeSelector to a project that sets none
+    set:
+      defaultNodeSelector: "massopen.cloud/general-purpose=true"
+      projects:
+        - name: project1
+          groups:
+            - name: editors
+              role: edit
+    asserts:
+      - equal:
+          path: metadata.annotations["openshift.io/node-selector"]
+          value: "massopen.cloud/general-purpose=true"
+
+  - it: lets a project override the default, which is how a GPU tenant is pinned
+    set:
+      defaultNodeSelector: "massopen.cloud/general-purpose=true"
+      projects:
+        - name: project1
+          nodeSelector: "kubernetes.io/hostname=gpu-node-1"
+          groups:
+            - name: editors
+              role: edit
+    asserts:
+      - equal:
+          path: metadata.annotations["openshift.io/node-selector"]
+          value: "kubernetes.io/hostname=gpu-node-1"
+
+  # "" is a deliberate opt-out, not an absent value: OpenShift reads an empty
+  # annotation as "no selector" and it overrides a cluster-wide default
+  # (measured on compliant-dev-infra 2026-12-04). Helm's `default` treats ""
+  # as unset, so this test is what keeps the template on hasKey.
+  - it: lets a project opt out of the default with an empty selector
+    set:
+      defaultNodeSelector: "massopen.cloud/general-purpose=true"
+      projects:
+        - name: project1
+          nodeSelector: ""
+          groups:
+            - name: editors
+              role: edit
+    asserts:
+      - equal:
+          path: metadata.annotations["openshift.io/node-selector"]
+          value: ""
+
+  # A selector the namespace accepts and every pod then fails on is worse
+  # than a render error, so it is a render error. Raised in review of #346.
+  - it: refuses a selector that is not key=value
+    set:
+      defaultNodeSelector: "nvidia.com/gpu.present!=true"
+      projects:
+        - name: project1
+          groups:
+            - name: editors
+              role: edit
+    asserts:
+      - failedTemplate:
+          errorPattern: "is not comma-separated key=value"
+
+  - it: refuses a bare key just as the parser does
+    set:
+      projects:
+        - name: project1
+          nodeSelector: "massopen.cloud/general-purpose"
+          groups:
+            - name: editors
+              role: edit
+    asserts:
+      - failedTemplate:
+          errorPattern: "rejects every pod in the project"
