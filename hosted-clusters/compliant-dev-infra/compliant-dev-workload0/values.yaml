@@ -137,12 +137,24 @@ nodePools:
   # podPidsLimit, since that was for 512 CPUs and this machine has 96. FIPS
   # comes from the HostedCluster, not from a pool.
   - name: general
-    replicas: 1
-    # What makes this node the cluster's general-purpose capacity, and the
+    replicas: 2
+    # What makes these nodes the cluster's general-purpose capacity, and the
     # thing the rest of the plan hangs on: projects on this cluster default
     # to openshift.io/node-selector massopen.cloud/general-purpose=true
-    # (oac-apps #346), and no node carries that label today, so unpinned
-    # projects stay Pending until one does. This is that one.
+    # (oac-apps #346), and only this pool's nodes carry that label, so
+    # unpinned projects land here and nowhere else.
+    #
+    # Two, not one. With one, enabling NFD's GPU taint (MOC-issues #858)
+    # would push every pod that cannot tolerate it onto a single worker:
+    # measured 2026-12-04, 163 non-DaemonSet pods with no matching
+    # toleration, which is only 7.2 cores and 21.5 GiB of requests but
+    # would take that node from 30 to 193 pods against a 250 limit. The
+    # second worker is also what stops a drain or a chassis fault leaving
+    # unpinned work with nowhere to run.
+    #
+    # MOC-R4PCC06U11-N01 and MOC-R4PCC06U13-N01, deliberately in different
+    # D2 enclosures: four SD530s share a chassis, its power supplies and
+    # its midplane.
     #
     # On the NodePool rather than through the node-labels chart, which is
     # hub-only and runs on patch-operator, which #831 is removing. The
