@@ -56,9 +56,21 @@ apiServerAudit:
 # Route rate limits on the hub and workload0 (replaces route-rate-limits.sh;
 # the hub's clusters-andalusia routes from 2026-11-23 had none). The hub
 # tailors route-ip-whitelist out (compliance-operator values, routeNetwork);
-# workload0 keeps it, and its only route outside openshift-* is HyperShift's
-# wildcard passthrough route for andalusia, which its router does not admit,
-# so the allowlist is the VPN-reachable 10.20.0.0/16.
+# workload0 keeps it.
+#
+# The allowlist was 10.20.0.0/16 alone, written when workload0's only route
+# outside openshift-* was HyperShift's wildcard passthrough route for
+# andalusia, which its router does not admit -- so it allowed nothing and
+# blocked nothing, and no one noticed that 10.20.0.0/16 is where the ingress
+# VIP lives rather than where clients come from. The first real routes on
+# that cluster, Trusted Artifact Signer's, were unreachable: a laptop on the
+# VPN arrives from 10.208.0.x, and Tekton Chains, signing to the Fulcio
+# route from a pod, arrives from the pod network. Both were rejected with an
+# empty reply.
+#
+# So: the management networks, the WireGuard client pool (oac-infra
+# docs/vpn-access.md), and this cluster's pod network, which is its own
+# (10.132.0.0/14) and not the hub's.
 routeAnnotations:
   enabled: true
   rateLimit:
@@ -66,4 +78,4 @@ routeAnnotations:
   ipAllowlists:
     vpn:
       clusters: [compliant-dev-workload0]
-      cidrs: 10.20.0.0/16
+      cidrs: 10.20.0.0/16 10.208.0.0/23 10.132.0.0/14
