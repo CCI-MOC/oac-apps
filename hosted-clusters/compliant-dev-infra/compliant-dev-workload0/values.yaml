@@ -134,3 +134,4 @@ clusterLabels:
   massopen.cloud/feature-virtualization: "true"
   massopen.cloud/feature-hypervisor: "true"
   massopen.cloud/feature-portworx: "true"
+  massopen.cloud/feature-uat-harness: "true"
