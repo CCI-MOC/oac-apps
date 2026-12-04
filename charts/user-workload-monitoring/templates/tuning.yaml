@@ -23,4 +23,9 @@ data:
           resources:
             requests:
               storage: {{ .Values.prometheus.volume.size }}
+      {{- if .Values.hubAlertmanager.enabled }}
+      {{- include "uwm.hubAlertmanager" .Values.hubAlertmanager | nindent 6 }}
+    thanosRuler:
+      {{- include "uwm.hubAlertmanager" .Values.hubAlertmanager | nindent 6 }}
+      {{- end }}
 {{- end }}
