@@ -11,13 +11,19 @@ externalSecret:
   secretStore: aws-secrets-manager
   remoteKey: "cluster/compliant-dev-workload0/portworx"
 
-# The storage port of each SD665 (the NodePool keeps it off the default
-# route and DNS; this chart now does the same, #261).
+# The storage port of each worker (the NodePool keeps it off the default
+# route and DNS; this chart now does the same, #261). A worker missing from
+# this list gets no br-storage uplink and no storage, silently: the pods
+# schedule and the mounts hang.
 nodes:
+  # SD665s, the GPU pool
   - name: a0-88-c2-27-c0-d4
     interface: enp163s0np0
   - name: a0-88-c2-27-c2-d4
     interface: enp163s0np0
+  # SD530, the general pool: a different model, so a different port name.
+  - name: 0c-42-a1-5f-9d-18
+    interface: ens5f1np1
 
 # DHCP hands out .20-.130 (naved, 2026-11-20). Portworx and
 # object-storage-proxy share .131-.250: whereabouts keeps one pool per
