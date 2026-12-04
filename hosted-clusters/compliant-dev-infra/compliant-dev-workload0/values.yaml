@@ -138,6 +138,20 @@ nodePools:
   # comes from the HostedCluster, not from a pool.
   - name: general
     replicas: 1
+    # What makes this node the cluster's general-purpose capacity, and the
+    # thing the rest of the plan hangs on: projects on this cluster default
+    # to openshift.io/node-selector massopen.cloud/general-purpose=true
+    # (oac-apps #346), and no node carries that label today, so unpinned
+    # projects stay Pending until one does. This is that one.
+    #
+    # On the NodePool rather than through the node-labels chart, which is
+    # hub-only and runs on patch-operator, which #831 is removing. The
+    # tradeoff: HyperShift applies nodeLabels when the node is created and
+    # never reconciles them, so a label deleted by hand stays deleted. For
+    # what a machine is, decided before it joins, that is the right trade;
+    # for anything that drifts it would not be.
+    nodeLabels:
+      massopen.cloud/general-purpose: "true"
     # Both labels are put on the Agent by hand, and that is deliberate. The
     # hub's own three SD530 workers (MOC-R4PCC06U03-N02/N03/N04) still have
     # Agent records in this same InfraEnv, unbound and SD530s as well, so a
