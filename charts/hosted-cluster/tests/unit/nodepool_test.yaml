@@ -158,3 +158,29 @@ tests:
           value:
             - name: compliance-node-hardening
             - name: gpu-kernel-args
+
+  # HyperShift applies nodeLabels once, at node creation, and never
+  # reconciles them, so this is for what a machine is rather than for
+  # anything that drifts. Omitted entirely when a pool sets none, so no
+  # existing pool starts carrying an empty map.
+  - it: should pass a pool's nodeLabels through, and omit the field otherwise
+    set:
+      nodePools:
+        - name: general
+          replicas: 1
+          agentLabelSelector:
+            openstack/resource-class: lenovo-sd530
+          nodeLabels:
+            massopen.cloud/general-purpose: "true"
+        - name: plain
+          replicas: 1
+          agentLabelSelector:
+            openstack/resource-class: lenovo-sd530
+    asserts:
+      - equal:
+          path: spec.nodeLabels["massopen.cloud/general-purpose"]
+          value: "true"
+        documentIndex: 0
+      - notExists:
+          path: spec.nodeLabels
+        documentIndex: 1

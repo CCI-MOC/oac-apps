@@ -63,6 +63,19 @@ spec:
   release:
     image: {{ $.Values.release.image }}
   replicas: {{ .replicas }}
+  {{- /*
+    nodeLabels reach the kubelet's --node-labels, so HyperShift applies them
+    once, when a node is created, and never reconciles them: a label removed
+    by hand does not come back, and adding one here does not reach nodes that
+    already exist. Use it for what a node IS, decided before it joins.
+
+    The kubelet may not self-assign labels in the kubernetes.io or k8s.io
+    namespaces (NodeRestriction), so these have to carry our own prefix.
+  */}}
+  {{- with .nodeLabels }}
+  nodeLabels:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
   {{- if eq $platformType "Agent" }}
   arch: {{ .arch | default "amd64" }}
   nodeDrainTimeout: 0s

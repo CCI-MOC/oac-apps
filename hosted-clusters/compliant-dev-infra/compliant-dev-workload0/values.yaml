@@ -121,6 +121,134 @@ nodePools:
     kubeletConfig:
       podPidsLimit: 65536
 
+  # The cluster's first worker without GPUs: MOC-R4PCC06U11-N01, a Lenovo
+  # SD530 with 96 cores, 414 GB and two 480 GB SSDs. Claimed in oac-infra
+  # #56 and cabled in ansible-switches #167 (NIC1 on VLAN 220, NIC2 on
+  # 2318, the pair the two H100 nodes carry).
+  #
+  # Why one is needed. Every worker here is an H100 node, so a project that
+  # asks for no particular node lands beside a tenant that was promised one
+  # (MOC-issues #814), and a taint on the GPU nodes has nowhere to push
+  # ordinary work: 175 running pods have no matching toleration today
+  # (MOC-issues #858). One plain worker answers both.
+  #
+  # Nothing from the hypervisor pool above belongs here. No vfio module and
+  # no 1Gi hugepages, since there are no GPUs to pass through, and no
+  # podPidsLimit, since that was for 512 CPUs and this machine has 96. FIPS
+  # comes from the HostedCluster, not from a pool.
+  - name: general
+    replicas: 1
+    # What makes this node the cluster's general-purpose capacity, and the
+    # thing the rest of the plan hangs on: projects on this cluster default
+    # to openshift.io/node-selector massopen.cloud/general-purpose=true
+    # (oac-apps #346), and no node carries that label today, so unpinned
+    # projects stay Pending until one does. This is that one.
+    #
+    # On the NodePool rather than through the node-labels chart, which is
+    # hub-only and runs on patch-operator, which #831 is removing. The
+    # tradeoff: HyperShift applies nodeLabels when the node is created and
+    # never reconciles them, so a label deleted by hand stays deleted. For
+    # what a machine is, decided before it joins, that is the right trade;
+    # for anything that drifts it would not be.
+    nodeLabels:
+      massopen.cloud/general-purpose: "true"
+    # The same multus pids problem as the hypervisor pool, with the numbers
+    # read off this machine rather than assumed. Each Go CNI plugin multus
+    # runs starts a thread per CPU, and they share one pod's pid cgroup, so
+    # the ceiling is concurrent-plugins x CPUs. The SD665s have 512 CPUs and
+    # passed 4096 at about 70 pods; the agent inventory says this SD530 has
+    # 96, which crosses it at about 42. That is not a comfortable margin on
+    # the node unpinned projects land on by default, and the headroom costs
+    # nothing, so it gets the same value.
+    kubeletConfig:
+      podPidsLimit: 65536
+    # Both labels are put on the Agent by hand, and that is deliberate. The
+    # hub's own three SD530 workers (MOC-R4PCC06U03-N02/N03/N04) still have
+    # Agent records in this same InfraEnv, unbound and SD530s as well, so a
+    # selector that matched hardware alone could bind one of them and
+    # reinstall a running hub worker. Neither carries
+    # massopen.cloud/cluster, and nothing sets it automatically.
+    agentLabelSelector:
+      openstack/resource-class: lenovo-sd530
+      massopen.cloud/cluster: compliant-dev-workload0
+    machineConfigs:
+      # The storage port keeps its address and subnet route but takes no
+      # default route or DNS from DHCP, so br-ex is always built on the
+      # workers' network. Same reason as the hypervisor pool's enp163s0np0
+      # file, but the names differ: on this platform the ports come up as
+      # ens5f0np0/ens5f1np1 or ens6f0np0/ens6f1np1 depending on the slot,
+      # and which a given node gets is not known until it boots. On
+      # MOC-R4PCC06U11-N01 it is ens5f1np1, read off the agent inventory
+      # once it had booted the discovery ISO: ens5f0np0 holds 10.20.20.155/23
+      # on the cluster network and ens5f1np1 holds 10.9.12.27/24 in the
+      # FlashBlade realm. The second port of the card was the storage one on
+      # every SD530 measured, so both profiles are shipped and NetworkManager
+      # ignores whichever interface does not exist.
+      - name: 80-storage-never-default
+        files:
+          - path: /etc/NetworkManager/system-connections/ens5f1np1.nmconnection
+            mode: 0600
+            contents: |
+                    [connection]
+                    id=ens5f1np1
+                    type=ethernet
+                    interface-name=ens5f1np1
+                    autoconnect-priority=10
+
+                    [ipv4]
+                    method=auto
+                    never-default=true
+                    ignore-auto-dns=true
+
+                    [ipv6]
+                    method=auto
+                    never-default=true
+                    ignore-auto-dns=true
+          - path: /etc/NetworkManager/system-connections/ens6f1np1.nmconnection
+            mode: 0600
+            contents: |
+                    [connection]
+                    id=ens6f1np1
+                    type=ethernet
+                    interface-name=ens6f1np1
+                    autoconnect-priority=10
+
+                    [ipv4]
+                    method=auto
+                    never-default=true
+                    ignore-auto-dns=true
+
+                    [ipv6]
+                    method=auto
+                    never-default=true
+                    ignore-auto-dns=true
+      # Root disk encryption (800-171 3.13.16), as on the hub and the
+      # hypervisor pool: LUKS2 over RHCOS's root partition, unlocked at boot
+      # through Tang (naved's server, by name per moc-dns #41). pbkdf2:
+      # argon2 is not allowed in FIPS mode. Applies at first boot only.
+      #
+      # One disk, not a mirror across the two SSDs (MOC-issues #857). LUKS
+      # over Tang is proven on this cluster and a RAID1 underneath it is
+      # not, and this node's job is scheduling headroom rather than holding
+      # data. Decided 2026-12-04, and not changeable without a reinstall.
+      - name: 98-root-luks-tang
+        kernelArguments: [rd.neednet=1]
+        luks:
+          - name: root
+            device: /dev/disk/by-partlabel/root
+            label: luks-root
+            wipeVolume: true
+            options: [--cipher, aes-xts-plain64, --pbkdf, pbkdf2]
+            clevis:
+              tang:
+                - url: http://tang.massopen.cloud:80
+                  thumbprint: bE20pSI2fW6K6DjHtBwjFosH9XgBV0VsA11247u-qfI
+        filesystems:
+          - device: /dev/mapper/root
+            format: xfs
+            label: root
+            wipeFilesystem: true
+
 # GPU passthrough (MOC-issues #787): the module above, and KubeVirt's
 # permitted devices in values/compliant-dev-infra/compliant-dev-workload0/
 # openshift-virtualization.yaml. NFD and the GPU Operator in sandbox mode
