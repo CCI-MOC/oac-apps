@@ -1,0 +1,5 @@
+# From the hub's cluster-monitoring-config; applies to the hub and its clusters.
+hubAlertmanager:
+  enabled: true
+  host: alertmanager-open-cluster-management-observability.apps.compliant-dev-infra.nist.int.massopen.cloud
+  secretSuffix: 9b47869c5e28426c90f
