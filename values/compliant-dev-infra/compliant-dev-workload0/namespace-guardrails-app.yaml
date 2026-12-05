@@ -139,3 +139,123 @@ guardrails:
       services: '20'
       services.nodeports: '0'
       services.loadbalancers: '0'
+  # Connectivity Link's control plane (oac-apps #334). Nothing reached this
+  # namespace through a policy before: it had no NetworkPolicy and no quota,
+  # while holding Authorino, which decides allow or deny for every request
+  # through the gateway. Raised by tzumainn in review of #334; the namespace
+  # predates that PR.
+  #
+  # The data-plane callers are not sampled, they are read off the
+  # EnvoyFilters Kuadrant generates for the gateway (namespace oac-gateway,
+  # 2026-12-04), so this is the whole path by construction rather than by
+  # observation:
+  #   kuadrant-auth-oac-gateway         -> authorino-authorino-authorization:50051
+  #   kuadrant-ratelimiting-oac-gateway -> limitador-limitador:8081
+  #   kuadrant-oac-gateway              -> kuadrant-operator-wasm:8082
+  #
+  # No ValidatingWebhookConfiguration or MutatingWebhookConfiguration points
+  # into the namespace, and it has no ServiceMonitor, so there is nothing to
+  # open for the API server or for either monitoring stack yet. Add
+  # monitoringPorts when its metrics are scraped; #834 is the lesson there,
+  # a blocked scrape times out rather than being refused, so it looks like
+  # an absent exporter.
+  #
+  # Ingress only; egress is still open on #756.
+  kuadrant-system:
+    ingress:
+      # The four operators reaching their own operands, and Authorino's
+      # OIDC and authorization services.
+      sameNamespace: true
+    extraPolicies:
+      # One policy per target, each podSelector copied from that Service's
+      # own selector rather than guessed. The Authorino pod carries no `app`
+      # label, and `control-plane: controller-manager` is on three pods here
+      # (Authorino, the Kuadrant operator, the Limitador operator), so a
+      # looser selector would both miss Authorino and open the operators.
+      - name: allow-gateway-ext-authz
+        spec:
+          podSelector:
+            matchLabels:
+              authorino-resource: authorino
+              control-plane: controller-manager
+          policyTypes: [Ingress]
+          ingress:
+            - from:
+                - namespaceSelector:
+                    matchLabels:
+                      kubernetes.io/metadata.name: oac-gateway
+              ports:
+                - {port: 50051, protocol: TCP}
+      - name: allow-gateway-ratelimit
+        spec:
+          podSelector:
+            matchLabels:
+              app: limitador
+              limitador-resource: limitador
+          policyTypes: [Ingress]
+          ingress:
+            - from:
+                - namespaceSelector:
+                    matchLabels:
+                      kubernetes.io/metadata.name: oac-gateway
+              ports:
+                - {port: 8081, protocol: TCP}
+      - name: allow-gateway-wasm
+        spec:
+          podSelector:
+            matchLabels:
+              app: kuadrant
+              control-plane: controller-manager
+          policyTypes: [Ingress]
+          ingress:
+            - from:
+                - namespaceSelector:
+                    matchLabels:
+                      kubernetes.io/metadata.name: oac-gateway
+              ports:
+                - {port: 8082, protocol: TCP}
+      # The Kuadrant console plugin is an OpenShift console plugin
+      # (ConsolePlugin "kuadrant-console-plugin" ->
+      # kuadrant-console-plugin:9443, registered on this cluster). The
+      # console pod proxies the browser, so this arrives from
+      # openshift-console and is neither router nor monitoring. Without it
+      # the Kuadrant console tabs break visibly.
+      - name: allow-console-plugin
+        spec:
+          podSelector:
+            matchLabels:
+              app: kuadrant-console-plugin
+          policyTypes: [Ingress]
+          ingress:
+            - from:
+                - namespaceSelector:
+                    matchLabels:
+                      kubernetes.io/metadata.name: openshift-console
+              ports:
+                - {port: 9443, protocol: TCP}
+    quota:
+      pods: '20'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '20'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  # The gateway itself (oac-apps #334). The connectivity-link chart already
+  # ships one allow policy, oac-gateway-from-router, but no default-deny, so
+  # the namespace was open. routerPorts below renders the same allow, which
+  # makes the chart's own redundant; left in place rather than removed in the
+  # same change, so this can be reverted without touching the chart.
+  oac-gateway:
+    ingress:
+      # The gateway forwarding to its backend (echo:8080 today).
+      sameNamespace: true
+      # The Gateway listener. Its hostname is under the cluster's *.apps
+      # wildcard, so traffic arrives through the IngressController.
+      routerPorts: [443]
+    quota:
+      pods: '10'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '10'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
