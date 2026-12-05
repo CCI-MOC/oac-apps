@@ -25,6 +25,13 @@ fileIntegrity:
   tolerations:
     - {key: node-role.kubernetes.io/master, operator: Exists, effect: NoSchedule}
     - {key: node-role.kubernetes.io/control-plane, operator: Exists, effect: NoSchedule}
+    # GPU nodes, where NFD taints per detected card
+    # (nvidia.com/gpu.product=<model>:NoSchedule, nfd-operator chart). Any
+    # value of the key, since the model is in it and differs per card. AIDE
+    # has to run on every node or file integrity has a hole exactly where
+    # the tenants are (MOC-issues #858). A toleration for a taint no node
+    # carries does nothing, so this is safe on clusters without the taint.
+    - {key: nvidia.com/gpu.product, operator: Exists, effect: NoSchedule}
   gracePeriod: 900
   maxBackups: 5
   # Paths AIDE should not watch, added to the operator's default config

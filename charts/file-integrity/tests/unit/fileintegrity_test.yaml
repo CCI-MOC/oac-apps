@@ -25,6 +25,15 @@ tests:
             key: node-role.kubernetes.io/control-plane
             operator: Exists
             effect: NoSchedule
+      # NFD taints GPU nodes per detected card. Without this, AIDE is
+      # repelled from exactly the nodes the tenants are on, and nothing
+      # reports it (MOC-issues #858).
+      - contains:
+          path: spec.tolerations
+          content:
+            key: nvidia.com/gpu.product
+            operator: Exists
+            effect: NoSchedule
 
   - it: should wait for the operator's CRD
     asserts:
