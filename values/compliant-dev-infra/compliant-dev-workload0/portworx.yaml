@@ -21,8 +21,13 @@ nodes:
     interface: enp163s0np0
   - name: a0-88-c2-27-c2-d4
     interface: enp163s0np0
-  # SD530, the general pool: a different model, so a different port name.
+  # SD530s, the general pool: a different model, so a different port name.
+  # Both came up with the storage VLAN on ens5f1np1; read it off each
+  # node's agent inventory rather than assuming, since which slot the card
+  # lands in decides whether it is ens5f* or ens6f*.
   - name: 0c-42-a1-5f-9d-18
+    interface: ens5f1np1
+  - name: 10-70-fd-cc-9d-0a
     interface: ens5f1np1
 
 # DHCP hands out .20-.130 (naved, 2026-11-20). Portworx and
