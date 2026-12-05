@@ -1,0 +1,8 @@
+# A Let's Encrypt wildcard for *.apps.core.se.massopen.cloud on the router.
+# The API keeps its installer certificate, as on se-prod-hub: replacing it
+# would break kubeconfigs that pin the installer's CA.
+clusterDomain: core.se.massopen.cloud
+certificates:
+  issuer_name: letsencrypt-prod-dns01
+  api:
+    enabled: false
