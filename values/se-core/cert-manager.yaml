@@ -1,0 +1,16 @@
+# The role and its Route 53 policy (core.se.massopen.cloud in the
+# se.massopen.cloud zone) come from moc-aws (openshift_oidc_clusters.se_core).
+aws:
+  region: us-east-1
+  roleArn: "arn:aws:iam::574733721584:role/cert-manager-se-core"
+letsencrypt:
+  email: contact@massopen.cloud
+  cluster_issuers:
+    enabled: true
+
+# The ServiceMonitor and alert rules live in the cert-manager namespace, which
+# only user workload monitoring scrapes and evaluates, and se-core does not run
+# it (as with etcd-backup). Check certificates with
+#   oc get certificates -A
+monitoring:
+  enabled: false

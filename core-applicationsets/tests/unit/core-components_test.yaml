@@ -35,7 +35,7 @@ tests:
     asserts:
       - lengthEqual:
           path: spec.generators[0].list.elements
-          count: 8
+          count: 14
       - contains:
           path: spec.generators[0].list.elements
           content:
@@ -89,3 +89,32 @@ tests:
       - equal:
           path: spec.template.spec.source.helm.valueFiles[0]
           value: "/values/se-core/{{component}}.yaml"
+
+  - it: should deploy the platform baseline
+    set:
+      clusterName: se-core
+    asserts:
+      - contains:
+          path: spec.generators[0].list.elements
+          content:
+            component: no-self-provisioners
+      - contains:
+          path: spec.generators[0].list.elements
+          content:
+            component: cluster-version
+      - contains:
+          path: spec.generators[0].list.elements
+          content:
+            component: cert-manager
+      - contains:
+          path: spec.generators[0].list.elements
+          content:
+            component: cluster-certificates
+      - contains:
+          path: spec.generators[0].list.elements
+          content:
+            component: etcd-backup
+      - contains:
+          path: spec.generators[0].list.elements
+          content:
+            component: platform-hardening

@@ -17,6 +17,10 @@ spec:
     - list:
         elements:
           - component: openshift-gitops
+          # Logging in no longer lets anyone create projects. There are no
+          # tenants; admins create them as system:admin.
+          - component: no-self-provisioners
+          - component: cluster-version
           - component: external-secrets
           - component: keycloak-oauth
           # What the SSO groups may do: cluster-reader, plus impersonating
@@ -28,6 +32,13 @@ spec:
           - component: portworx
           # tlshd, for Portworx's NFS-over-TLS volumes.
           - component: nfs-tls
+          # A Let's Encrypt certificate for the router.
+          - component: cert-manager
+          - component: cluster-certificates
+          # Nightly etcd backups, to the FlashBlade.
+          - component: etcd-backup
+          # etcd encryption (see values/<cluster>/platform-hardening.yaml).
+          - component: platform-hardening
   template:
     metadata:
       name: "core-{{`{{component}}`}}"
