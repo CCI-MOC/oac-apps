@@ -1,4 +1,4 @@
-suite: APIServer audit profile
+suite: APIServer audit profile and etcd encryption
 templates:
   - templates/apiserver.yaml
 
@@ -40,3 +40,48 @@ tests:
       - equal:
           path: metadata.annotations["argocd.argoproj.io/sync-options"]
           value: ServerSideApply=true
+
+  - it: should encrypt etcd with aescbc by default when on
+    set:
+      apiServerEncryption.enabled: true
+    asserts:
+      - equal:
+          path: spec
+          value:
+            encryption:
+              type: aescbc
+
+  - it: should set the audit profile and encryption together
+    set:
+      apiServerAudit.enabled: true
+      apiServerEncryption.enabled: true
+    asserts:
+      - hasDocuments:
+          count: 1
+      - equal:
+          path: spec
+          value:
+            audit:
+              profile: WriteRequestBodies
+            encryption:
+              type: aescbc
+
+  - it: should take aesgcm from values
+    set:
+      apiServerEncryption:
+        enabled: true
+        type: aesgcm
+    asserts:
+      - equal:
+          path: spec.encryption.type
+          value: aesgcm
+
+  # identity would decrypt etcd while looking as though it set something.
+  - it: should refuse a type that does not encrypt
+    set:
+      apiServerEncryption:
+        enabled: true
+        type: identity
+    asserts:
+      - failedTemplate:
+          errorPattern: apiServerEncryption.type must be aescbc or aesgcm

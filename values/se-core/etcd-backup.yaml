@@ -1,0 +1,14 @@
+# The 4.22.22 release's cli image (oc adm release info --image-for=cli).
+image: quay.io/openshift-release-dev/ocp-v4.0-art-dev@sha256:dd774d7a11bb59a6500e5f24130cb3fe8e2fa6f15c85b9a44d52e1635b015699
+# The default class, pure-fb-nfsv4: the FlashBlade, over TLS. After the first
+# sync, record the volume's FlashBlade name as the chart's values.yaml
+# describes (storage), in cluster/se-core/etcd-backup-volume.
+storage:
+  storageClassName: ""
+
+# EtcdBackupStale is a rule in a user namespace, which only Thanos Ruler
+# evaluates, and that needs user workload monitoring, which se-core does not
+# run. Until it does, the rule would load and never fire. Check backups with
+#   oc get jobs -n etcd-backup
+staleAlert:
+  enabled: false

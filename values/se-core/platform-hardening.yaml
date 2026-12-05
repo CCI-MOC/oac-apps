@@ -1,0 +1,4 @@
+# etcd encryption only for now. The audit profile, login banner and allowed
+# registries come with the rest of the compliance work.
+apiServerEncryption:
+  enabled: true
