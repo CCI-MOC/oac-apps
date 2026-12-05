@@ -20,6 +20,10 @@ spec:
       kind: PushSecret
       check: |
         {{- .Files.Get "files/health-checks/pushsecret.lua" | nindent 8 }}
+    - group: policy.open-cluster-management.io
+      kind: Policy
+      check: |
+        {{- .Files.Get "files/health-checks/policy.lua" | nindent 8 }}
   applicationSet:
     resources:
       {{- toYaml .Values.applicationSet.resources | nindent 6 }}
