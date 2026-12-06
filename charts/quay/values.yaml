@@ -91,12 +91,16 @@ registry:
   # Off by default: it needs a Keycloak client to exist first, and a cluster
   # that has not got one would render a config Quay refuses to start with.
   #
-  # No SUPER_USERS is declared, on purpose. Everyone who logs in gets their
-  # own namespace and can push to it, and nobody is an administrator. Who
-  # should be -- a list of usernames, a Keycloak group if Quay will take one,
-  # or nobody with access managed per-organization -- is a question for
-  # whoever owns the production registry, and leaving it open costs nothing
-  # here. Adding superusers later changes this file and nothing else.
+  # No SUPER_USERS is declared, and as of MOC-issues #846 that is the decision
+  # rather than an open question. Everyone who logs in gets their own namespace
+  # and can push to it, organizations are managed by their owners, and nobody
+  # can act registry-wide. On a registry inside a compliance boundary that is
+  # the stronger position: superuser in Quay is all-or-nothing, so the account
+  # would be worth more than anything it protects, and a registry with no such
+  # account cannot have it taken. The cost is real and accepted -- no global
+  # view of usage, no deleting another user's content, no superuser-only
+  # maintenance. Adding superusers later changes this file and nothing else,
+  # and a unit test pins the absence so that stays a visible choice.
   oidc:
     enabled: false
     # The realm's issuer URL, with the trailing slash Quay expects.
@@ -106,6 +110,14 @@ registry:
     clientSecretRemoteKey: ""
     # The ClusterSecretStore that reads Secrets Manager.
     clientSecretStore: aws-secrets-manager
+
+  # Authenticating someone is not the same as giving them a namespace here.
+  # With OIDC and this off, every member of the realm who reaches the registry
+  # gets an account and a namespace on first login, which inside a compliance
+  # boundary means arbitrary realm members storing arbitrary images in it. On,
+  # MOC SSO decides who you are and somebody already here decides whether you
+  # belong (MOC-issues #846). Accounts that already exist are unaffected.
+  featureInviteOnlyUserCreation: true
 
   # Bootstrap only, and off. With no users in the database Quay's
   # /api/v1/user/initialize creates the first account and hands back a

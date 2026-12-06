@@ -197,10 +197,31 @@ tests:
           pattern: "MOCSSO_LOGIN_CONFIG"
         documentIndex: 6
         template: templates/bucket.yaml
-      # Nobody is an administrator until someone decides who should be.
+      # Nobody is an administrator. MOC-issues #846 settled this: superuser
+      # in Quay is all-or-nothing, so the account would be worth more than
+      # anything it protects.
       - notMatchRegex:
           path: spec.target.template.data["config.yaml"]
           pattern: "SUPER_USERS"
+        documentIndex: 6
+        template: templates/bucket.yaml
+      # SSO says who you are, not that you belong here. Without this, every
+      # member of the realm gets a namespace on this registry on first login.
+      - matchRegex:
+          path: spec.target.template.data["config.yaml"]
+          pattern: "FEATURE_INVITE_ONLY_USER_CREATION: true"
+        documentIndex: 6
+        template: templates/bucket.yaml
+
+  - it: should let a registry outside a compliance boundary open creation up
+    set:
+      registry.oidc.enabled: true
+      registry.oidc.clientSecretRemoteKey: cluster/x/quay-oidc
+      registry.featureInviteOnlyUserCreation: false
+    asserts:
+      - notMatchRegex:
+          path: spec.target.template.data["config.yaml"]
+          pattern: "FEATURE_INVITE_ONLY_USER_CREATION"
         documentIndex: 6
         template: templates/bucket.yaml
 

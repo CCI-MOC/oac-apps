@@ -139,6 +139,11 @@ spec:
           # Blob downloads go through Quay; see registry.featureProxyStorage.
           FEATURE_PROXY_STORAGE: true
 {{- end }}
+{{- if .Values.registry.featureInviteOnlyUserCreation }}
+          # SSO says who you are, not that you belong here. See
+          # registry.featureInviteOnlyUserCreation.
+          FEATURE_INVITE_ONLY_USER_CREATION: true
+{{- end }}
 {{- if .Values.registry.featureUserInitialize }}
           # Bootstrap only; see registry.featureUserInitialize.
           FEATURE_USER_INITIALIZE: true
