@@ -23,7 +23,26 @@ if obj.spec ~= nil and obj.spec.disabled == true then
   return hs
 end
 
+-- ACM replicates a root policy into each placed cluster's namespace, and
+-- copies the root's annotations with it, argocd.argoproj.io/tracking-id
+-- included. So Argo believes this Application owns those replicas too, and
+-- their health counts towards its own. A replica on a cluster that is not
+-- evaluating anything would hold the Application at Progressing for as long
+-- as the cluster stays that way, which is the same silent yellow this check
+-- exists to remove. The root policy's own health already names the clusters
+-- being waited on, so a replica adds nothing by repeating it: defer to the
+-- root unless the replica is actively reporting a problem.
+local replicaOf = nil
+if obj.metadata ~= nil and obj.metadata.labels ~= nil then
+  replicaOf = obj.metadata.labels["policy.open-cluster-management.io/cluster-name"]
+end
+
 if obj.status == nil then
+  if replicaOf ~= nil then
+    hs.status = "Healthy"
+    hs.message = "Replicated to " .. replicaOf .. "; awaiting its evaluation"
+    return hs
+  end
   hs.status = "Progressing"
   hs.message = "Waiting for the policy to be evaluated"
   return hs
@@ -90,6 +109,12 @@ if obj.status.compliant ~= nil and obj.status.compliant ~= "" then
     hs.status = "Degraded"
     hs.message = obj.status.compliant
   end
+  return hs
+end
+
+if replicaOf ~= nil then
+  hs.status = "Healthy"
+  hs.message = "Replicated to " .. replicaOf .. "; awaiting its evaluation"
   return hs
 end
 
