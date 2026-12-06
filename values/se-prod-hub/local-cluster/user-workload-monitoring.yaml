@@ -1,0 +1,10 @@
+# Same on every hub: sized from the largest (3 hosted clusters) plus 30%.
+platform:
+  retentionSize: 100GiB
+  volume:
+    size: 120Gi
+
+prometheus:
+  retentionSize: 80GiB
+  volume:
+    size: 100Gi
