@@ -1,6 +1,12 @@
 # A hub scrapes its own control plane and every hosted one, roughly twice the
 # series of a workload cluster, so the 40GiB default would hold about 9 days.
+# Same on every hub: sized from the largest (3 hosted clusters) plus 30%.
 platform:
+  retentionSize: 100GiB
+  volume:
+    size: 120Gi
+
+prometheus:
   retentionSize: 80GiB
   volume:
     size: 100Gi
