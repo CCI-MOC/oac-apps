@@ -1,6 +1,38 @@
-# Every node on compliant-dev-workload0 is a GPU node. With NFD's taints on,
-# both would carry nvidia.com/gpu.product:NoSchedule and every platform pod
-# without that toleration would stay Pending (seen on andalusia,
-# 2026-11-04). The GPU Operator finds its nodes by NFD's labels, not taints.
+# On, so the GPU nodes repel work that did not ask for a GPU (MOC-issues
+# #858). NFD applies the taint per detected card, from the NodeFeatureRule, so
+# a GPU worker added later taints itself without anyone remembering to.
+#
+# This was false until 2026-12-06 for a good reason: every worker on this
+# cluster was a GPU node, so the taint had no fallback and every platform pod
+# without the toleration would have stayed Pending, as happened on andalusia
+# on 2026-11-04. andalusia is still GPU-only and still has it false.
+#
+# What changed is that workload0 now has two general-purpose SD530 workers
+# (oac-apps #351 and #360), so there is somewhere for that work to go.
+# Measured on the live cluster before the flip: 167 of the 231 pods running on
+# the two GPU nodes have no matching toleration, needing about 7 cores, while
+# the general workers hold 31 pods each against a 250 limit and 95.5 cores
+# apiece. The taint is NoSchedule, not NoExecute, so nothing is evicted; those
+# pods move only as they restart.
+#
+# The node agents that must run everywhere now tolerate it (oac-apps #357):
+# openshift-file-integrity/aide-all-nodes and openshift-logging/audit, which
+# are AIDE and the audit-log collector. Losing either on the tenants' own
+# nodes would have been a hole in file integrity and audit collection with no
+# error anywhere.
+#
+# Two DaemonSets still do not tolerate it, and that is accepted rather than
+# missed. Neither is ours to configure -- both come from OpenShift's own
+# operators, and ingress-canary's tolerations are fixed by the ingress
+# operator:
+#
+#   openshift-insights/insights-runtime-extractor
+#   openshift-ingress-canary/ingress-canary
+#
+# Neither is a compliance control. The canary measures the ingress data path,
+# and the routers themselves move to the general workers once this is on, so
+# the canary follows what it is measuring. The Insights extractor sends
+# workload telemetry to Red Hat, which is a thing a compliance boundary has
+# less of a claim to want, not more.
 nodeFeatureDiscovery:
-  enableTaints: false
+  enableTaints: true
