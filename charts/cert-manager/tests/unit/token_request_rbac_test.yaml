@@ -1,0 +1,42 @@
+suite: Route 53 token request RBAC
+templates:
+  - templates/clusterissuers/token-request-rbac.yaml
+
+tests:
+  - it: should render nothing without the ClusterIssuers
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  # The dns01 issuers' serviceAccountRef: cert-manager mints a token for its
+  # own ServiceAccount, and may do nothing else with serviceaccounts/token.
+  - it: should let cert-manager request tokens for its own ServiceAccount only
+    set:
+      letsencrypt:
+        cluster_issuers:
+          enabled: true
+    asserts:
+      - hasDocuments:
+          count: 2
+      - equal:
+          path: rules
+          value:
+            - apiGroups: [""]
+              resources: ["serviceaccounts/token"]
+              resourceNames: ["cert-manager"]
+              verbs: ["create"]
+        documentSelector:
+          path: kind
+          value: Role
+      - equal:
+          path: subjects
+          value:
+            - kind: ServiceAccount
+              name: cert-manager
+              namespace: cert-manager
+        documentSelector:
+          path: kind
+          value: RoleBinding
+      - equal:
+          path: metadata.namespace
+          value: cert-manager
