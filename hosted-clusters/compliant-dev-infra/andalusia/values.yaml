@@ -55,8 +55,23 @@ networking:
 # hypervisor's FlashBlade class, NFS over TLS, encrypted at rest by the
 # FlashBlade; the guest does not encrypt it.
 nodePools:
+  # Scaled to zero on purpose (MOC-issues #871). The GPUs cost money while a
+  # worker holds them, and andalusia is a test cluster that does not need them
+  # most of the time, so the pool stays configured and claims nothing until
+  # someone scales it to 1.
+  #
+  # This replaces halting the VM by hand, which did not survive. The VM was
+  # Halted for weeks, and oac-apps#372 changed this pool's VM template, which
+  # made HyperShift replace the VM; the replacement started, because the pool
+  # still asked for one replica, and it held four H100s for an hour before
+  # anyone noticed. A halt living only in cluster state is one template change
+  # away from being undone, and nothing reports it.
+  #
+  # Scaling to zero deletes the VM rather than stopping it. Nothing is lost: a
+  # worker boots from its image, and scaling back to 1 makes a new one that
+  # taints itself per detected card as before.
   - name: gpu
-    replicas: 1
+    replicas: 0
     cpu: 64
     memory: 128Gi   # as in the GPU VM benchmarks, with a 300Gi disk
     # From compliant-dev-workload0's 91-hugepages-1g. Without them the VM

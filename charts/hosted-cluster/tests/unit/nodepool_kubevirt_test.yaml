@@ -415,3 +415,31 @@ tests:
       - notMatchRegex:
           path: metadata.annotations["hypershift.openshift.io/kubevirt-vm-jsonpatch"]
           pattern: tolerations
+
+  # replicas is interpolated directly, not through `with` or `if`, because 0 is
+  # falsy in Go templates and either would silently drop the field and leave
+  # HyperShift to default it. A pool scaled to zero is how a GPU pool is kept
+  # from claiming cards it is not using (MOC-issues #871), so the zero has to
+  # survive rendering.
+  - it: should keep a pool scaled to zero at zero
+    set:
+      nodePools:
+        - name: gpu
+          replicas: 0
+          cpu: 64
+          memory: 128Gi
+          hostDevices:
+            - deviceName: nvidia.com/GH100_H100_SXM5_80GB
+              count: 4
+          disk:
+            size: 300Gi
+    asserts:
+      - equal:
+          path: spec.replicas
+          value: 0
+      # Scaled to zero is a resting state, not a retirement: the VM settings
+      # have to survive it, or scaling back to 1 would make a worker that
+      # cannot land on a tainted hypervisor.
+      - matchRegex:
+          path: metadata.annotations["hypershift.openshift.io/kubevirt-vm-jsonpatch"]
+          pattern: 'nvidia.com/gpu.product'
