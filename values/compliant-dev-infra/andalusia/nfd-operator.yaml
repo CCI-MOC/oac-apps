@@ -1,5 +1,20 @@
-# andalusia's one worker is a GPU VM. With NFD's taints on it would carry
-# nvidia.com/gpu.product:NoSchedule and every platform pod without that
-# toleration would stay Pending (seen on the old andalusia, 2026-11-04).
+# On, since andalusia now has a worker that is not a GPU VM (MOC-issues #871).
+#
+# It used to be off, and had to be: andalusia's only worker was the GPU VM, so
+# the taint had no fallback and every platform pod without a toleration stayed
+# Pending (seen on the old andalusia, 2026-11-04). The `cpu` pool removed that
+# constraint -- it is pinned to workload0's general workers, holds no GPUs, and
+# stays up while the GPU VM is stopped to release its four H100s.
+#
+# Safe for the compliance agents, checked live on 2026-12-07 rather than
+# assumed: FileIntegrity, the audit collector and the aide DaemonSet all carry
+# `nvidia.com/gpu.product Exists NoSchedule` on andalusia already, from the
+# charts' defaults rather than per-cluster values, so they keep running on the
+# GPU node when it comes back. That is the precondition #858 exists to enforce,
+# and it is the same set verified on compliant-dev-workload0 under #366.
+#
+# Nothing is tainted today, because the GPU VM is stopped and a stopped node is
+# no node. NFD applies the taint per detected card, so the GPU worker taints
+# itself whenever it next starts, with nobody having to remember.
 nodeFeatureDiscovery:
-  enableTaints: false
+  enableTaints: true
