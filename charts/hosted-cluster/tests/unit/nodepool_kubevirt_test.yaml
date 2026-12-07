@@ -329,3 +329,89 @@ tests:
     asserts:
       - isNull:
           path: spec.platform.kubevirt.nodeSelector
+
+  # A pool passing GPUs through must tolerate the hypervisor's NFD taint, or
+  # its launcher pod sits Pending with nothing obviously wrong (MOC-issues
+  # #858). Defaulted, so a GPU pool added later works without anyone
+  # remembering.
+  - it: should tolerate the GPU taint for a pool with host devices
+    set:
+      nodePools:
+        - name: gpu
+          replicas: 1
+          cpu: 64
+          memory: 128Gi
+          hostDevices:
+            - deviceName: nvidia.com/GH100_H100_SXM5_80GB
+              count: 4
+          disk:
+            size: 300Gi
+    asserts:
+      - matchRegex:
+          path: metadata.annotations["hypershift.openshift.io/kubevirt-vm-jsonpatch"]
+          pattern: '"path":"/spec/template/spec/tolerations"'
+      - matchRegex:
+          path: metadata.annotations["hypershift.openshift.io/kubevirt-vm-jsonpatch"]
+          pattern: 'nvidia.com/gpu.product'
+
+  - it: should not tolerate anything for a pool with no host devices
+    set:
+      nodePools:
+        - name: cpu
+          replicas: 1
+          cpu: 16
+          memory: 32Gi
+          evictionStrategy: None
+          disk:
+            size: 120Gi
+    asserts:
+      - notMatchRegex:
+          path: metadata.annotations["hypershift.openshift.io/kubevirt-vm-jsonpatch"]
+          pattern: tolerations
+
+  - it: should let a pool set its own tolerations instead
+    set:
+      nodePools:
+        - name: gpu
+          replicas: 1
+          cpu: 64
+          memory: 128Gi
+          hostDevices:
+            - deviceName: nvidia.com/GH100_H100_SXM5_80GB
+              count: 4
+          tolerations:
+            - key: example.com/reserved
+              operator: Exists
+              effect: NoSchedule
+          disk:
+            size: 300Gi
+    asserts:
+      - matchRegex:
+          path: metadata.annotations["hypershift.openshift.io/kubevirt-vm-jsonpatch"]
+          pattern: example.com/reserved
+      - notMatchRegex:
+          path: metadata.annotations["hypershift.openshift.io/kubevirt-vm-jsonpatch"]
+          pattern: 'nvidia.com/gpu.product'
+
+  # An empty list is a decision, not an omission: it has to switch the default
+  # off rather than fall through to it.
+  - it: should let a pool switch the default off with an empty list
+    set:
+      nodePools:
+        - name: gpu
+          replicas: 1
+          cpu: 64
+          memory: 128Gi
+          hostDevices:
+            - deviceName: nvidia.com/GH100_H100_SXM5_80GB
+              count: 4
+          tolerations: []
+          # So the annotation still exists and the assertion below is about
+          # tolerations being absent from it, not about the patch being absent.
+          evictionStrategy: None
+          disk:
+            size: 300Gi
+    asserts:
+      - notMatchRegex:
+          path: metadata.annotations["hypershift.openshift.io/kubevirt-vm-jsonpatch"]
+          pattern: tolerations
