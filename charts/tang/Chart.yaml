@@ -1,0 +1,5 @@
+apiVersion: v2
+name: tang
+description: Tang servers for NBDE, one per node, each on a local volume and its own address
+version: 0.1.0
+type: application

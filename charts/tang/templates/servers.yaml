@@ -1,0 +1,131 @@
+{{- range .Values.servers }}
+{{- $name := required "servers[].name is required" .name }}
+{{- $node := required (printf "servers[%s].node is required" $name) .node }}
+{{- $ip := required (printf "servers[%s].ip is required" $name) .ip }}
+---
+# The keys' directory on the node's root disk (see machineconfig.yaml), held
+# for this server's claim alone. Retain: deleting the claim or this volume
+# never deletes the keys.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: {{ $name }}
+spec:
+  capacity:
+    storage: 1Gi
+  accessModes: [ReadWriteOnce]
+  persistentVolumeReclaimPolicy: Retain
+  claimRef:
+    namespace: tang
+    name: {{ $name }}
+  local:
+    path: /var/lib/tang
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values:
+                - {{ $node }}
+---
+# No storage class, so the cluster's default class never provisions one.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ $name }}
+  namespace: tang
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: ""
+  volumeName: {{ $name }}
+  resources:
+    requests:
+      storage: 1Gi
+---
+# The image generates keys on first start, into the empty volume. The volume
+# pins the pod to its node; no nodeSelector is needed.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  namespace: tang
+spec:
+  replicas: 1
+  # The old pod stops before the new one starts, so two never write keys at
+  # once.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: tang
+      app.kubernetes.io/instance: {{ $name }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: tang
+        app.kubernetes.io/instance: {{ $name }}
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: tang
+          image: {{ $.Values.image }}
+          ports:
+            - name: http
+              containerPort: 8080
+          # The image's own check, with the NBDE operator's timings.
+          readinessProbe:
+            exec:
+              command: [/usr/bin/tangd-health-check]
+            initialDelaySeconds: 5
+            timeoutSeconds: 5
+            periodSeconds: 15
+          livenessProbe:
+            exec:
+              command: [/usr/bin/tangd-health-check]
+            initialDelaySeconds: 27
+            timeoutSeconds: 5
+            periodSeconds: 16
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: keys
+              mountPath: /var/db/tang
+      volumes:
+        - name: keys
+          persistentVolumeClaim:
+            claimName: {{ $name }}
+---
+# Local: only the pod's node announces the address, so a node down takes
+# exactly its own server's address with it, and the server sees clients'
+# real addresses. No node ports: Tang is reachable at this address only.
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  namespace: tang
+  annotations:
+    metallb.io/loadBalancerIPs: {{ $ip }}
+spec:
+  type: LoadBalancer
+  externalTrafficPolicy: Local
+  allocateLoadBalancerNodePorts: false
+  selector:
+    app.kubernetes.io/name: tang
+    app.kubernetes.io/instance: {{ $name }}
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+{{- end }}

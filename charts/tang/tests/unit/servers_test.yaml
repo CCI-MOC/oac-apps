@@ -1,0 +1,108 @@
+suite: tang servers
+templates:
+  - templates/servers.yaml
+set:
+  servers:
+    - name: tang-a
+      node: node-a
+      ip: 192.0.2.10
+
+tests:
+  - it: should render nothing without servers
+    set:
+      servers: []
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: should render a volume, claim, deployment and service per server
+    set:
+      servers:
+        - name: tang-a
+          node: node-a
+          ip: 192.0.2.10
+        - name: tang-b
+          node: node-b
+          ip: 192.0.2.11
+    asserts:
+      - hasDocuments:
+          count: 8
+
+  - it: should require each server's node and address
+    set:
+      servers:
+        - name: tang-a
+          ip: 192.0.2.10
+    asserts:
+      - failedTemplate:
+          errorMessage: servers[tang-a].node is required
+
+  # The keys stay on the node's root disk, for this server's claim only.
+  - it: should hold the node's directory for the server's claim
+    documentSelector:
+      path: kind
+      value: PersistentVolume
+    asserts:
+      - equal:
+          path: spec.local.path
+          value: /var/lib/tang
+      - equal:
+          path: spec.nodeAffinity.required.nodeSelectorTerms[0].matchExpressions[0].values
+          value: [node-a]
+      - equal:
+          path: spec.claimRef
+          value:
+            namespace: tang
+            name: tang-a
+      - equal:
+          path: spec.persistentVolumeReclaimPolicy
+          value: Retain
+
+  # An unset class would get the default (the FlashBlade).
+  - it: should claim that volume, not one from the default class
+    documentSelector:
+      path: kind
+      value: PersistentVolumeClaim
+    asserts:
+      - equal:
+          path: spec.storageClassName
+          value: ""
+      - equal:
+          path: spec.volumeName
+          value: tang-a
+
+  - it: should run the image on the claim, one pod at a time
+    documentSelector:
+      path: kind
+      value: Deployment
+    asserts:
+      - equal:
+          path: spec.strategy.type
+          value: Recreate
+      - matchRegex:
+          path: spec.template.spec.containers[0].image
+          pattern: ^registry\.redhat\.io/rhel9/tang@sha256:[0-9a-f]{64}$
+      - equal:
+          path: spec.template.spec.containers[0].volumeMounts[0].mountPath
+          value: /var/db/tang
+      - equal:
+          path: spec.template.spec.volumes[0].persistentVolumeClaim.claimName
+          value: tang-a
+
+  - it: should serve on port 80 at its own address only
+    documentSelector:
+      path: kind
+      value: Service
+    asserts:
+      - equal:
+          path: metadata.annotations["metallb.io/loadBalancerIPs"]
+          value: 192.0.2.10
+      - equal:
+          path: spec.externalTrafficPolicy
+          value: Local
+      - equal:
+          path: spec.allocateLoadBalancerNodePorts
+          value: false
+      - equal:
+          path: spec.ports[0].port
+          value: 80

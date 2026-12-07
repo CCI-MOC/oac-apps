@@ -1,0 +1,4 @@
+servers:
+  - name: tang-a
+    node: node-a
+    ip: 192.0.2.10
