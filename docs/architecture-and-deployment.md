@@ -6,9 +6,9 @@ This document details the architecture and deployment workflow for the OAC clust
   graph LR
       subgraph private["Private Network - Requires VPN Access"]
           direction LR
-          subgraph infra["Infra Cluster"]
+          subgraph hub["Hub Cluster"]
               direction TB
-              icp["Infra Control Plane"]
+              icp["Hub Control Plane"]
               hcp0["Hosted Control Plane 0"]
               hcp1["Hosted Control Plane 1"]
           end
@@ -41,6 +41,15 @@ This document details the architecture and deployment workflow for the OAC clust
 
 These clusters rely on a number of shared services, described below.
 
+## Terminology
+
+| Term | Meaning |
+| ---- | ------- |
+| **Hub cluster** | The ACM hub: it runs the hosted control planes for its workload clusters, and the ArgoCD instance that configures both itself and those clusters. |
+| **Workload cluster** | A hosted cluster intended for tenant use. Its control plane runs on the hub, and its workloads run on dedicated compute nodes. |
+| **`local-cluster`** | How the hub refers to itself in ACM and in `values/` paths. |
+
+
 ## Shared Services
 
 |       Purpose      |   Tool    | Location                     |
@@ -69,13 +78,13 @@ Broadly speaking, cluster deployment progresses in two phases:
 
 These repositories allow us to view the current state and a change history. Ideally the cluster deployment workflow would be confined within these repositories. However the current workflow requires additional steps; these are detailed within the cluster deployment documents linked below.
 
-* [**Infra Cluster**](infra-cluster-deployment.md): runs the control plane for workload clusters; also run gitops tooling responsible for configuring itself and its workload clusters
-   * [Infrastructure Configuration](infra-cluster-deployment.md#infrastructure-configuration)
-   * [Cluster Deployment](infra-cluster-deployment.md#cluster-deployment)
-   * [Cluster Configuration](infra-cluster-deployment.md#cluster-configuration)
-   * [*Example: OAC Prod Infra Cluster*](infra-cluster-deployment.md#example-oac-prod-infra-cluster)
+* [**Hub Cluster**](hub-cluster-deployment.md): runs the control plane for workload clusters; also run gitops tooling responsible for configuring itself and its workload clusters
+   * [Infrastructure Configuration](hub-cluster-deployment.md#infrastructure-configuration)
+   * [Cluster Deployment](hub-cluster-deployment.md#cluster-deployment)
+   * [Cluster Configuration](hub-cluster-deployment.md#cluster-configuration)
+   * [*Example: `oac-prod-infra` Hub Cluster*](hub-cluster-deployment.md#example-oac-prod-infra-hub-cluster)
 
-* [**Workload Cluster**](workload-cluster-deployment.md): hosted cluster intended for tenant use; tenant workloads run on dedicated compute nodes and its control plane runs on the infra cluster
+* [**Workload Cluster**](workload-cluster-deployment.md): hosted cluster intended for tenant use; tenant workloads run on dedicated compute nodes and its control plane runs on the hub cluster
    * [Infrastructure Configuration](workload-cluster-deployment.md#infrastructure-configuration)
    * [Cluster Deployment and Configuration](workload-cluster-deployment.md#cluster-deployment-and-configuration)
    * [*Example: OAC Prod Workload0 Cluster*](workload-cluster-deployment.md#example-oac-prod-workload0-cluster)
