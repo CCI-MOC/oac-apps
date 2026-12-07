@@ -28,7 +28,7 @@ Once the PR is merged, the sysadmin will run a playbook to provision a Pure stor
 
 Start by ensuring that [the storage network is attached to each node in the cluster](hardware-inventory-and-configuration.md#network-configuration). You'll need to identify the storage interface used by each node for the storage network; you can do this by logging into the node and running `ip a`.
 
-Configure a cluster for Pure storage by creating a fork of the [`oac-apps` repository](https://github.com/CCI-MOC/oac-apps) and editing `values/<infra-cluster>/<cluster>/portworx.yaml`:
+Configure a cluster for Pure storage by creating a fork of the [`oac-apps` repository](https://github.com/CCI-MOC/oac-apps) and editing `values/<hub>/<cluster>/portworx.yaml`:
 
 ```
   externalSecret:
@@ -54,7 +54,7 @@ Configure a cluster for Pure storage by creating a fork of the [`oac-apps` repos
         gw: "<storage network subnet gateway>"
 ```
 
-Once your changes are ready, submit a PR. When the PR is merged, the ArgoCD instance running on the infra cluster will apply these changes.
+Once your changes are ready, submit a PR. When the PR is merged, the ArgoCD instance running on the hub cluster will apply these changes.
 
 ### Examples: OAC Prod Infra and Prod Workload0 Storage Configurations
 

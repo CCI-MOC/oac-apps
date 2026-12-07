@@ -2,7 +2,7 @@
 
 ## Infrastructure Configuration
 
-A workload cluster only needs nodes for additional worker nodes (since its control plane runs on its associated infra cluster). The number of needed worker nodes is not fixed, and is dependent on the desired capacity of the workload cluster.
+A workload cluster only needs nodes for additional worker nodes (since its control plane runs on its associated hub cluster). The number of needed worker nodes is not fixed, and is dependent on the desired capacity of the workload cluster.
 
 * **Networking**
    * A workload cluster requires a cluster network and a storage network
@@ -11,25 +11,25 @@ A workload cluster only needs nodes for additional worker nodes (since its contr
    * Perform the [appropriate firewall configurations](network-inventory-and-configuration.md#firewall) for the cluster and storage networks
 * **`open-accelerator-infra` inventory**
    * Modify [`inventory/00hosts.yaml`](https://github.com/CCI-MOC/open-accelerator-infra/blob/main/infra/inventory/00hosts.yaml) to add the new workload cluster and its associated nodes
-* **Add nodes as agents to the infra cluster**
+* **Add nodes as agents to the hub cluster**
    * Agent discovery image
-      * Obtain the agent discovery image from the infra cluster: `oc get infraenv -n hardware-inventory hardware-inventory -o jsonpath='{.status.isoDownloadURL}'`
+      * Obtain the agent discovery image from the hub cluster: `oc get infraenv -n hardware-inventory hardware-inventory -o jsonpath='{.status.isoDownloadURL}'`
       * Rename the agent discovery image to `<cluster>-agent-discovery.iso` and copy it to the `/srv/boot/` directory of the bastion host
    * [Boot the nodes](hardware-inventory-and-configuration.md#boot-configuration) with the discovery image `http://10.2.0.82/boot/<cluster>-agent-discovery.iso`
-   * These nodes should eventually appear as agents in the infra cluster: `oc get agents -n hardware-inventory`
+   * These nodes should eventually appear as agents in the hub cluster: `oc get agents -n hardware-inventory`
    * Label these agents with additional metadata: `ansible-playbook update-agents.yaml -l <cluster>`
 
 ## Cluster Deployment and Configuration
 
-Workload cluster configuration and deployment is managed through an ArgoCD instance running on the infra cluster, and the [`oac-apps` repository](https://github.com/CCI-MOC/oac-apps).
+Workload cluster configuration and deployment is managed through an ArgoCD instance running on the hub cluster, and the [`oac-apps` repository](https://github.com/CCI-MOC/oac-apps).
 
-* `hosted-clusters/<infra-cluster>/<cluster>/values.yaml`: workload cluster configuration
-* `values/<infra-cluster>/`: workload cluster component configuration
+* `hosted-clusters/<hub>/<cluster>/values.yaml`: workload cluster configuration
+* `values/<hub>/`: workload cluster component configuration
    * `<component>.yaml`: component configurations applicable hub-wide
    * `<cluster>/<component>.yaml`: component configurations applicable to workload cluster
-* `apps/<infra-cluster>/`:  additional changes to be applied to the ArgoCD instance running on the infra cluster (which also manages workload clusters)
+* `apps/<hub>/`:  additional changes to be applied to the ArgoCD instance running on the hub cluster (which also manages workload clusters)
 
-Make the desired customizations, and then submit them as a PR. Once the PR is merged, the ArgoCD instance running on the infra cluster will pick up the changes and deploy/configure the workload cluster.
+Make the desired customizations, and then submit them as a PR. Once the PR is merged, the ArgoCD instance running on the hub cluster will pick up the changes and deploy/configure the workload cluster.
 
 Some shared services require additional work prior to configuration. These are detailed here:
 

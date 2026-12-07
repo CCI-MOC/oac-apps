@@ -22,14 +22,14 @@ Request an OIDC Client in Keycloak by submitting a PR to the [`moc-keycloak` rep
   }
 ```
 
-An infra cluster's oauth Route is named `oauth-openshift` in the `openshift-authentication` namespace:
+A hub cluster's oauth Route is named `oauth-openshift` in the `openshift-authentication` namespace:
 
 ```sh
 $ oc -n openshift-authentication get route oauth-openshift -o jsonpath='{.spec.host}'
 oauth-openshift.apps.infra.oac.int.massopen.cloud
 ```
 
-A workload cluster's oauth Route exists in its infra cluster, and is named `oauth` in the `clusters-<cluster name>` namespace:
+A workload cluster's oauth Route exists in its hub cluster, and is named `oauth` in the `clusters-<cluster name>` namespace:
 
 ```sh
 $ oc -n clusters-oac-dev-workload0 get route oauth -o jsonpath='{.spec.host}'
@@ -40,9 +40,9 @@ Once the PR is merged, a workflow will automatically apply the changes and creat
 
 ## Configure Cluster
 
-The steps for configuring a cluster to use an OIDC client depends on whether it is an infra cluster or a workload cluster.
+The steps for configuring a cluster to use an OIDC client depends on whether it is a hub cluster or a workload cluster.
 
-### Infra Cluster
+### Hub Cluster
 
 Submit a PR to the [`oac-apps` repository](https://github.com/CCI-MOC/oac-apps) adding `values/<cluster>/local-cluster/keycloak-oauth.yaml`:
 
@@ -54,11 +54,11 @@ externalSecret:
   remoteKey: cluster/<cluster>/keycloak-oidc
 ```
 
-Once the PR is merged, the ArgoCD instance running on the infra cluster will automatically update the cluster configuration.
+Once the PR is merged, the ArgoCD instance running on the hub cluster will automatically update the cluster configuration.
 
 ### Workload Cluster
 
-Submit a PR to the [`oac-apps` repository](https://github.com/CCI-MOC/oac-apps) editing `hosted-clusters/<infra-cluster>/<cluster>/values.yaml`, adding the following sections:
+Submit a PR to the [`oac-apps` repository](https://github.com/CCI-MOC/oac-apps) editing `hosted-clusters/<hub>/<cluster>/values.yaml`, adding the following sections:
 
 ```
 oauth:
@@ -90,7 +90,7 @@ externalSecrets:
         - remoteRef:
             conversionStrategy: Default
             decodingStrategy: None
-            key: cluster/<infra-cluster>/hostedcluster/<cluster>/keycloak-oidc
+            key: cluster/<hub>/hostedcluster/<cluster>/keycloak-oidc
             metadataPolicy: None
             nullBytePolicy: Ignore
             property: client_secret
@@ -105,7 +105,7 @@ externalSecrets:
         name: <cluster>-keycloak-client-secret
 ```
 
-Once the PR is merged, the ArgoCD instance running on the infra cluster will automatically update the cluster configuration.
+Once the PR is merged, the ArgoCD instance running on the hub cluster will automatically update the cluster configuration.
 
 ## Examples: OAC Prod Infra and Prod Workload0 IDP Configurations
 
