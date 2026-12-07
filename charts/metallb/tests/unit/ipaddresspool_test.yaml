@@ -1,0 +1,41 @@
+suite: MetalLB address pools
+templates:
+  - templates/ipaddresspool.yaml
+
+tests:
+  - it: should leave autoAssign to MetalLB's default when not set
+    set:
+      addressPools:
+        - name: default
+          addresses:
+            - 192.0.2.100-192.0.2.200
+    asserts:
+      - hasDocuments:
+          count: 1
+      - notExists:
+          path: spec.autoAssign
+
+  # Addresses that fixed Services need must not go to whichever Service asks
+  # first.
+  - it: should keep a reserved pool for Services that request its addresses
+    set:
+      addressPools:
+        - name: default
+          addresses:
+            - 192.0.2.100-192.0.2.200
+        - name: reserved
+          addresses:
+            - 192.0.2.20-192.0.2.29
+          autoAssign: false
+    asserts:
+      - hasDocuments:
+          count: 2
+      - equal:
+          path: spec.autoAssign
+          value: false
+        documentIndex: 1
+      - equal:
+          path: spec.addresses
+          value:
+            - 192.0.2.20-192.0.2.29
+        documentIndex: 1

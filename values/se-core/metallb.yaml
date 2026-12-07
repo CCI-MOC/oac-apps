@@ -1,8 +1,18 @@
 # VLAN 227 (10.20.34.0/23). The nodes and DHCP pool (10.20.34.25-.250) are
-# in the lower /24; the API and ingress VIPs (10.20.35.11, .12) and this pool
-# are in the upper /24, which keeps .1-.19 for the VIPs and other fixed uses.
-# The Tang servers take .20-.22 (values/se-core/tang.yaml).
+# in the lower /24; the API and ingress VIPs (10.20.35.11, .12) and these
+# pools are in the upper /24, which keeps .1-.19 for the VIPs and other fixed
+# uses.
 addressPools:
   - name: default
     addresses:
-      - 10.20.35.20-10.20.35.250
+      - 10.20.35.30-10.20.35.250
+  # MetalLB gives out the lowest free address, so any new LoadBalancer Service
+  # could take an address a fixed one needs while that Service does not exist
+  # (a rebuild, or a deleted Service). This pool only serves Services that ask
+  # for one of its addresses: the Tang servers take .20-.22
+  # (values/se-core/tang.yaml), and the SE clusters' Clevis bindings point at
+  # them.
+  - name: reserved
+    addresses:
+      - 10.20.35.20-10.20.35.29
+    autoAssign: false

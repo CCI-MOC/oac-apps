@@ -11,6 +11,9 @@ metadata:
 spec:
   addresses:
 {{ required "addressPools[].addresses is required" .addresses | toYaml | indent 4 }}
+{{- if hasKey . "autoAssign" }}
+  autoAssign: {{ .autoAssign }}
+{{- end }}
 {{- if .serviceAllocation }}
   serviceAllocation:
 {{ .serviceAllocation | toYaml | indent 4 }}
