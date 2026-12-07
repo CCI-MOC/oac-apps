@@ -285,3 +285,47 @@ tests:
       - equal:
           path: metadata.annotations["hypershift.openshift.io/kubevirt-vm-jsonpatch"]
           value: '[{"op":"add","path":"/spec/template/spec/domain/memory/hugepages","value":{"pageSize":"1Gi"}},{"op":"add","path":"/spec/template/spec/evictionStrategy","value":"None"}]'
+
+  # nodeSelector decides which hypervisor nodes a pool's VMs may land on.
+  # andalusia's CPU pool uses it to stay off the SD665s whose GPUs the GPU
+  # pool needs (MOC-issues #871).
+  - it: should pin a pool's VMs to chosen hypervisor nodes
+    set:
+      nodePools:
+        - name: cpu
+          replicas: 1
+          cpu: 16
+          memory: 32Gi
+          nodeSelector:
+            massopen.cloud/general-purpose: "true"
+          evictionStrategy: None
+          disk:
+            size: 120Gi
+    asserts:
+      - equal:
+          path: spec.platform.kubevirt.nodeSelector["massopen.cloud/general-purpose"]
+          value: "true"
+      # The VM patch carries the eviction strategy but, for a pool that passes
+      # nothing through, must not ask for hugepages: those are a finite
+      # per-hypervisor resource reserved for VFIO pinning.
+      - matchRegex:
+          path: metadata.annotations["hypershift.openshift.io/kubevirt-vm-jsonpatch"]
+          pattern: evictionStrategy
+      - notMatchRegex:
+          path: metadata.annotations["hypershift.openshift.io/kubevirt-vm-jsonpatch"]
+          pattern: hugepages
+      - isNull:
+          path: spec.platform.kubevirt.hostDevices
+
+  - it: should leave nodeSelector out when a pool does not set one
+    set:
+      nodePools:
+        - name: anywhere
+          replicas: 1
+          cpu: 4
+          memory: 8Gi
+          disk:
+            size: 120Gi
+    asserts:
+      - isNull:
+          path: spec.platform.kubevirt.nodeSelector
