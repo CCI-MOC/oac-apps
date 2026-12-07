@@ -35,7 +35,7 @@ tests:
     asserts:
       - lengthEqual:
           path: spec.generators[0].list.elements
-          count: 14
+          count: 15
       - contains:
           path: spec.generators[0].list.elements
           content:
@@ -89,6 +89,15 @@ tests:
       - equal:
           path: spec.template.spec.source.helm.valueFiles[0]
           value: "/values/se-core/{{component}}.yaml"
+
+  - it: should deploy the Tang servers
+    set:
+      clusterName: se-core
+    asserts:
+      - contains:
+          path: spec.generators[0].list.elements
+          content:
+            component: tang
 
   - it: should deploy the platform baseline
     set:

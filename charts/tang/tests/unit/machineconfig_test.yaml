@@ -1,0 +1,20 @@
+suite: tang keys directory
+templates:
+  - templates/machineconfig.yaml
+
+tests:
+  - it: should create /var/lib/tang at boot, on the master pool
+    asserts:
+      - equal:
+          path: metadata.labels["machineconfiguration.openshift.io/role"]
+          value: master
+      - equal:
+          path: spec.config.storage.files[0].path
+          value: /etc/tmpfiles.d/tang.conf
+      - equal:
+          path: spec.config.storage.files[0].mode
+          value: 420
+      # "d /var/lib/tang - - - -": no mode or owner, which the kubelet sets.
+      - equal:
+          path: spec.config.storage.files[0].contents.source
+          value: data:text/plain;charset=utf-8;base64,ZCAvdmFyL2xpYi90YW5nIC0gLSAtIC0K

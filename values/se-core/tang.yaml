@@ -1,0 +1,13 @@
+# One server per node. The addresses are the first three of the default pool
+# (values/se-core/metallb.yaml), in the upper /24 with the API and ingress
+# VIPs.
+servers:
+  - name: tang-u17
+    node: moc-r440-u17
+    ip: 10.20.35.20
+  - name: tang-u21
+    node: moc-r440-u21
+    ip: 10.20.35.21
+  - name: tang-u36
+    node: moc-r440-u36
+    ip: 10.20.35.22

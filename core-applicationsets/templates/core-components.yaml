@@ -39,6 +39,8 @@ spec:
           - component: etcd-backup
           # etcd encryption (see values/<cluster>/platform-hardening.yaml).
           - component: platform-hardening
+          # Tang servers for the SE clusters' NBDE, one per node.
+          - component: tang
   template:
     metadata:
       name: "core-{{`{{component}}`}}"

@@ -1,0 +1,29 @@
+{{- /*
+The servers' local volumes are /var/lib/tang on each node, and a local volume's
+directory must exist before its pod starts. The MCO cannot create directories
+after install, so this has systemd-tmpfiles create it at boot. Applying (or
+removing) it reboots the nodes, one at a time; removing it leaves the
+directory and the keys.
+
+No mode or owner, so a boot never takes back what the kubelet gives the pod
+(the volume's group, fsGroup). Role master: the core clusters are compact, all
+nodes in the master pool.
+*/}}
+{{- $tmpfiles := "d /var/lib/tang - - - -\n" }}
+apiVersion: machineconfiguration.openshift.io/v1
+kind: MachineConfig
+metadata:
+  name: 99-master-tang-keys-dir
+  labels:
+    machineconfiguration.openshift.io/role: master
+spec:
+  config:
+    ignition:
+      version: 3.4.0
+    storage:
+      files:
+        - path: /etc/tmpfiles.d/tang.conf
+          mode: 420 # 0644
+          overwrite: true
+          contents:
+            source: data:text/plain;charset=utf-8;base64,{{ $tmpfiles | b64enc }}
