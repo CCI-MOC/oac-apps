@@ -98,13 +98,63 @@ configurable. Quay derives its callback path from it, so it has to agree with
 the redirect URI registered in Keycloak, and a value would let the two drift
 and fail only at login with nothing obviously wrong in either repo.
 
-**There are no superusers.** Everyone who logs in gets their own namespace
-and can push to it, and nobody is an administrator. Whether that should be a
-list of usernames, a Keycloak group if Quay will take one, or nobody at all
-with access managed per-organization is open on MOC-issues #846. The `groups`
-claim is emitted by the client either way, so the group option stays
-available. A unit test pins the absence, so adding superusers is a visible
-decision.
+**There are no superusers, and that is the decision.** Settled on MOC-issues
+#846. Everyone who logs in gets their own namespace and can push to it,
+organizations are managed by their owners, and nobody can act registry-wide.
+Superuser in Quay is all-or-nothing, so on a registry inside a compliance
+boundary such an account would be worth more than anything it protects; a
+registry that has no such account cannot have it taken. The cost is real and
+accepted: no global view of usage, no deleting another user's content, no
+superuser-only maintenance. A unit test pins the absence, so adding one later
+is a visible decision rather than a drift. The `groups` claim is emitted by the
+client regardless, so group-driven team membership inside an organization
+stays available without anyone being an administrator.
+
+**Who may have an account is not settled here, and not with
+`FEATURE_INVITE_ONLY_USER_CREATION`.** Authenticating someone is not the same
+as giving them a namespace: today every member of the realm who reaches the
+registry gets an account on first login, which inside a compliance boundary
+means arbitrary realm members storing arbitrary images in it.
+
+Quay's invite-only flag cannot close that gap on this deployment, as schwesig
+established on #364. `can_create_user` requires an invite keyed on the e-mail
+address; first-time OIDC login calls that same function and refuses when it
+returns false; and the only endpoint that creates an e-mail invite,
+`InviteTeamMember`, is `@show_if(features.MAILING)`. This chart configures no
+mail, and declares no superusers, so turning the flag on would admit nobody
+ever again -- including anyone with a valid MOC SSO login.
+
+The gate belongs at Keycloak instead: restrict the Quay OIDC client to an
+authorized group, so SSO says both who you are and that you belong, as is
+already done for ACS with `open-accelerator-admins`. That leaves Quay's
+ordinary user creation alone and needs no mail server. Tracked separately.
+
+## When MOC SSO is unreachable
+
+Pulls and pushes keep working. The registry issues its own tokens, verified on
+compliant-dev-infra 2026-12-06:
+
+```
+$ curl -sI https://registry.apps.<hub>/v2/
+HTTP/1.1 401 UNAUTHORIZED
+www-authenticate: Bearer realm="https://registry.apps.<hub>/v2/auth", ...
+```
+
+That realm is Quay's own, not Keycloak's, and robot credentials live in Quay's
+database. So a Keycloak outage stops people signing in to the web UI and the
+API, and stops nothing that a cluster does. Image pulls by workloads, pushes
+by CI robots and Clair all carry on.
+
+This is why there is no break-glass local account, and why removing the
+bootstrap `quayadmin` cost nothing. The failure that would need one -- a
+registry that cannot serve images because the identity provider is down -- is
+not a failure this topology has. If an SSO outage ever does need to be waited
+out with administrative access, the honest fix is to restore Keycloak, not to
+keep a standing local superuser on a compliance registry for the purpose.
+
+Worth knowing: robot credentials are *not* reproduced by a rebuild (see what
+the chart cannot create, below), so the thing that survives an SSO outage is
+the thing a rebuild destroys.
 
 ## Clair
 
