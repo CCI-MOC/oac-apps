@@ -1,0 +1,18 @@
+forwarder:
+  hostedControlPlanes: true
+loki:
+  storageClassName: pure-fb-nfsv4
+  tenantLimits:
+    application:
+      ingestion:
+        ingestionRate: 16
+        ingestionBurstSize: 32
+        maxLineSize: 2097152
+    audit:
+      ingestion:
+        ingestionRate: 16
+        ingestionBurstSize: 32
+        maxLineSize: 2097152
+# add hosted clusters as they arrive
+auditWriters:
+  clusters: []

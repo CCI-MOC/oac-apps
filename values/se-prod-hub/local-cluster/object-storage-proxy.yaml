@@ -1,0 +1,47 @@
+backend:
+  address: 10.9.17.10
+  verify: true
+  cacert: |
+    -----BEGIN CERTIFICATE-----
+    MIIEYjCCAsqgAwIBAgIUFPbCVpqWWE3e2kY8cLAHprrQHNYwDQYJKoZIhvcNAQEL
+    BQAwFTETMBEGA1UEAwwKMTAuOS4xNy4xMDAeFw0yNjEyMDcxNjU1NDRaFw0zMTEx
+    MTExNjU1NDRaMBUxEzARBgNVBAMMCjEwLjkuMTcuMTAwggGiMA0GCSqGSIb3DQEB
+    AQUAA4IBjwAwggGKAoIBgQDanTW1dfF9ysVqlHTs5i1E0V8w2QGDczYuI3hNG/hK
+    a/6Vl9z5s6ULD9+zajK8DCHzEeM2GGv3NquAAN14ehc6876MWxrnh0Py324haz2n
+    mVokO0xauwH5xgPUfPXE7aZXbahcs9uuX/3PKE4zXWUMOJIhIuWLVloQEoKKhCcR
+    g01+iQPNb0iOwQAze1ba8PWAraFNmyzaW1lRKf9heT4IauJO4h9KZcekm7aUeY+b
+    1p1G+48lOZDBf/Ggvniccm74c6nyW3HEivXvRn16SNFXxmjJDfnmyGuecbgHVaaW
+    9IpdQFdHuXUn9h+TJKNLIUV4N4SoMFMoWD8iFBS4OnKUy9d6upeAmtzGpX/CFUtK
+    hwuCFyoyaVTz9lMMnUhAx1W4ol3qhDLNRh3tAp7zhOhFqudK8LOQMnlKZ3ObwBZ8
+    s32BJeauixFXQZ+JZdpKyfFqlxL6Dc2Do5v1ULBI5/T/Cn3eG8Za3gNet299Dtgt
+    OlKi7CZuCUoa9H4sFkf/O3kCAwEAAaOBqTCBpjAdBgNVHQ4EFgQUvm/8qBg36XjK
+    A9q8DL0QL0XcNfAwHwYDVR0jBBgwFoAUvm/8qBg36XjKA9q8DL0QL0XcNfAwEgYD
+    VR0TAQH/BAgwBgEB/wIBADAOBgNVHQ8BAf8EBAMCAqQwEwYDVR0lBAwwCgYIKwYB
+    BQUHAwEwDwYDVR0RBAgwBocECgkRCjAaBgNVHR4BAf8EEDAOoAwwCocICgkRCv//
+    //8wDQYJKoZIhvcNAQELBQADggGBAJazOYFdUzcZuSKT/qoORMEov3AalfTGktJo
+    G0KnGO2SdBbheCXyQmkry7eEdYz59EGMuQ4kY+Qnu7a5Ara/bMpLandzow4Panp6
+    eyUvaJMEx/t1Y+eXStAHTYKRxehZ+oTnhvtgkbRPOYur1GlVsxcEPQrSxZaGhOIm
+    Han+ObURuueZgyC+ZpxQMDd3FZe5pT0uzw2uTRUoUhysOuE/WcqKRAXa+pJvQnOI
+    m+VedmaIUGwMOxDhEM2d99xmwF/b3gRircG4JDac77QpBq0z3GfWsIxdQTPC4nBu
+    3klJdrd3v4WDm5Noxf0DUh4dN4q/YIhQ+CiBXLgWHPA+0HhVwjUOwtpeB+giDNWV
+    aRn9idSzJdwq9IS9cv+c1Y235ncJR+prB+L5gMjaREM6Au1JM3AnTmHSmFx4rfGS
+    aKN46cfFYErJ5cvHjjbt7XaNx3vVa2egvifjzY/MTsCraPbVQbAQFtxru7rbFZGg
+    0hzyQRUs1KJzBD3g/XVqb6W2GzNopg==
+    -----END CERTIFICATE-----
+certificate:
+  dnsName: "s3.hub.se.massopen.cloud"
+
+network:
+  cidr: "10.9.17.0/24"
+  range:
+    start: "10.9.17.130"
+    end: "10.9.17.229"
+  routes:
+    - dst: 10.3.11.50/32
+      gw: 10.9.17.1
+
+service:
+  clusterIP: 172.30.0.53
+
+nodeSelector:
+  node-role.kubernetes.io/worker: ""

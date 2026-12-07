@@ -1,0 +1,4 @@
+fileIntegrity:
+  extraExcludes:
+    - /hostroot/etc/lvm/archive
+    - /hostroot/etc/lvm/backup

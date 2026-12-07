@@ -1,0 +1,3 @@
+nodePool:
+  enabled: true
+  fioStaticPodResourcesDir: true
