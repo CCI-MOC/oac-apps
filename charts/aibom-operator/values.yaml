@@ -4,7 +4,7 @@
 # Off by default; a cluster opts in through its values file.
 enabled: false
 
-namespace: project-aibom
+namespace: aibom-operator
 operatorgroup:
   # AllNamespaces mode: an empty spec.
   targetNamespaces: false

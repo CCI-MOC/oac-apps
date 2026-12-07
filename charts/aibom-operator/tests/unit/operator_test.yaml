@@ -24,14 +24,14 @@ tests:
       - hasDocuments:
           count: 3
 
-  - it: has an all-namespaces operatorgroup in project-aibom
+  - it: has an all-namespaces operatorgroup in aibom-operator
     set:
       enabled: true
     documentIndex: 1
     asserts:
       - equal:
           path: metadata.namespace
-          value: project-aibom
+          value: aibom-operator
       - equal:
           path: spec
           value: {}
