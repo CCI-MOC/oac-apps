@@ -27,7 +27,7 @@ Firewall configuration is currently not tracked in any repository, and requires 
 * Storage Network
    * configure routes from the storage network to the Pure API network
 * Workload Cluster
-   * configure routes from the workload cluster network to the infra cluster network
+   * configure routes from the workload cluster network to the hub cluster network
    * create `allow`rules on the inside interface permitting connections to the external endpoints (to allow OpenShift ingress canary checks to pass)
    * configure HAProxy to expose ingress/API IPs to the public internet (if needed)
 
@@ -88,11 +88,11 @@ External DNS configuration is tracked by the [`moc-aws` repository](https://gith
 * [`cert-manager-policies.tf`](https://github.com/CCI-MOC/moc-aws/blob/main/cert-manager-policies.tf): IAM policies for `cert-manager`
 * [`external-dns-policies.tf`](https://github.com/CCI-MOC/moc-aws/blob/main/external-dns-policies.tf): IAM policies for `external-dns`
 
-Infra clusters need to modify all four of these files, while workload clusters only need to modify `cert-manager-polices.tf`. To make a change, submit a PR; after it is merged, the changes will automatically be applied.
+Hub clusters need to modify all four of these files, while workload clusters only need to modify `cert-manager-polices.tf`. To make a change, submit a PR; after it is merged, the changes will automatically be applied.
 
 #### Configure Cluster
 
-After making the external DNS changes, configure your cluster by submitting a PR to the [`oac-apps` repository](https://github.com/CCI-MOC/oac-apps) adding the file `values/<infra-cluster>/<cluster>/cluster-certificates.yaml`:
+After making the external DNS changes, configure your cluster by submitting a PR to the [`oac-apps` repository](https://github.com/CCI-MOC/oac-apps) adding the file `values/<hub>/<cluster>/cluster-certificates.yaml`:
 
 ```
   clusterDomain: <cluster subdomain specified in cert-manager-policies.tf>
@@ -102,14 +102,14 @@ After making the external DNS changes, configure your cluster by submitting a PR
       enabled: false
 ```
 
-An infra cluster also needs `values/<infra-cluster>/local-cluster/external-dns-operator.yaml`
+A hub cluster also needs `values/<hub>/local-cluster/external-dns-operator.yaml`
 
 ```
 externaldns:
   - name: aws-route53
     credentials: aws-route53-credentials
     externalSecret:
-      remoteKey: cluster/<infra-cluster>/external-dns/aws-route53-credentials
+      remoteKey: cluster/<hub>/external-dns/aws-route53-credentials
       secretStore: aws-secrets-manager
       secretStoreType: ClusterSecretStore
     domains:

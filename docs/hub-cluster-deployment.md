@@ -1,8 +1,8 @@
-# Infra Cluster Deployment
+# Hub Cluster Deployment
 
 ## Infrastructure Configuration
 
-We have deployed the infra cluster in two hardware configurations:
+We have deployed the hub cluster in two hardware configurations:
 
 * **Compact**
    * Three nodes that each serve as both control plane and worker
@@ -16,12 +16,12 @@ We have deployed the infra cluster in two hardware configurations:
 After identifying the nodes that will be used for the cluster, the configuration steps are as follows:
 
 * **Networking**
-   * An infra cluster requires a cluster network and a storage network
+   * A hub cluster requires a cluster network and a storage network
       * [Add cluster and storage networks to the MOC inventory](network-inventory-and-configuration.md#network-inventory)
       * [Attach these networks to each node](hardware-inventory-and-configuration.md#network-configuration)
    * Perform the [appropriate firewall configurations](network-inventory-and-configuration.md#firewall) for the cluster and storage networks
 * **`oac-infra` inventory**
-   * Modify [`inventory/00hosts.yaml`](https://github.com/CCI-MOC/oac-infra/blob/main/infra/inventory/00hosts.yaml) to add the new infra cluster and its associated nodes
+   * Modify [`inventory/00hosts.yaml`](https://github.com/CCI-MOC/oac-infra/blob/main/infra/inventory/00hosts.yaml) to add the new hub cluster and its associated nodes
 * **Additional node information**
    * Obtain additional information from the nodes by [booting the node](hardware-inventory-and-configuration.md#boot-configuration) with the discovery image `http://10.2.0.82/boot/discovery.iso`
       * Once booted, discovery information can be accessed at `http://<node-ip-on-cluster-network>/index.txt`
@@ -32,12 +32,12 @@ After identifying the nodes that will be used for the cluster, the configuration
 Start by creating a cluster discovery image. The current procedure for doing so is to make the following changes in the [`oac-infra` repository](https://github.com/CCI-MOC/oac-infra):
 
 * Add an entry for the new cluster in [`hub-images/inventory.yml`](https://github.com/CCI-MOC/oac-infra/blob/main/hub-images/inventory.yml)
-* Create a directory for the new cluster in `hub-images/credentials/<infra-cluster>/`; this directory and its files should not be committed into the repository
+* Create a directory for the new cluster in `hub-images/credentials/<hub>/`; this directory and its files should not be committed into the repository
    * Create a new keypair
       * Copy the public key here
-      * Add the public and private key as a secret in AWS Secrets Manager with the name `cluster/<infra-cluster>/sshkey` and properties `publicKey` and `privateKey`
+      * Add the public and private key as a secret in AWS Secrets Manager with the name `cluster/<hub>/sshkey` and properties `publicKey` and `privateKey`
    * Obtain [your pull secret](https://console.redhat.com/openshift/install/pull-secret) and place it here
-* Create a directory for the new cluster in [`hub-images/group_vars/<infra-cluster>/`](https://github.com/CCI-MOC/oac-infra/tree/main/hub-images/group_vars)
+* Create a directory for the new cluster in [`hub-images/group_vars/<hub>/`](https://github.com/CCI-MOC/oac-infra/tree/main/hub-images/group_vars)
    * Using the files in [`hub-images/group_vars/examples/`](https://github.com/CCI-MOC/oac-infra/tree/main/hub-images/group_vars/examples) as a guide, add the following files:
       * `secrets.yml`: specifies the `pull_secret`
       * `vars.yml`: specify the desired hardware and networks (information obtained from booting the discovery image is required)
@@ -50,31 +50,31 @@ Start by creating a cluster discovery image. The current procedure for doing so 
           *.apps.<cluster_domain_name>.<base_domain_name>.     300 IN A     <ingress_ip>
 ```
 
-* Run `ansible-playbook -i inventory.yml create_agent_install_media.yaml -e cluster_name=<infra-cluster>`
+* Run `ansible-playbook -i inventory.yml create_agent_install_media.yaml -e cluster_name=<hub>`
 * The playbook generates a `kubeadmin` password, kubeconfig, and cluster discovery image
-   * Record the `kubeadmin` password and kubeconfig as a secret in AWS Secrets Manager with the name `cluster/<infra-cluster>/kubeadmin` and properties `password` and `kubeconfig`
-   * Rename the cluster discovery image to `<infra-cluster>-discovery.iso` and copy it to the `/srv/boot/` directory of the bastion host
+   * Record the `kubeadmin` password and kubeconfig as a secret in AWS Secrets Manager with the name `cluster/<hub>/kubeadmin` and properties `password` and `kubeconfig`
+   * Rename the cluster discovery image to `<hub>-discovery.iso` and copy it to the `/srv/boot/` directory of the bastion host
 
-Afterwards, update [`inventory/00hosts.yaml`](https://github.com/CCI-MOC/oac-infra/blob/main/infra/inventory/00hosts.yaml) to specify the discovery image `http://10.2.0.82/boot/<infra-cluster>-discovery.iso` and [boot the nodes](hardware-inventory-and-configuration.md#boot-configuration).
+Afterwards, update [`inventory/00hosts.yaml`](https://github.com/CCI-MOC/oac-infra/blob/main/infra/inventory/00hosts.yaml) to specify the discovery image `http://10.2.0.82/boot/<hub>-discovery.iso` and [boot the nodes](hardware-inventory-and-configuration.md#boot-configuration).
 
 ## Cluster Configuration
 
-Infra cluster configuration is managed through ArgoCD and the [`oac-apps` repository](https://github.com/CCI-MOC/oac-apps). After deploying an infra cluster, fork the repository and run the following commands (using the kubeconfig of the infra cluster):
+Hub cluster configuration is managed through ArgoCD and the [`oac-apps` repository](https://github.com/CCI-MOC/oac-apps). After deploying a hub cluster, fork the repository and run the following commands (using the kubeconfig of the hub cluster):
 
 ```
   $ ./bootstrap/setup-gitops.sh
-  $ helm template bootstrap ./bootstrap --set hubName=<infra-cluster> | oc apply -f -
+  $ helm template bootstrap ./bootstrap --set hubName=<hub> | oc apply -f -
 ```
 
-This will install an ArgoCD instance configured to run off Helm charts in `oac-apps` that are associated with `<infra-cluster>`. ArgoCD will look at the following files and directories:
+This will install an ArgoCD instance configured to run off Helm charts in `oac-apps` that are associated with `<hub>`. ArgoCD will look at the following files and directories:
 
-* `hosted-clusters/<infra-cluster>/values.yaml`: default values for hosted clusters deployed by this infra cluster
-* `values/<infra-cluster>/`
-   * `<component>.yaml`: default values for this component on hosted clusters deployed by this infra cluster
-   * `local-cluster/<component>.yaml`: values for this component on this infra cluster
-* `apps/<infra-cluster>/`: manifests to be applied directly to the ArgoCD instance on this infra cluster
+* `hosted-clusters/<hub>/values.yaml`: default values for hosted clusters deployed by this hub cluster
+* `values/<hub>/`
+   * `<component>.yaml`: default values for this component on hosted clusters deployed by this hub cluster
+   * `local-cluster/<component>.yaml`: values for this component on this hub cluster
+* `apps/<hub>/`: manifests to be applied directly to the ArgoCD instance on this hub cluster
 
-Make the desired customizations, and then submit them as a PR. Once the PR is merged, the ArgoCD instance running on the infra cluster will pick up the changes and configure the infra cluster.
+Make the desired customizations, and then submit them as a PR. Once the PR is merged, the ArgoCD instance running on the hub cluster will pick up the changes and configure the hub cluster.
 
 Some shared services require additional work prior to configuration. These are detailed here:
 
@@ -84,7 +84,7 @@ Some shared services require additional work prior to configuration. These are d
 * [External DNS](network-inventory-and-configuration.md#external-dns)
 * ??
 
-## Example: OAC Prod Infra Cluster
+## Example: `oac-prod-infra` Hub Cluster
 
 * **Infrastructure Configuration**
    * VLANs
