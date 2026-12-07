@@ -110,11 +110,24 @@ is a visible decision rather than a drift. The `groups` claim is emitted by the
 client regardless, so group-driven team membership inside an organization
 stays available without anyone being an administrator.
 
-**Account creation is invite-only.** `FEATURE_INVITE_ONLY_USER_CREATION`.
-Authenticating someone is not the same as giving them a namespace here:
-without it, every member of the realm who reaches the registry gets an account
-on first login, which inside a compliance boundary means arbitrary realm
-members storing arbitrary images in it.
+**Who may have an account is not settled here, and not with
+`FEATURE_INVITE_ONLY_USER_CREATION`.** Authenticating someone is not the same
+as giving them a namespace: today every member of the realm who reaches the
+registry gets an account on first login, which inside a compliance boundary
+means arbitrary realm members storing arbitrary images in it.
+
+Quay's invite-only flag cannot close that gap on this deployment, as schwesig
+established on #364. `can_create_user` requires an invite keyed on the e-mail
+address; first-time OIDC login calls that same function and refuses when it
+returns false; and the only endpoint that creates an e-mail invite,
+`InviteTeamMember`, is `@show_if(features.MAILING)`. This chart configures no
+mail, and declares no superusers, so turning the flag on would admit nobody
+ever again -- including anyone with a valid MOC SSO login.
+
+The gate belongs at Keycloak instead: restrict the Quay OIDC client to an
+authorized group, so SSO says both who you are and that you belong, as is
+already done for ACS with `open-accelerator-admins`. That leaves Quay's
+ordinary user creation alone and needs no mail server. Tracked separately.
 
 ## When MOC SSO is unreachable
 

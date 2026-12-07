@@ -205,19 +205,18 @@ tests:
           pattern: "SUPER_USERS"
         documentIndex: 6
         template: templates/bucket.yaml
-      # SSO says who you are, not that you belong here. Without this, every
-      # member of the realm gets a namespace on this registry on first login.
-      - matchRegex:
-          path: spec.target.template.data["config.yaml"]
-          pattern: "FEATURE_INVITE_ONLY_USER_CREATION: true"
-        documentIndex: 6
-        template: templates/bucket.yaml
 
-  - it: should let a registry outside a compliance boundary open creation up
+  # Guards a lockout rather than a feature. Quay's can_create_user wants an
+  # invite keyed on the e-mail address; the first OIDC login calls it and
+  # refuses without one; and the only endpoint that creates such an invite is
+  # gated on features.MAILING, which this chart does not configure. With no
+  # superusers either, switching this on admits nobody ever again, valid MOC
+  # SSO logins included. Establishing who may have an account belongs on the
+  # Keycloak client. See README, "Who may have an account".
+  - it: should not switch on invite-only account creation
     set:
       registry.oidc.enabled: true
       registry.oidc.clientSecretRemoteKey: cluster/x/quay-oidc
-      registry.featureInviteOnlyUserCreation: false
     asserts:
       - notMatchRegex:
           path: spec.target.template.data["config.yaml"]

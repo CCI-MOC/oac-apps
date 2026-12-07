@@ -111,13 +111,17 @@ registry:
     # The ClusterSecretStore that reads Secrets Manager.
     clientSecretStore: aws-secrets-manager
 
-  # Authenticating someone is not the same as giving them a namespace here.
-  # With OIDC and this off, every member of the realm who reaches the registry
-  # gets an account and a namespace on first login, which inside a compliance
-  # boundary means arbitrary realm members storing arbitrary images in it. On,
-  # MOC SSO decides who you are and somebody already here decides whether you
-  # belong (MOC-issues #846). Accounts that already exist are unaffected.
-  featureInviteOnlyUserCreation: true
+  # No featureInviteOnlyUserCreation, and deliberately not. Authenticating
+  # someone is not the same as giving them a namespace, and today every member
+  # of the realm who reaches the registry gets both on first login, which
+  # inside a compliance boundary means arbitrary realm members storing
+  # arbitrary images in it (MOC-issues #846). Quay's own flag cannot fix that
+  # here: can_create_user wants an invite keyed on the e-mail address, the
+  # first OIDC login calls it and refuses without one, and the only endpoint
+  # that creates such an invite is gated on features.MAILING, which this chart
+  # does not configure. With no superusers either, switching it on would admit
+  # nobody ever again. The gate belongs on the Keycloak client instead, as for
+  # ACS. See README, "Who may have an account".
 
   # Bootstrap only, and off. With no users in the database Quay's
   # /api/v1/user/initialize creates the first account and hands back a
