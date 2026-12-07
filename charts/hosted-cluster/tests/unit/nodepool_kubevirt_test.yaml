@@ -437,3 +437,9 @@ tests:
       - equal:
           path: spec.replicas
           value: 0
+      # Scaled to zero is a resting state, not a retirement: the VM settings
+      # have to survive it, or scaling back to 1 would make a worker that
+      # cannot land on a tainted hypervisor.
+      - matchRegex:
+          path: metadata.annotations["hypershift.openshift.io/kubevirt-vm-jsonpatch"]
+          pattern: 'nvidia.com/gpu.product'
