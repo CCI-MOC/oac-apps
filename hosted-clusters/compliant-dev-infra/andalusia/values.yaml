@@ -85,3 +85,56 @@ nodePools:
       maxUnavailable: 1
     # One node: the drain can't finish, so stop waiting after 10 minutes.
     nodeDrainTimeout: 10m
+
+  # A worker with no GPUs, which stays up (MOC-issues #871). The gpu pool's
+  # VM is stopped most of the time to hand its four H100s back to
+  # compliant-dev-workload0, and while it was the only worker the whole
+  # cluster went with it: no compliance scans, no file integrity, no audit
+  # forwarding, 20 Argo applications parked at Unknown so a real failure among
+  # them would not show, and a ManagedCluster still reporting Available
+  # because the hosted klusterlet renews its lease from the hub rather than
+  # from a node. It also wedged hub-audit-logging on the hub for ten days,
+  # until #362 and #365 taught Argo's health check to tolerate a policy that
+  # no cluster will ever evaluate.
+  #
+  # This pool keeps the cluster honest and measurable while the GPUs are free
+  # for someone else to use.
+  - name: cpu
+    replicas: 1
+    cpu: 16
+    memory: 32Gi
+    # Pinned to workload0's two general workers, so a VM that passes nothing
+    # through does not sit on an SD665 that GPU VMs need. Only those two carry
+    # the label; the hypervisors do not.
+    nodeSelector:
+      massopen.cloud/general-purpose: "true"
+    # Labels the guest node, matching workload0's own general pool. Applied
+    # once at creation and never reconciled, so it has to be right now.
+    nodeLabels:
+      massopen.cloud/general-purpose: "true"
+    # No hugepages. Those exist for the GPU VM's VFIO pinning (MOC-issues
+    # #788) and are a finite 136Gi per hypervisor; this VM needs none.
+    #
+    # No qosClass, as in the gpu pool: Guaranteed wants the static CPU manager
+    # on the hypervisor (#268).
+    #
+    # evictionStrategy None for the same reason as the gpu pool (MOC-issues
+    # #826): with HyperShift's External strategy a workload0 drain waits on
+    # CAPK, which fails from a separate infra cluster. None lets the drain
+    # stop the VM so KubeVirt restarts it on the other node.
+    evictionStrategy: None
+    # autoRepair stays off, the chart default. It is tempting here, since
+    # unlike the gpu pool this VM is never stopped on purpose, but it would
+    # also replace the one node holding the cluster's compliance evidence the
+    # moment it looked unhealthy. Worth revisiting deliberately.
+    #
+    # rollingUpdate is left to HyperShift rather than pinned to the gpu pool's
+    # maxSurge 0: that exists because a replacement cannot start while the old
+    # VM holds the GPUs, which does not apply here.
+    #
+    # A drain still cannot move pods off this node while the gpu pool is
+    # scaled down, so it needs the same bounded wait.
+    nodeDrainTimeout: 10m
+    disk:
+      size: 120Gi
+      storageClass: pure-fb-nfsv4
