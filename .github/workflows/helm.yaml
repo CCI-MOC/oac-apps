@@ -22,6 +22,10 @@ jobs:
       - run: |
           ./scripts/helm-unittest-all.sh
       - run: |
+          sudo apt-get update && sudo apt-get install -y lua5.4
+      - run: |
+          ./scripts/lua-test-all.sh
+      - run: |
           uv run scripts/check_hub_policy_compliance.py
       - run: |
           uv run scripts/check_alert_routing.py
