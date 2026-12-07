@@ -18,6 +18,27 @@ metadata:
     {{- with .evictionStrategy }}
     {{- $patch = append $patch (dict "op" "add" "path" "/spec/template/spec/evictionStrategy" "value" .) }}
     {{- end }}
+    {{- /*
+      A pool passing host devices through needs its VM to land on a hypervisor
+      node that has them, and those nodes are tainted: NFD taints per detected
+      card with nvidia.com/gpu.product:NoSchedule (MOC-issues #858, oac-apps
+      #366). The launcher pod is an ordinary pod to the hypervisor's scheduler,
+      so without a toleration it stays Pending with nothing obviously wrong --
+      which is what andalusia's GPU worker would do today.
+
+      Defaulted rather than required, for the same reason the taint is applied
+      per detected card: a GPU pool added later should work without anyone
+      remembering this. Set `tolerations` on the pool to override, including to
+      an empty list. Tolerating a taint no node carries does nothing, so this is
+      safe on a hypervisor that is not tainted.
+    */}}
+    {{- $tolerations := .tolerations }}
+    {{- if and (kindIs "invalid" $tolerations) .hostDevices }}
+    {{- $tolerations = list (dict "key" "nvidia.com/gpu.product" "operator" "Exists" "effect" "NoSchedule") }}
+    {{- end }}
+    {{- with $tolerations }}
+    {{- $patch = append $patch (dict "op" "add" "path" "/spec/template/spec/tolerations" "value" .) }}
+    {{- end }}
     {{- with $patch }}
     hypershift.openshift.io/kubevirt-vm-jsonpatch: {{ toJson . | quote }}
     {{- end }}
