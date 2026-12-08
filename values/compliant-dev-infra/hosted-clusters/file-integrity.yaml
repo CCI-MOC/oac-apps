@@ -1,0 +1,17 @@
+# Every hosted cluster on compliant-dev-infra.
+#
+# console-login-helper-messages writes one login banner per network
+# interface, /etc/issue.d/22_clhm_<interface>.issue, holding that
+# interface's addresses. Each NodeNetworkConfigurationPolicy that adds a
+# bridge or moves an address adds or rewrites one, so every network change
+# made after AIDE's first scan reads as a failure: on compliant-dev-workload0
+# the br-storage bridge did that on a newly installed node (2026-12-04).
+#
+# Only those files. legal-notice, the system-use banner (800-53 AC-8), is
+# in the same directory and stays watched.
+#
+# A list in a per-cluster file replaces this one rather than adding to it:
+# a cluster that needs its own exclusions repeats this line.
+fileIntegrity:
+  extraExcludes:
+    - /hostroot/etc/issue\.d/22_clhm_.*\.issue$
