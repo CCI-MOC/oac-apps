@@ -302,6 +302,10 @@ guardrails:
       # host-network traffic is SNATed on this fleet.
       hostNetworkPorts: [6443, 8000, 9443]
       monitoringPorts: [8080, 8090, 8443]
+    # Egress measured in ACS's flow data since 2026-12-02 (MOC-issues #756).
+    egress:
+      apiAndDns: true
+      sameNamespace: true
     extraPolicies:
       # The MCE console is an OpenShift console plugin (ConsolePlugin "mce"
       # -> console-mce-console:3000). The console pod proxies the browser's
@@ -339,6 +343,57 @@ guardrails:
                       kubernetes.io/metadata.name: openshift-gitops
               ports:
                 - {port: 9092, protocol: TCP}
+      # The MCE console and the OCM proxy server query ACM search.
+      - name: allow-egress-acm-search
+        spec:
+          podSelector: {}
+          policyTypes: [Egress]
+          egress:
+            - to:
+                - namespaceSelector:
+                    matchLabels:
+                      kubernetes.io/metadata.name: open-cluster-management
+              ports:
+                - {protocol: TCP, port: 3010}
+                - {protocol: TCP, port: 4010}
+      # The MCE console reads metrics through the RBAC query proxy.
+      - name: allow-egress-observability-query
+        spec:
+          podSelector: {}
+          policyTypes: [Egress]
+          egress:
+            - to:
+                - namespaceSelector:
+                    matchLabels:
+                      kubernetes.io/metadata.name: open-cluster-management-observability
+                  podSelector:
+                    matchLabels:
+                      app: rbac-query-proxy
+              ports:
+                - {protocol: TCP, port: 8443}
+      # assisted-service fetches release and OS image metadata.
+      # assisted-image-service has no rule: it only downloads OS images when an
+      # agent ISO is built, and this hub adds workers by the UPI path instead
+      # (NEW-HUB-RUNBOOK 13.3).
+      - name: allow-egress-assisted-service-https
+        spec:
+          podSelector:
+            matchLabels:
+              app: assisted-service
+          policyTypes: [Egress]
+          egress:
+            - ports:
+                - {protocol: TCP, port: 443}
+      # Syncs the ClusterImageSet list from its upstream Git repository.
+      - name: allow-egress-clusterimageset-https
+        spec:
+          podSelector:
+            matchLabels:
+              name: cluster-image-set-controller
+          policyTypes: [Egress]
+          egress:
+            - ports:
+                - {protocol: TCP, port: 443}
     quota:
       pods: '50'
       # The agent install service (cim in acm.yaml): database 100Gi, files
@@ -382,6 +437,13 @@ guardrails:
       # search-indexer, search-api, search-collector, the hub operator and
       # the insights / grc-policy-propagator kube-rbac-proxies.
       monitoringPorts: [3010, 4010, 5010, 8383, 8443]
+    # Egress measured in ACS's flow data since 2026-12-02 (MOC-issues #756).
+    # search-postgres and klusterlet-addon-controller showed 443 to AWS on
+    # 2026-12-02 only, the day the collector fix landed, and nothing since:
+    # not allowed.
+    egress:
+      apiAndDns: true
+      sameNamespace: true
     extraPolicies:
       # ConsolePlugin "acm" -> console-chart-console-v2:3000, as for MCE.
       - name: allow-console-plugin
@@ -424,6 +486,16 @@ guardrails:
               ports:
                 - {port: 3010, protocol: TCP}
                 - {port: 4010, protocol: TCP}
+      # Insights uploads to console.redhat.com.
+      - name: allow-egress-insights-https
+        spec:
+          podSelector:
+            matchLabels:
+              name: insights-client
+          policyTypes: [Egress]
+          egress:
+            - ports:
+                - {protocol: TCP, port: 443}
     quota:
       pods: '50'
       persistentvolumeclaims: '2'
@@ -435,6 +507,10 @@ guardrails:
     # Ingress only: the klusterlet and its agents dial the hub outbound. No
     # Service, no declared port.
     ingress: {}
+    # The klusterlet talks to the hub's API and the hosted clusters' API
+    # servers (6443), both in apiAndDns.
+    egress:
+      apiAndDns: true
     quota:
       pods: '10'
       persistentvolumeclaims: '2'
@@ -460,6 +536,43 @@ guardrails:
     # above, and worth re-checking there rather than assumed.
     ingress:
       monitoringPorts: [8443, 8388]
+    # Egress: the API server and the hosted clusters' API servers, plus
+    # the two below.
+    egress:
+      apiAndDns: true
+    extraPolicies:
+      # The cluster-proxy agent dials the proxy server through its Route,
+      # that is the hub's ingress VIP, and holds the tunnel open. Without it
+      # Argo's cluster-proxy path to local-cluster goes.
+      - name: allow-egress-cluster-proxy-entrypoint
+        spec:
+          podSelector:
+            matchLabels:
+              proxy.open-cluster-management.io/component-name: proxy-agent
+          policyTypes: [Egress]
+          egress:
+            - to:
+                - ipBlock:
+                    cidr: 10.20.19.12/32
+              ports:
+                - {protocol: TCP, port: 443}
+      # The work manager queries the hub's Prometheus.
+      - name: allow-egress-workmgr-prometheus
+        spec:
+          podSelector:
+            matchLabels:
+              component: work-manager
+          policyTypes: [Egress]
+          egress:
+            - to:
+                - namespaceSelector:
+                    matchLabels:
+                      kubernetes.io/metadata.name: openshift-monitoring
+                  podSelector:
+                    matchLabels:
+                      app.kubernetes.io/name: prometheus
+              ports:
+                - {protocol: TCP, port: 9091}
     quota:
       pods: '20'
       persistentvolumeclaims: '2'
@@ -739,6 +852,105 @@ guardrails:
       # memcached exporters (9150), thanos-rule reloader (9533), and the
       # thanos components' own http ports (10902).
       monitoringPorts: [8080, 8081, 9090, 9096, 9150, 9533, 10902]
+    # Egress measured in ACS's flow data since 2026-12-02 (MOC-issues #756).
+    # Grafana's update check (grafana.com, 443) is denied on purpose.
+    egress:
+      apiAndDns: true
+      sameNamespace: true
+    extraPolicies:
+      # Thanos receive, compact, rule and store keep blocks in the bucket.
+      - name: allow-egress-object-store
+        spec:
+          podSelector: {}
+          policyTypes: [Egress]
+          egress:
+            - to:
+                - namespaceSelector:
+                    matchLabels:
+                      kubernetes.io/metadata.name: object-storage-proxy
+                  podSelector:
+                    matchLabels:
+                      app.kubernetes.io/name: object-storage-proxy
+              ports:
+                - {protocol: TCP, port: 8443}
+      # The hub's own metrics collector federates platform Prometheus.
+      - name: allow-egress-collector-platform
+        spec:
+          podSelector:
+            matchLabels:
+              component: metrics-collector
+          policyTypes: [Egress]
+          egress:
+            - to:
+                - namespaceSelector:
+                    matchLabels:
+                      kubernetes.io/metadata.name: openshift-monitoring
+                  podSelector:
+                    matchLabels:
+                      app.kubernetes.io/name: prometheus
+              ports:
+                - {protocol: TCP, port: 9091}
+      # The user-workload collector reads Thanos Querier and the
+      # user-workload Prometheus.
+      - name: allow-egress-collector-uwl
+        spec:
+          podSelector:
+            matchLabels:
+              component: uwl-metrics-collector
+          policyTypes: [Egress]
+          egress:
+            - to:
+                - namespaceSelector:
+                    matchLabels:
+                      kubernetes.io/metadata.name: openshift-monitoring
+                  podSelector:
+                    matchLabels:
+                      app.kubernetes.io/name: thanos-query
+                - namespaceSelector:
+                    matchLabels:
+                      kubernetes.io/metadata.name: openshift-user-workload-monitoring
+                  podSelector:
+                    matchLabels:
+                      app.kubernetes.io/name: prometheus
+              ports:
+                - {protocol: TCP, port: 9091}
+                - {protocol: TCP, port: 9092}
+      # Both collectors push to observatorium-api through its Route, that
+      # is the hub's ingress VIP.
+      - name: allow-egress-collector-upload
+        spec:
+          podSelector:
+            matchLabels:
+              component: metrics-collector
+          policyTypes: [Egress]
+          egress:
+            - to:
+                - ipBlock:
+                    cidr: 10.20.19.12/32
+              ports:
+                - {protocol: TCP, port: 443}
+      - name: allow-egress-uwl-collector-upload
+        spec:
+          podSelector:
+            matchLabels:
+              component: uwl-metrics-collector
+          policyTypes: [Egress]
+          egress:
+            - to:
+                - ipBlock:
+                    cidr: 10.20.19.12/32
+              ports:
+                - {protocol: TCP, port: 443}
+      # Alertmanager posts to its Slack receivers.
+      - name: allow-egress-alertmanager-receivers
+        spec:
+          podSelector:
+            matchLabels:
+              alertmanager: observability
+          policyTypes: [Egress]
+          egress:
+            - ports:
+                - {protocol: TCP, port: 443}
     quota:
       pods: '70'
       persistentvolumeclaims: '26'
@@ -772,6 +984,42 @@ guardrails:
     # Image layers live in the FlashBlade bucket, not in a volume. The PVCs
     # are the two Postgres databases at 50Gi each and one Clair layer cache
     # per replica at 20Gi.
+    # Egress measured in ACS's flow data since 2026-12-02 (MOC-issues #756).
+    # The two Postgres pods and quay-app showed 443 to the internet on
+    # 2026-12-02/03 only, and nothing since: not allowed.
+    egress:
+      apiAndDns: true
+      sameNamespace: true
+    extraPolicies:
+      # Quay keeps image layers in the bucket (MOC-issues #812).
+      - name: allow-egress-object-store
+        spec:
+          podSelector:
+            matchLabels:
+              quay-component: quay-app
+          policyTypes: [Egress]
+          egress:
+            - to:
+                - namespaceSelector:
+                    matchLabels:
+                      kubernetes.io/metadata.name: object-storage-proxy
+                  podSelector:
+                    matchLabels:
+                      app.kubernetes.io/name: object-storage-proxy
+              ports:
+                - {protocol: TCP, port: 8443}
+      # Clair fetches vulnerability data (Red Hat, OSV and others) on 80
+      # and 443.
+      - name: allow-egress-clair-updaters
+        spec:
+          podSelector:
+            matchLabels:
+              quay-component: clair-app
+          policyTypes: [Egress]
+          egress:
+            - ports:
+                - {protocol: TCP, port: 80}
+                - {protocol: TCP, port: 443}
     quota:
       pods: '20'
       persistentvolumeclaims: '6'
