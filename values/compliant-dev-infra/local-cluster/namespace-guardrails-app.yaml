@@ -76,6 +76,10 @@ guardrails:
       services.nodeports: '0'
       services.loadbalancers: '0'
   assisted-installer:
+    # No pods here: the installer's own ingress deny was already in place
+    # (cluster-bootstrap), so close both directions.
+    ingress: {}
+    egress: {}
     quota:
       pods: '10'
       persistentvolumeclaims: '2'
@@ -84,7 +88,7 @@ guardrails:
       services.nodeports: '0'
       services.loadbalancers: '0'
   cert-manager:
-    # Ingress only (MOC-issues #756). Every listener is accounted for: the
+    # Ingress (MOC-issues #756): every listener is accounted for: the
     # API server calls the webhook on pod port 10250 (its Service's 443
     # targets it), and 9402 is the metrics port the hosted clusters' entry
     # already allows. 9403 and 6080 are healthz, probed by kubelet, which
@@ -92,6 +96,25 @@ guardrails:
     ingress:
       hostNetworkPorts: [10250]
       monitoringPorts: [9402]
+    egress:
+      apiAndDns: true
+    extraPolicies:
+      # The controller talks to Let's Encrypt and, for DNS-01, Route53's
+      # API, both on 443 at addresses that move; for HTTP-01 it fetches its
+      # own challenge on 80 before asking Let's Encrypt to. DNS to Route53's
+      # nameservers is port 53, which apiAndDns allows anywhere. Only at
+      # issuance or renewal, so no sampling pass sees it: measured in ACS's
+      # flow data (2026-12-02/03, MOC-issues #756).
+      - name: allow-egress-acme
+        spec:
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: controller
+          policyTypes: [Egress]
+          egress:
+            - ports:
+                - {protocol: TCP, port: 80}
+                - {protocol: TCP, port: 443}
     quota:
       pods: '10'
       persistentvolumeclaims: '2'
@@ -100,10 +123,12 @@ guardrails:
       services.nodeports: '0'
       services.loadbalancers: '0'
   cert-manager-operator:
-    # Ingress only: one pod, one listener, 8443 metrics, as on the hosted
+    # One pod, one listener, 8443 metrics, as on the hosted
     # clusters.
     ingress:
       monitoringPorts: [8443]
+    egress:
+      apiAndDns: true
     quota:
       pods: '10'
       persistentvolumeclaims: '2'
@@ -170,11 +195,13 @@ guardrails:
       services.nodeports: '0'
       services.loadbalancers: '0'
   hive:
-    # Ingress only: the only listener is hiveadmission on 9443, an
+    # The only listener is hiveadmission on 9443, an
     # aggregated APIService the API server calls. The controllers' 2112 and
     # 6060 are metrics and pprof that nothing scrapes here.
     ingress:
       hostNetworkPorts: [9443]
+    egress:
+      apiAndDns: true
     quota:
       pods: '10'
       persistentvolumeclaims: '2'
@@ -183,11 +210,27 @@ guardrails:
       services.nodeports: '0'
       services.loadbalancers: '0'
   hypershift:
-    # Ingress only: 9443 is the webhook the API server calls, 9000 the
+    # 9443 is the webhook the API server calls, 9000 the
     # scraped metrics port. 8081 is healthz, probed by kubelet.
     ingress:
       hostNetworkPorts: [9443]
       monitoringPorts: [9000]
+    egress:
+      apiAndDns: true
+    extraPolicies:
+      # The operator reads release image metadata from registries
+      # (quay.io, registry.redhat.io) and remote-writes telemetry, all on
+      # 443 at addresses that move. Hosted API servers are 6443, in
+      # apiAndDns.
+      - name: allow-egress-operator-https
+        spec:
+          podSelector:
+            matchLabels:
+              app: operator
+          policyTypes: [Egress]
+          egress:
+            - ports:
+                - {protocol: TCP, port: 443}
     quota:
       pods: '10'
       persistentvolumeclaims: '2'
@@ -438,10 +481,12 @@ guardrails:
       services.nodeports: '0'
       services.loadbalancers: '0'
   open-cluster-management-hub:
-    # Ingress only: the three webhook Deployments listen on 9443 and the
+    # The three webhook Deployments listen on 9443 and the
     # API server calls them. The controllers declare no ports.
     ingress:
       hostNetworkPorts: [9443]
+    egress:
+      apiAndDns: true
     quota:
       pods: '40'
       persistentvolumeclaims: '2'
@@ -482,7 +527,7 @@ guardrails:
       services.nodeports: '0'
       services.loadbalancers: '0'
   portworx:
-    # Ingress only: 9443 is the operator's webhook, called by the API
+    # 9443 is the operator's webhook, called by the API
     # server, and 8999 and 9091 are the scraped metrics ports. 9814 is CSI
     # internal and nothing reaches it. px-pure-csi-node is hostNetwork and
     # so outside NetworkPolicy entirely, which is why this namespace is
@@ -490,6 +535,22 @@ guardrails:
     ingress:
       hostNetworkPorts: [9443]
       monitoringPorts: [8999, 9091]
+    egress:
+      apiAndDns: true
+    extraPolicies:
+      # The operator calls home to Portworx on 443 (AWS us-west-2 in ACS's
+      # flow data). The CSI controller and COSI driver reach the
+      # FlashBlade's management address over net1, outside NetworkPolicy,
+      # so it needs no rule here.
+      - name: allow-egress-operator-https
+        spec:
+          podSelector:
+            matchLabels:
+              name: portworx-operator
+          policyTypes: [Egress]
+          egress:
+            - ports:
+                - {protocol: TCP, port: 443}
     quota:
       pods: '15'
       persistentvolumeclaims: '2'
@@ -516,9 +577,11 @@ guardrails:
       services.nodeports: '0'
       services.loadbalancers: '0'
   container-object-storage-system:
-    # Ingress only: one pod, no Service and no declared port, so nothing
+    # One pod, no Service and no declared port, so nothing
     # addresses it. The COSI driver creates buckets outbound.
     ingress: {}
+    egress:
+      apiAndDns: true
     quota:
       pods: '10'
       persistentvolumeclaims: '2'
@@ -540,8 +603,10 @@ guardrails:
       services.nodeports: '0'
       services.loadbalancers: '0'
   klusterlet-compliant-dev-workload0:
-    # Ingress only: as klusterlet-andalusia.
+    # As klusterlet-andalusia.
     ingress: {}
+    egress:
+      apiAndDns: true
     quota:
       pods: '10'
       persistentvolumeclaims: '2'
@@ -582,9 +647,11 @@ guardrails:
       services.nodeports: '0'
       services.loadbalancers: '0'
   klusterlet-andalusia:
-    # Ingress only: the registration and work agents dial the managed
-    # cluster outbound. No Service, no declared port.
+    # The registration and work agents dial the hub's API and the managed
+    # cluster's (its kube-apiserver in clusters-andalusia, on 6443). No Service, no declared port.
     ingress: {}
+    egress:
+      apiAndDns: true
     quota:
       pods: '10'
       persistentvolumeclaims: '2'
@@ -644,6 +711,10 @@ guardrails:
               ports:
                 - {protocol: TCP, port: 8443}
                 - {protocol: TCP, port: 8080}
+    # Egress: none on the pod network. HAProxy's backends are the
+    # FlashBlade's S3 address as an IP literal (10.9.7.10), reached over the
+    # storage interface net1, which NetworkPolicy does not govern.
+    egress: {}
     quota:
       pods: '10'
       persistentvolumeclaims: '2'
@@ -728,6 +799,11 @@ guardrails:
       # No monitoringPorts. Fulcio and Rekor expose 2112, CTlog 6963 and the
       # Trillian pair 8090, but the operator ships no ServiceMonitor and
       # nothing scrapes them today.
+    # Among themselves (Rekor to Redis and Trillian, Trillian to MySQL,
+    # the console to TUF), the API server and DNS.
+    egress:
+      apiAndDns: true
+      sameNamespace: true
     extraPolicies:
       # The RHTAS operator, in openshift-operators, fetches each service's
       # trust material over its ClusterIP: Fulcio's /api/v2/trustBundle on
@@ -751,6 +827,17 @@ guardrails:
               ports:
                 - {port: 3000, protocol: TCP}
                 - {port: 5555, protocol: TCP}
+      # Fulcio verifies each signer's OIDC token against the issuer's public
+      # keys, which this hub serves from S3 (oac-clusters-oidc, us-east-1).
+      - name: allow-egress-fulcio-oidc
+        spec:
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: fulcio
+          policyTypes: [Egress]
+          egress:
+            - ports:
+                - {protocol: TCP, port: 443}
     # Rekor's log and Trillian's MySQL at 5Gi each, the TUF root at 100Mi.
     quota:
       pods: '25'
