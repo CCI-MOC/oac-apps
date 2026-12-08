@@ -37,6 +37,12 @@ uiPlugin:
   clusterHealthAnalyzer:
     enabled: false
 
+  # Observe > Logs, a plugin of its own. Only where the audit-logging chart
+  # runs a LokiStack; reading still needs the cluster-logging-*-view roles.
+  logging:
+    enabled: false
+    lokiStackName: logging-loki
+
 # Capacity and growth of this hub's MCO. Off for a cluster without MCO, where
 # the panels stay empty.
 capacityDashboard:

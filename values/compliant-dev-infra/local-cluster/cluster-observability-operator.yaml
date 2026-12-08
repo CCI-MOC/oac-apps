@@ -1,0 +1,4 @@
+# The audit-logging chart runs a LokiStack here.
+uiPlugin:
+  logging:
+    enabled: true
