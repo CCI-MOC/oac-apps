@@ -131,6 +131,29 @@ guardrails:
       # signs through the hostnames rather than the Services, so it arrives
       # from the router.
       routerPorts: [3000, 5555, 8080]
+    extraPolicies:
+      # The RHTAS operator, in openshift-operators, fetches each service's
+      # trust material over its ClusterIP: Fulcio's /api/v2/trustBundle on
+      # 5555 and Rekor's /api/v1/log/publicKey on 3000. Without this the
+      # fetch times out, TrustMaterialAvailable goes False, and Securesign
+      # and Tuf stay not Ready. It went unseen because the operator fetches
+      # only when it reconciles, so no sampling pass caught it; it broke on
+      # 2026-12-04, when the default-deny above landed (oac-apps#348).
+      - name: allow-ingress-rhtas-operator
+        spec:
+          podSelector: {}
+          policyTypes: [Ingress]
+          ingress:
+            - from:
+                - namespaceSelector:
+                    matchLabels:
+                      kubernetes.io/metadata.name: openshift-operators
+                  podSelector:
+                    matchLabels:
+                      app.kubernetes.io/name: rhtas-operator
+              ports:
+                - {port: 3000, protocol: TCP}
+                - {port: 5555, protocol: TCP}
     # Rekor's log and Trillian's MySQL at 5Gi each, the TUF root at 100Mi.
     quota:
       pods: '25'
