@@ -45,7 +45,8 @@ guardrails:
   # (NodePool "compute") it took ingress {} and smallQuota.
   # Storage (oac-apps #269), sized as on the hub. tlshd is host-network,
   # so default-deny both ways costs it nothing. portworx and
-  # object-storage-proxy get quota only until their traffic is measured.
+  # object-storage-proxy measured 2026-12-02 to 12-08 (ACS) and by sampling
+  # their pods' sockets.
   nfs-tls:
     ingress: {}
     egress: {}
@@ -56,7 +57,39 @@ guardrails:
       services: '5'
       services.nodeports: '0'
       services.loadbalancers: '0'
+  # Ingress as on the hub: the operator's mutating webhook on 9443 from the
+  # API server (host network), metrics 8999 and 9091. px-pure-csi-node is
+  # host-network, so none of this reaches it; it mounts on the node.
+  # Egress: the API server; the FlashBlade's management API (10.3.11.50,
+  # from px-pure-secret), which the CSI controller and the COSI driver call
+  # only when they provision, so sampling cannot be relied on to see it;
+  # and the operator's HTTPS to Portworx's hosted service in AWS us-west-2
+  # (its version manifest), whose addresses are not fixed.
   portworx:
+    ingress:
+      hostNetworkPorts: [9443]
+      monitoringPorts: [8999, 9091]
+    egress:
+      apiAndDns: true
+    extraPolicies:
+      - name: allow-egress-flashblade-management
+        spec:
+          podSelector: {}
+          policyTypes: [Egress]
+          egress:
+            - to:
+                - ipBlock: {cidr: 10.3.11.50/32}
+              ports:
+                - {port: 443, protocol: TCP}
+      - name: allow-egress-operator-https
+        spec:
+          podSelector:
+            matchLabels:
+              name: portworx-operator
+          policyTypes: [Egress]
+          egress:
+            - ports:
+                - {port: 443, protocol: TCP}
     quota:
       pods: '15'
       persistentvolumeclaims: '2'
@@ -64,7 +97,24 @@ guardrails:
       services: '10'
       services.nodeports: '0'
       services.loadbalancers: '0'
+  # HAProxy in front of the FlashBlade's S3 endpoint (10.9.12.10, its only
+  # upstream). Unlike the hub, nothing on this cluster is a client of it
+  # today: no pod reached it in the measured window. A new S3 client here
+  # needs an ingress allow, as the hub's allow-ingress-object-store-clients.
   object-storage-proxy:
+    ingress: {}
+    egress: {}
+    extraPolicies:
+      - name: allow-egress-flashblade-s3
+        spec:
+          podSelector: {}
+          policyTypes: [Egress]
+          egress:
+            - to:
+                - ipBlock: {cidr: 10.9.12.10/32}
+              ports:
+                - {port: 80, protocol: TCP}
+                - {port: 443, protocol: TCP}
     quota:
       pods: '10'
       persistentvolumeclaims: '2'
@@ -75,14 +125,52 @@ guardrails:
   # Made by HyperShift and the Agent reclaim during the 2026-11-20 scale-down
   # and reinstall: the in-place upgrade namespace and the reclaim config.
   # Quota only; the in-place upgrade's pods run here during a NodePool roll.
+  # Ingress closed. Egress left open: the in-place upgrade pods have not
+  # been observed, and a wrong guess stalls a NodePool roll halfway.
   compliant-dev-workload0-hypervisor-upgrade:
+    ingress: {}
     quota: *smallQuota
+  # Empty between scale-downs. The Agent reclaim runs here when a node
+  # leaves, and its reclaim-config carries the hub's *.apps CA, so it calls
+  # the hub's apps address (10.20.19.12) over HTTPS as well as the API.
   assisted-installer:
+    ingress: {}
+    egress:
+      apiAndDns: true
+    extraPolicies:
+      - name: allow-egress-hub-apps
+        spec:
+          podSelector: {}
+          policyTypes: [Egress]
+          egress:
+            - to:
+                - ipBlock: {cidr: 10.20.19.12/32}
+              ports:
+                - {port: 443, protocol: TCP}
     quota: *smallQuota
-  # GPU passthrough (MOC-issues #787): NFD and the GPU Operator. Quota only
-  # until their traffic is measured, as for storage. 7 and 5 pods on two
-  # nodes (2026-11-20); room for four nodes.
+  # GPU passthrough (MOC-issues #787): NFD and the GPU Operator. 7 and 5
+  # pods on two nodes (2026-11-20); room for four nodes. openshift-nfd is a
+  # platform-named namespace and stays quota only.
   nvidia-gpu-operator:
+    # Measured 2026-12-02 to 12-08 (ACS Network Graph, after the collector
+    # throttling fix, MOC-issues #837) on andalusia, whose GPU node ran in
+    # container mode for part of that window, and on compliant-dev-workload0
+    # in vm-passthrough mode. No DaemonSet here is host-network, so these
+    # policies reach every pod. Written for both modes, since the mode can
+    # be switched per node.
+    #   ingress  Prometheus: gpu-operator 8080, dcgm-exporter 9400,
+    #            node-status-exporter 8000 (the three ServiceMonitors).
+    #            dcgm-exporter reaches the hostengine through the nvidia-dcgm
+    #            Service on 5555, inside the namespace.
+    #   egress   the API server from every component; dcgm-exporter to
+    #            nvidia-dcgm. Nothing leaves the cluster: the driver is built
+    #            from the Driver Toolkit image, not downloaded.
+    ingress:
+      sameNamespace: true
+      monitoringPorts: [8080, 9400, 8000]
+    egress:
+      apiAndDns: true
+      sameNamespace: true
     quota:
       pods: '20'
       persistentvolumeclaims: '0'
@@ -111,8 +199,12 @@ guardrails:
       services.nodeports: '4'
       services.loadbalancers: '2'
   # The COSI controller (pure-cosi, 2026-11-23), sized as on the hub: one
-  # pod, no services or volumes of its own. Quota only, as on the hub.
+  # pod, no services or volumes of its own. It talks to the API server and
+  # nothing else, and listens on nothing.
   container-object-storage-system:
+    ingress: {}
+    egress:
+      apiAndDns: true
     quota:
       pods: '10'
       persistentvolumeclaims: '2'
@@ -121,9 +213,15 @@ guardrails:
       services.nodeports: '0'
       services.loadbalancers: '0'
   # Trusted Artifact Signer, the same chart as on the hub, measured here on
-  # 2026-12-04: three Routes, no webhook or aggregated API, and no
-  # cross-namespace caller in any sampling pass. Ingress only, as on the hub.
+  # 2026-12-04: three Routes, no webhook or aggregated API.
+  # Egress measured 2026-12-02 to 12-08 (ACS): everything stays inside the
+  # namespace (Rekor and the CT log to Trillian, Trillian to MySQL, Rekor
+  # to Redis) apart from the API server and Fulcio's OIDC issuer, this
+  # cluster's service-account issuer in S3 (us-east-1), on 443.
   trusted-artifact-signer:
+    egress:
+      apiAndDns: true
+      sameNamespace: true
     ingress:
       sameNamespace: true
       # Three Routes, resolved to POD ports: rekor-server 3000, fulcio-server
@@ -139,6 +237,15 @@ guardrails:
       # and Tuf stay not Ready. It went unseen because the operator fetches
       # only when it reconciles, so no sampling pass caught it; it broke on
       # 2026-12-04, when the default-deny above landed (oac-apps#348).
+      - name: allow-egress-fulcio-oidc
+        spec:
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: fulcio
+          policyTypes: [Egress]
+          egress:
+            - ports:
+                - {port: 443, protocol: TCP}
       - name: allow-ingress-rhtas-operator
         spec:
           podSelector: {}
@@ -183,8 +290,13 @@ guardrails:
   # a blocked scrape times out rather than being refused, so it looks like
   # an absent exporter.
   #
-  # Ingress only; egress is still open on #756.
+  # Egress measured 2026-12-02 to 12-08 (ACS): the five controllers call
+  # the API server; Authorino also fetches the JWKS of this cluster's
+  # service-account issuer in S3 (us-east-1) on 443 for its AuthConfig.
   kuadrant-system:
+    egress:
+      apiAndDns: true
+      sameNamespace: true
     ingress:
       # The four operators reaching their own operands, and Authorino's
       # OIDC and authorization services.
@@ -195,6 +307,16 @@ guardrails:
       # label, and `control-plane: controller-manager` is on three pods here
       # (Authorino, the Kuadrant operator, the Limitador operator), so a
       # looser selector would both miss Authorino and open the operators.
+      - name: allow-egress-authorino-oidc
+        spec:
+          podSelector:
+            matchLabels:
+              authorino-resource: authorino
+              control-plane: controller-manager
+          policyTypes: [Egress]
+          egress:
+            - ports:
+                - {port: 443, protocol: TCP}
       - name: allow-gateway-ext-authz
         spec:
           podSelector:
@@ -268,7 +390,40 @@ guardrails:
   # the namespace was open. routerPorts below renders the same allow, which
   # makes the chart's own redundant; left in place rather than removed in the
   # same change, so this can be reverted without touching the chart.
+  # Egress measured 2026-12-02 to 12-08 (ACS) and from the gateway pod's
+  # sockets: its config from istiod (openshift-ingress, 15012), the echo
+  # backend in this namespace, and Kuadrant's Authorino, Limitador and wasm
+  # services on the ports kuadrant-system admits from here. A new HTTPRoute
+  # to a backend in another namespace needs an egress allow below.
   oac-gateway:
+    egress:
+      apiAndDns: true
+      sameNamespace: true
+    extraPolicies:
+      - name: allow-egress-istiod
+        spec:
+          podSelector: {}
+          policyTypes: [Egress]
+          egress:
+            - to:
+                - namespaceSelector:
+                    matchLabels:
+                      kubernetes.io/metadata.name: openshift-ingress
+              ports:
+                - {port: 15012, protocol: TCP}
+      - name: allow-egress-kuadrant
+        spec:
+          podSelector: {}
+          policyTypes: [Egress]
+          egress:
+            - to:
+                - namespaceSelector:
+                    matchLabels:
+                      kubernetes.io/metadata.name: kuadrant-system
+              ports:
+                - {port: 50051, protocol: TCP}
+                - {port: 8081, protocol: TCP}
+                - {port: 8082, protocol: TCP}
     ingress:
       # The gateway forwarding to its backend (echo:8080 today).
       sameNamespace: true

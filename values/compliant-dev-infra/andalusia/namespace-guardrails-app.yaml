@@ -21,9 +21,27 @@ guardrails:
     ingress: {}
     egress: {}
     quota: *smallQuota
-  # The GPU Operator in container mode (one node): quotas only, no
-  # NetworkPolicies until its traffic is measured, as on workload0.
+  # The GPU Operator in container mode, as on compliant-dev-workload0.
   nvidia-gpu-operator:
+    # Measured 2026-12-02 to 12-08 (ACS Network Graph, after the collector
+    # throttling fix, MOC-issues #837) on andalusia, whose GPU node ran in
+    # container mode for part of that window, and on compliant-dev-workload0
+    # in vm-passthrough mode. No DaemonSet here is host-network, so these
+    # policies reach every pod. Written for both modes, since the mode can
+    # be switched per node.
+    #   ingress  Prometheus: gpu-operator 8080, dcgm-exporter 9400,
+    #            node-status-exporter 8000 (the three ServiceMonitors).
+    #            dcgm-exporter reaches the hostengine through the nvidia-dcgm
+    #            Service on 5555, inside the namespace.
+    #   egress   the API server from every component; dcgm-exporter to
+    #            nvidia-dcgm. Nothing leaves the cluster: the driver is built
+    #            from the Driver Toolkit image, not downloaded.
+    ingress:
+      sameNamespace: true
+      monitoringPorts: [8080, 9400, 8000]
+    egress:
+      apiAndDns: true
+      sameNamespace: true
     quota:
       pods: '20'
       persistentvolumeclaims: '0'
