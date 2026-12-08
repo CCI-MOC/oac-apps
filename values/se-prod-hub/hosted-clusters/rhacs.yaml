@@ -1,0 +1,23 @@
+# Every hosted cluster on se-prod-hub: a SecuredCluster that reports to the
+# hub's Central. The cluster's own values/se-prod-hub/<cluster>/rhacs.yaml
+# sets its name.
+#
+# The init bundle is a credential. It is generated in the hub's Central for
+# each cluster and applied to the cluster's stackrox namespace by hand,
+# never committed (as for the hub, compliance/manifests/05-* in
+# EldritchJS/oac-eldritch-things).
+securedCluster:
+  enabled: true
+  centralEndpoint: central-stackrox.apps.hub.se.massopen.cloud:443
+  spec:
+    admissionControl:
+      listenOnCreates: true
+      listenOnEvents: true
+      listenOnUpdates: true
+    perNode:
+      collector:
+        collection: CORE_BPF
+    scanner:
+      scannerComponent: Disabled
+    scannerV4:
+      scannerComponent: Disabled
