@@ -1,0 +1,17 @@
+{{- if .Values.uiPlugin.logging.enabled }}
+apiVersion: observability.openshift.io/v1alpha1
+kind: UIPlugin
+metadata:
+  # The CRD enforces this exact name for a Logging plugin.
+  name: logging
+  annotations:
+    # Same ordering as the Monitoring plugin in uiplugin.yaml.
+    argocd.argoproj.io/sync-wave: "1"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  type: Logging
+  logging:
+    # The operator looks for it in openshift-logging.
+    lokiStack:
+      name: {{ .Values.uiPlugin.logging.lokiStackName }}
+{{- end }}

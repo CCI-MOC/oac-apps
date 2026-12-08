@@ -1,0 +1,60 @@
+suite: cluster-observability-operator logging uiplugin
+templates:
+  - templates/uiplugin-logging.yaml
+
+tests:
+  # Most clusters run no LokiStack, and the plugin would only show an error.
+  - it: renders nothing by default
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: renders a Logging UIPlugin when enabled
+    set:
+      uiPlugin.logging.enabled: true
+    asserts:
+      - hasDocuments:
+          count: 1
+      - isKind:
+          of: UIPlugin
+      - equal:
+          path: spec.type
+          value: Logging
+
+  # The CRD rejects any other name for a Logging plugin.
+  - it: is named logging
+    set:
+      uiPlugin.logging.enabled: true
+    asserts:
+      - equal:
+          path: metadata.name
+          value: logging
+
+  # Same name as the audit-logging chart's default LokiStack.
+  - it: points at logging-loki by default
+    set:
+      uiPlugin.logging.enabled: true
+    asserts:
+      - equal:
+          path: spec.logging.lokiStack.name
+          value: logging-loki
+
+  - it: takes another LokiStack name
+    set:
+      uiPlugin.logging.enabled: true
+      uiPlugin.logging.lokiStackName: other-loki
+    asserts:
+      - equal:
+          path: spec.logging.lokiStack.name
+          value: other-loki
+
+  - it: is ordered after the operator and skips the dry run
+    set:
+      uiPlugin.logging.enabled: true
+    asserts:
+      - equal:
+          path: metadata.annotations["argocd.argoproj.io/sync-wave"]
+          value: "1"
+      - equal:
+          path: metadata.annotations["argocd.argoproj.io/sync-options"]
+          value: SkipDryRunOnMissingResource=true
