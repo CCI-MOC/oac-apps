@@ -267,3 +267,165 @@ tests:
     asserts:
       - notExists:
           path: spec.collector
+
+  - it: should render no ruler, rules or Alertmanager config by default
+    asserts:
+      - notExists:
+          path: spec.rules
+        template: templates/lokistack.yaml
+      - hasDocuments:
+          count: 0
+        template: templates/alertingrules.yaml
+      - hasDocuments:
+          count: 0
+        template: templates/alertmanager-main.yaml
+
+  - it: should enable the ruler for rules in the logging namespace only
+    template: templates/lokistack.yaml
+    set:
+      logAlerts: {enabled: true, cluster: test-hub}
+    asserts:
+      - equal:
+          path: spec.rules
+          value:
+            enabled: true
+            selector:
+              matchLabels: {openshift.io/log-alerting: "true"}
+
+  # The Slack route matches on source; a rule's own labels must not drop it.
+  - it: should label every rule for the ruler, the Slack route and the hub
+    template: templates/alertingrules.yaml
+    set:
+      logAlerts:
+        enabled: true
+        cluster: test-hub
+        alertingRules:
+          - name: test
+            tenantID: infrastructure
+            groups:
+              - name: g
+                rules:
+                  - alert: A
+                    expr: sum(count_over_time({log_type="infrastructure"}[5m])) > 0
+                    labels: {severity: info, source: other}
+                    annotations: {summary: s, description: d}
+    asserts:
+      - equal:
+          path: metadata.namespace
+          value: openshift-logging
+      - equal:
+          path: metadata.labels
+          value: {openshift.io/log-alerting: "true"}
+      - equal:
+          path: spec.tenantID
+          value: infrastructure
+      - equal:
+          path: spec.groups[0].rules[0].labels
+          value: {severity: info, source: loki, cluster: test-hub}
+
+  - it: should ship the etcd backup rule on the audit tenant
+    template: templates/alertingrules.yaml
+    set:
+      logAlerts: {enabled: true, cluster: test-hub}
+    asserts:
+      - hasDocuments:
+          count: 1
+      - equal:
+          path: spec.tenantID
+          value: audit
+      - equal:
+          path: spec.groups[0].rules[0].alert
+          value: EtcdBackupJobFailed
+
+  - it: should require the cluster name for the Slack title
+    template: templates/alertingrules.yaml
+    set:
+      logAlerts.enabled: true
+    asserts:
+      - failedTemplate:
+          errorMessage: logAlerts.cluster is required
+
+  - it: should send only log alerts from alertmanager-main to alerts1
+    template: templates/alertmanager-main.yaml
+    set:
+      logAlerts: {enabled: true, cluster: test-hub}
+    asserts:
+      - equal:
+          path: spec.target
+          value:
+            name: alertmanager-main
+            creationPolicy: Merge
+            template:
+              data:
+                alertmanager.yaml: |
+                  global:
+                    http_config:
+                      proxy_from_environment: true
+                  inhibit_rules:
+                    - equal: [namespace, alertname]
+                      source_matchers: ["severity = critical"]
+                      target_matchers: ["severity =~ warning|info"]
+                    - equal: [namespace, alertname]
+                      source_matchers: ["severity = warning"]
+                      target_matchers: ["severity = info"]
+                  receivers:
+                    - name: Default
+                    - name: Watchdog
+                    - name: Critical
+                    - name: slack-alerts1
+                      slack_configs:
+                        - channel: "#moc_2_0_test_alerts1"
+                          api_url: "{{ .slack_api_url }}"
+                          title: '{{`{{ if eq .Status "resolved" }}RESOLVED {{ end }}{{ .CommonLabels.severity | toUpper }} {{ .CommonAnnotations.summary }} ({{ .CommonLabels.cluster }})`}}'
+                          text: '{{`{{ range .Alerts }}{{ .Annotations.description }} {{ end }}`}}'
+                          send_resolved: true
+                  route:
+                    group_by: [namespace]
+                    group_interval: 5m
+                    group_wait: 30s
+                    receiver: Default
+                    repeat_interval: 12h
+                    routes:
+                      - receiver: slack-alerts1
+                        group_by: [cluster, alertname]
+                        matchers: ["source = loki"]
+                      - receiver: Watchdog
+                        matchers: ["alertname = Watchdog"]
+                      - receiver: Critical
+                        matchers: ["severity = critical"]
+      - equal:
+          path: spec.data[0].remoteRef
+          value: {key: cluster/common/alertmanager/slack-test-alerts1, property: api_url}
+
+  - it: should refuse log alerts on a cluster without its own Loki
+    template: templates/alertingrules.yaml
+    set:
+      loki.enabled: false
+      forwarder.remote.url: https://hub.example/api/logs/v1/audit
+      logAlerts: {enabled: true, cluster: test-hub}
+    asserts:
+      - failedTemplate:
+          errorPattern: "logAlerts needs loki.enabled"
+
+  - it: should turn log alerts on for compliant-dev-infra
+    values:
+      - ../../../../values/compliant-dev-infra/local-cluster/audit-logging.yaml
+    asserts:
+      - equal:
+          path: spec.groups[0].rules[0].labels.cluster
+          value: compliant-dev-infra
+        template: templates/alertingrules.yaml
+      - exists:
+          path: spec.rules
+        template: templates/lokistack.yaml
+
+  - it: should keep log alerts off on se-prod-hub
+    values:
+      - ../../../../values/se-prod-hub/local-cluster/audit-logging.yaml
+    asserts:
+      - hasDocuments:
+          count: 0
+        template: templates/alertingrules.yaml
+      - notExists:
+          path: spec.rules
+        template: templates/lokistack.yaml
