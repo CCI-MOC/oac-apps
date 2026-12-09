@@ -1,0 +1,97 @@
+clusterName: workload0-staging
+release:
+  channel: stable-4.22
+  image: quay.io/openshift-release-dev/ocp-release:4.22.22-multi
+
+oauth:
+  mocsso:
+    enabled: true
+
+services:
+  APIServer:
+    # Becomes api-internal-workload0-staging.hcp-int.hub.se.massopen.cloud.
+    ipAddress: 10.20.33.13
+
+ingress:
+  # Internal only: the guest ingress wildcard
+  # (*.apps.workload0-staging.se.massopen.cloud) points here.
+  ipAddress: 10.20.36.10
+  poolAddress: 10.20.36.10/32
+
+dns:
+  enabled: true
+  autoGenerate: true
+
+nodePools:
+  - name: worker
+    replicas: 2
+    agentLabelSelector:
+      openstack/resource-class: lenovo-sd530
+      massopen.cloud/cluster: workload0-staging
+    machineConfigs:
+      - name: 80-storage-never-default
+        files:
+          - path: /etc/NetworkManager/system-connections/ens5f1np1.nmconnection
+            mode: 0600
+            contents: |
+              [connection]
+              id=ens5f1np1
+              type=ethernet
+              interface-name=ens5f1np1
+              autoconnect-priority=10
+
+              [ipv4]
+              method=auto
+              never-default=true
+              ignore-auto-dns=true
+
+              [ipv6]
+              method=auto
+              never-default=true
+              ignore-auto-dns=true
+          - path: /etc/NetworkManager/system-connections/ens6f1np1.nmconnection
+            mode: 0600
+            contents: |
+              [connection]
+              id=ens6f1np1
+              type=ethernet
+              interface-name=ens6f1np1
+              autoconnect-priority=10
+
+              [ipv4]
+              method=auto
+              never-default=true
+              ignore-auto-dns=true
+
+              [ipv6]
+              method=auto
+              never-default=true
+              ignore-auto-dns=true
+      # TODO: uncomment on subsequent builds when using tang
+      # If yes, uncomment below:
+      # - name: 98-root-luks-tang
+      #   kernelArguments: [rd.neednet=1]
+      #   luks:
+      #     - name: root
+      #       device: /dev/disk/by-partlabel/root
+      #       label: luks-root
+      #       wipeVolume: true
+      #       options: [--cipher, aes-xts-plain64, --pbkdf, pbkdf2]
+      #       clevis:
+      #         tang:
+      #           - url: TODO
+      #             thumbprint: TODO
+      #   filesystems:
+      #     - device: /dev/mapper/root
+      #       format: xfs
+      #       label: root
+      #       wipeFilesystem: true
+    kubeletConfig:
+      podPidsLimit: 65536
+
+clusterLabels:
+  massopen.cloud/feature-metallb: "true"
+  massopen.cloud/feature-virtualization: "true"
+  massopen.cloud/feature-hypervisor: "true"
+  massopen.cloud/feature-portworx: "true"
+  massopen.cloud/feature-connectivity-link: "true"
