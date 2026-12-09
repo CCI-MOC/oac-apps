@@ -88,6 +88,36 @@ forwarder:
     # collector cannot verify, and system trust already covers it.
     hubIngressCA: true
 
+logAlerts:
+  enabled: false
+  # Platform alerts carry no cluster label.
+  cluster: ""
+  slack:
+    # Same webhook as acm-observability's alerts1 receiver.
+    awsKey: cluster/common/alertmanager/slack-test-alerts1
+    channel: "#moc_2_0_test_alerts1"
+  # Rules go to the logging namespace, so only audit and infrastructure tenants.
+  alertingRules:
+    # The job controller's Failed status write; its body is logged under WriteRequestBodies.
+    - name: etcd-backup-failed
+      tenantID: audit
+      groups:
+        - name: etcd-backup
+          rules:
+            - alert: EtcdBackupJobFailed
+              expr: |
+                sum by (job) (count_over_time({log_type="audit"}
+                  |= `"resource":"jobs"` |= `"subresource":"status"`
+                  |= `"namespace":"etcd-backup"` |= `"type":"Failed"`
+                  | json job="objectRef.name" [5m])) > 0
+              labels:
+                severity: warning
+              annotations:
+                summary: An etcd backup Job failed
+                description: >-
+                  Job {{ $labels.job }} in etcd-backup gave up without a
+                  backup. Its pod logs say why.
+
 # Hub side: the managed clusters that forward to this LokiStack. Each gets
 # a service account here that may write only the audit tenant. An ACM
 # policy copies its token, and the hub's ingress CA (the gateway route's

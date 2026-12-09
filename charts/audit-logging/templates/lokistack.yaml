@@ -31,4 +31,11 @@ spec:
     {{- end }}
   tenants:
     mode: openshift-logging
+  {{- if .Values.logAlerts.enabled }}
+  rules:
+    enabled: true
+    selector:
+      matchLabels:
+        openshift.io/log-alerting: "true"
+  {{- end }}
 {{- end }}

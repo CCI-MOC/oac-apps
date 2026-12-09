@@ -1,0 +1,68 @@
+{{- $a := .Values.logAlerts }}
+{{- if and $a.enabled .Values.loki.enabled }}
+{{- /* External Secrets templates this key too, so Alertmanager's own templates go through as raw strings. */}}
+{{- $title := `{{ if eq .Status "resolved" }}RESOLVED {{ end }}{{ .CommonLabels.severity | toUpper }} {{ .CommonAnnotations.summary }} ({{ .CommonLabels.cluster }})` }}
+{{- $text := `{{ range .Alerts }}{{ .Annotations.description }} {{ end }}` }}
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: alertmanager-main
+  namespace: openshift-monitoring
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  # Console or manual edits to alertmanager-main are overwritten at the next refresh.
+  refreshInterval: 1h
+  secretStoreRef:
+    name: aws-secrets-manager
+    kind: ClusterSecretStore
+  target:
+    name: alertmanager-main
+    # The monitoring operator owns this Secret; Merge changes only alertmanager.yaml.
+    creationPolicy: Merge
+    template:
+      data:
+        # The monitoring operator's 4.22 default plus the log alert route.
+        alertmanager.yaml: |
+          global:
+            http_config:
+              proxy_from_environment: true
+          inhibit_rules:
+            - equal: [namespace, alertname]
+              source_matchers: ["severity = critical"]
+              target_matchers: ["severity =~ warning|info"]
+            - equal: [namespace, alertname]
+              source_matchers: ["severity = warning"]
+              target_matchers: ["severity = info"]
+          receivers:
+            - name: Default
+            - name: Watchdog
+            - name: Critical
+            - name: slack-alerts1
+              slack_configs:
+                - channel: {{ $a.slack.channel | quote }}
+                  api_url: "{{ "{{ .slack_api_url }}" }}"
+                  title: '{{ printf "{{`%s`}}" $title }}'
+                  text: '{{ printf "{{`%s`}}" $text }}'
+                  send_resolved: true
+          route:
+            group_by: [namespace]
+            group_interval: 5m
+            group_wait: 30s
+            receiver: Default
+            repeat_interval: 12h
+            routes:
+              - receiver: slack-alerts1
+                group_by: [cluster, alertname]
+                matchers: ["source = loki"]
+              - receiver: Watchdog
+                matchers: ["alertname = Watchdog"]
+              - receiver: Critical
+                matchers: ["severity = critical"]
+  data:
+    - secretKey: slack_api_url
+      remoteRef:
+        key: {{ $a.slack.awsKey }}
+        property: api_url
+{{- end }}

@@ -1,0 +1,33 @@
+{{- $a := .Values.logAlerts }}
+{{- if $a.enabled }}
+{{- if not .Values.loki.enabled }}
+{{- fail "logAlerts needs loki.enabled: the rules run in this cluster's LokiStack" }}
+{{- end }}
+{{- $labels := dict "source" "loki" "cluster" (required "logAlerts.cluster is required" $a.cluster) }}
+{{- range $a.alertingRules }}
+---
+apiVersion: loki.grafana.com/v1
+kind: AlertingRule
+metadata:
+  name: {{ .name }}
+  namespace: {{ $.Values.logging.namespace }}
+  labels:
+    openshift.io/log-alerting: "true"
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  tenantID: {{ .tenantID }}
+  groups:
+    {{- range .groups }}
+    - name: {{ .name }}
+      {{- with .interval }}
+      interval: {{ . }}
+      {{- end }}
+      rules:
+        {{- range .rules }}
+        - {{ toYaml (merge (dict "labels" (merge (deepCopy $labels) (.labels | default dict))) (omit . "labels")) | indent 10 | trim }}
+        {{- end }}
+    {{- end }}
+{{- end }}
+{{- end }}
