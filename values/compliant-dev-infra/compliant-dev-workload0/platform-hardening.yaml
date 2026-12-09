@@ -10,3 +10,8 @@ systemUseNotice:
 # Image registries come from the hub, in the HostedCluster's image config.
 imageConfig:
   enabled: false
+
+# OLM rewrote unchanged copied CSVs many times a minute, flooding the
+# audit log (MOC-issues #880).
+olm:
+  disableCopiedCSVs: true

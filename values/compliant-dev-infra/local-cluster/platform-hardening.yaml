@@ -79,3 +79,8 @@ routeAnnotations:
     vpn:
       clusters: [compliant-dev-workload0]
       cidrs: 10.20.0.0/16 10.208.0.0/23 10.132.0.0/14
+
+# OLM rewrote unchanged copied CSVs many times a minute, flooding the
+# audit log (MOC-issues #880).
+olm:
+  disableCopiedCSVs: true
