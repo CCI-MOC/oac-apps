@@ -1,0 +1,26 @@
+suite: OLMConfig
+templates:
+  - templates/olm.yaml
+
+tests:
+  - it: should leave OLM alone by default
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: should turn off copied CSVs without being deletable by Argo
+    set:
+      olm:
+        disableCopiedCSVs: true
+    asserts:
+      - isKind:
+          of: OLMConfig
+      - equal:
+          path: metadata.name
+          value: cluster
+      - equal:
+          path: spec.features.disableCopiedCSVs
+          value: true
+      - matchRegex:
+          path: metadata.annotations["argocd.argoproj.io/sync-options"]
+          pattern: Delete=false

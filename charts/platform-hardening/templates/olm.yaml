@@ -1,0 +1,16 @@
+{{- if .Values.olm.disableCopiedCSVs }}
+# A cluster singleton the cluster-version operator creates once
+# (create-only) and OLM fills in: server-side apply so only this feature
+# flag is owned. Delete=false because the object must outlive this
+# setting; turning it off here leaves the flag as it was, so set it back
+# by hand if copies are wanted again.
+apiVersion: operators.coreos.com/v1
+kind: OLMConfig
+metadata:
+  name: cluster
+  annotations:
+    argocd.argoproj.io/sync-options: ServerSideApply=true,Delete=false
+spec:
+  features:
+    disableCopiedCSVs: true
+{{- end }}

@@ -123,3 +123,16 @@ routeAnnotations:
   #       # the cluster's pod network
   #       cidrs: 10.20.0.0/16 10.208.0.0/23 10.132.0.0/14
   ipAllowlists: {}
+
+# Stop OLM copying every all-namespaces operator's ClusterServiceVersion
+# into every namespace. On compliant-dev-infra (OCP 4.22.22) OLM rewrote
+# each unchanged copy, spec and status, many times a minute: about 61
+# writes/s on compliant-dev-workload0 and 15/s on the hub. Under the
+# WriteRequestBodies audit profile every one logged the full CSV, which
+# made up most of the API audit volume and pushed the log collectors past
+# Loki's ingestion limit until they crashed (MOC-issues #880). Turning
+# copies off removes them and the writes; the operators still serve every
+# namespace, but tenant projects no longer list them under Installed
+# Operators.
+olm:
+  disableCopiedCSVs: false
