@@ -1,0 +1,8 @@
+# DNS-01 in se.massopen.cloud, for this cluster's names only.
+aws:
+  region: us-east-1
+  roleArn: "arn:aws:iam::574733721584:role/cert-manager-se-staging-workload0"
+letsencrypt:
+  email: contact@massopen.cloud
+  cluster_issuers:
+    enabled: true

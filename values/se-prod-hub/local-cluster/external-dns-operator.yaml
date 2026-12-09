@@ -8,7 +8,7 @@ externaldns:
     domains:
       - filterType: Include
         matchType: Exact
-        name: hcp.hub.se.massopen.cloud
+        name: se.massopen.cloud
       - filterType: Include
         matchType: Exact
         name: hcp-int.hub.se.massopen.cloud

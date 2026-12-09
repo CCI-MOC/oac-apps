@@ -1,0 +1,6 @@
+image:
+  repository: ghcr.io/cci-moc/tlshd
+  digest: sha256:4aca7c34d2be12f8037e38f9f374b09df9cbe174fc25fc36addfcde6156ca9b3
+ca:
+  externalSecret:
+    remoteKey: cluster/se-staging-workload0/nfs-tls-ca

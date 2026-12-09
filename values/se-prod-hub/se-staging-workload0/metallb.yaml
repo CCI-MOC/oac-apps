@@ -1,0 +1,4 @@
+addressPools:
+  - name: default
+    addresses:
+      - 10.20.37.200-10.20.37.250

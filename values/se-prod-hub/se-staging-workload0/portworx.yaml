@@ -1,0 +1,24 @@
+# se-staging-workload0: FlashBlade realm se-staging-workload0
+# (VLAN 2325, everpure-moc realms.yaml).
+portworx:
+  snapshot_directory: "false"
+  tls: true
+
+externalSecret:
+  secretStore: aws-secrets-manager
+  remoteKey: "cluster/se-staging-workload0/portworx"
+
+nodes:
+  - name: moc-r4pcc06u05-n03
+    interface: ens5f1np1
+  - name: moc-r4pcc06u07-n03
+    interface: ens5f1np1
+
+network:
+  cidr: "10.9.19.0/24"
+  range:
+    start: "10.9.19.131"
+    end: "10.9.19.250"
+  routes:
+    - dst: 10.3.11.50/32
+      gw: 10.9.19.1

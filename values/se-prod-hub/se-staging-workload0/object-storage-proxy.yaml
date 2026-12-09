@@ -1,0 +1,42 @@
+# se-staging-workload0's S3 endpoint, in front of its FlashBlade realm.
+backend:
+  address: 10.9.19.10
+  verify: true
+  cacert: |
+    -----BEGIN CERTIFICATE-----
+    MIIEYjCCAsqgAwIBAgIUb0S4p9Xw9CS7Iag5K/vmHOkXOxwwDQYJKoZIhvcNAQEL
+    BQAwFTETMBEGA1UEAwwKMTAuOS4xOS4xMDAeFw0yNjEyMDkyMTA1NDhaFw0yODEy
+    MDgyMTA1NDhaMBUxEzARBgNVBAMMCjEwLjkuMTkuMTAwggGiMA0GCSqGSIb3DQEB
+    AQUAA4IBjwAwggGKAoIBgQCmnJZdAQIumfeLBKugfybU5MdICxOjEkxcc2483RZY
+    G0pTVsVe5xwGEL76AX+gVHqO2agg5KWdVbMBp+J4ncyQx9EWkqDTE/DINTIf4bOQ
+    VfuMVFb40DRyvDHd3fwqvubj8Q8qfQvucGF9XLZXlPVaHR8o78rTc3KJWqEjbKar
+    mygigE4ugzNP4fCLsdQZHHayXoxfqNWx5O4paV7F6FiVKjfCmczeLeaWaVwvcqmo
+    gWqd0DPzlRtklFfLp4yR73+hjA9FbKSgu4bpk6EbGRsDumTc7TF+a1eav1cVAvin
+    c80BPwY2KOyC1KU5LiDAtIigWWLyw8AfiUw8xZr6VDRMAE6U2/zOwYFiKkpqoNti
+    5j6zfQFFK9/ccpKkFUa1fdEHE08l9DZSXQqHSw9oiW/Bl2cedkvo0hy1GIPh6vHr
+    6MeZladz0IxY1uZT3AShQg2M9paK6a5COGe+Qli//ddSzowa/T/LYXfHoKW4ZOJ4
+    Iyxyq8GU33r7CBL/kwpbQDkCAwEAAaOBqTCBpjAdBgNVHQ4EFgQUUlOlEGPH1Nmo
+    7b6c7XfyR6f0PWEwHwYDVR0jBBgwFoAUUlOlEGPH1Nmo7b6c7XfyR6f0PWEwEgYD
+    VR0TAQH/BAgwBgEB/wIBADAOBgNVHQ8BAf8EBAMCAqQwEwYDVR0lBAwwCgYIKwYB
+    BQUHAwEwDwYDVR0RBAgwBocECgkTCjAaBgNVHR4BAf8EEDAOoAwwCocICgkTCv//
+    //8wDQYJKoZIhvcNAQELBQADggGBADQEEggqpN98Wf+vXVBdEdripV0CZaQkx2Oh
+    oYtWgXX0Tq13Mp7jz+UciV/qcu6ThLwhBZRF31JldCitXZfS25xUJfvWTzZTfndc
+    rUItscW0/etHgcnI3aPLHFUfCGo3DgPPd85sSeG13CgtCtsgXaKeOa0oeQ7JN71M
+    G4w4Bvih7hWci3TMI9wAxV5kgOQ4fr7xgS12TDhWkrSqJli3WbwioLNuiTiUL4gY
+    wwyXSKI5UnTAun0Gq9Q+R796ak6W2WWLv85eMxakT3KJ+kHHABkw810PZQAVBHYY
+    q5rGtlT1/hndnh+wrfl1B9idPjlzmCrn0llB/H7WY1gh0drzLDCUGCQfxwknNCkn
+    44kmAfMaatznR6KgF/7PYmcXbXHrE3EGwS41YtUikZH2CJUEUblHWeZ80Ma/8iWr
+    hAw7AXUJOfmq+20BCnQU3Fye8fkkGhzvlYCMVDcZbGTzalAYRnFfgepoF3MmKLXA
+    GdASnqIeZubXxaXyKsKe1EQGsH2MdQ==
+    -----END CERTIFICATE-----
+certificate:
+  dnsName: "s3.se-staging-workload0.se.massopen.cloud"
+
+network:
+  cidr: "10.9.19.0/24"
+  range:
+    start: "10.9.19.131"
+    end: "10.9.19.250"
+  routes:
+    - dst: 10.3.11.50/32
+      gw: 10.9.19.1

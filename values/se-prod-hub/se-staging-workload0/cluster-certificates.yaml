@@ -1,0 +1,5 @@
+clusterDomain: se-staging-workload0.se.massopen.cloud
+certificates:
+  issuer_name: letsencrypt-prod-dns01
+  api:
+    enabled: false
