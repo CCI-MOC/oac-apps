@@ -20,9 +20,19 @@ clusterPolicy:
   # "single" exposes one MIG profile per node; "mixed" exposes all of them.
   mig:
     strategy: single
+  # GPU telemetry: DCGM, its exporter (with a ServiceMonitor) and the
+  # operator's node status exporter. They read the host driver, so a
+  # cluster whose GPUs are all bound to vfio-pci for VMs has nothing for
+  # them to collect and should turn them off rather than keep Services
+  # and ServiceMonitors that never get a target.
+  dcgm:
+    enabled: true
   dcgmExporter:
+    enabled: true
     serviceMonitor:
       enabled: true
+  nodeStatusExporter:
+    enabled: true
   sandboxWorkloads:
     enabled: false
     # What a GPU node does when it has no nvidia.com/gpu.workload.config

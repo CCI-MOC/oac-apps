@@ -21,3 +21,45 @@ tests:
           value:
             enabled: true
             defaultWorkload: vm-passthrough
+
+  - it: should collect GPU telemetry by default
+    asserts:
+      - equal:
+          path: spec.dcgm.enabled
+          value: true
+      - equal:
+          path: spec.dcgmExporter.enabled
+          value: true
+      - equal:
+          path: spec.dcgmExporter.serviceMonitor.enabled
+          value: true
+      - equal:
+          path: spec.nodeStatusExporter.enabled
+          value: true
+
+  - it: should let a passthrough-only cluster turn GPU telemetry off
+    set:
+      clusterPolicy:
+        dcgm:
+          enabled: false
+        dcgmExporter:
+          enabled: false
+          serviceMonitor:
+            enabled: false
+        nodeStatusExporter:
+          enabled: false
+    asserts:
+      - equal:
+          path: spec.dcgm.enabled
+          value: false
+      - equal:
+          path: spec.dcgmExporter
+          value:
+            enabled: false
+            config:
+              name: ""
+            serviceMonitor:
+              enabled: false
+      - equal:
+          path: spec.nodeStatusExporter.enabled
+          value: false

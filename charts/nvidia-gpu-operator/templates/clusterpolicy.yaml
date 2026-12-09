@@ -43,9 +43,9 @@ spec:
     kernelModuleConfig:
       name: ""
   dcgm:
-    enabled: true
+    enabled: {{ .Values.clusterPolicy.dcgm.enabled }}
   dcgmExporter:
-    enabled: true
+    enabled: {{ .Values.clusterPolicy.dcgmExporter.enabled }}
     config:
       name: ""
     serviceMonitor:
@@ -72,7 +72,7 @@ spec:
   migManager:
     enabled: true
   nodeStatusExporter:
-    enabled: true
+    enabled: {{ .Values.clusterPolicy.nodeStatusExporter.enabled }}
   mig:
     strategy: {{ .Values.clusterPolicy.mig.strategy }}
   toolkit:

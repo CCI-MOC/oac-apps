@@ -5,7 +5,22 @@
 # nvidia.com/GH100_H100_SXM5_80GB for HyperConverged's permittedHostDevices.
 # No node gets the container driver unless it is labelled
 # nvidia.com/gpu.workload.config=container.
+#
+# No GPU telemetry from the host: with every GPU on vfio-pci there is no
+# host driver for DCGM to read, so the operator never deploys the
+# exporters, and leaving them enabled only produced Services and
+# ServiceMonitors with no targets (MOC-issues #838). Turn them back on if
+# a node here is ever labelled for container workloads. Telemetry for a
+# passthrough GPU has to come from inside the guest.
 clusterPolicy:
   sandboxWorkloads:
     enabled: true
     defaultWorkload: vm-passthrough
+  dcgm:
+    enabled: false
+  dcgmExporter:
+    enabled: false
+    serviceMonitor:
+      enabled: false
+  nodeStatusExporter:
+    enabled: false
