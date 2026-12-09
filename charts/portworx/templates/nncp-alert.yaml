@@ -1,0 +1,44 @@
+{{- if and .Values.nodes .Values.nncpAlert.enabled }}
+{{- /* nmstate gives up on a policy for good once its retries for that
+generation are spent, and only a spec change or a handler restart makes it
+try again. A hosted control plane replacement or any long API disturbance can
+exhaust them, because the post-apply node-readiness probe has to reach the
+API: the policy then stays Degraded while br-storage underneath is fine
+(MOC-issues #855, 42 hours on compliant-dev-workload0). Argo shows the
+portworx app Degraded and no sync clears it, so it gets ignored, and a real
+br-storage failure on that node would look the same. The operator ships only
+recording rules, so nothing else fires on it.
+
+openshift-nmstate is a platform-monitored namespace (the operator's own rules
+live there), so the platform Prometheus evaluates this and sees the handler's
+kubernetes_nmstate_enactments_status. */}}
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: nncp-enactment-stuck
+  namespace: openshift-nmstate
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  groups:
+    - name: nmstate-enactments
+      rules:
+        - alert: NodeNetworkEnactmentStuck
+          annotations:
+            summary: A node's network policy has been failing for 30 minutes.
+            description: >-
+              An enactment on {{ `{{ $labels.node }}` }} has been
+              {{ `{{ $labels.status }}` }} for 30 minutes. nmstate does not
+              retry once its retries are spent. Compare br-storage in the
+              node's NodeNetworkState (oc get nns) with the policy: if the
+              bridge is up with its address, the failure is stale, and
+              deleting the nmstate-handler pod on that node makes it re-apply
+              and report Available. If not, storage on that node is broken.
+          # for: 30m covers a normal apply, which is Progressing for seconds,
+          # and the five retries nmstate makes before giving up, which took
+          # 17 minutes in #855.
+          expr: max by (node, status) (kubernetes_nmstate_enactments_status{status=~"Failing|Aborted"}) > 0
+          for: 30m
+          labels:
+            severity: warning
+{{- end }}

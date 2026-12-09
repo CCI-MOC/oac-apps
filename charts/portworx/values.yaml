@@ -48,3 +48,9 @@ network:
   routes: []
 
 nodes: []
+
+# Warn when a node's br-storage policy is stuck Failing or Aborted, which
+# nmstate does not retry on its own (MOC-issues #855). Only rendered when
+# nodes is set.
+nncpAlert:
+  enabled: true
