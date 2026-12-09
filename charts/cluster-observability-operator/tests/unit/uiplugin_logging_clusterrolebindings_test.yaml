@@ -1,0 +1,25 @@
+suite: cluster-observability-operator logging uiplugin
+templates:
+  - templates/clusterrolebindings-logging.yaml
+
+tests:
+
+  - it: should fail closed when logging enabled but rbacGroups are not set
+    set:
+      uiPlugin.logging.enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: uiPlugin.logging.rbacGroups is required
+
+  - it: includes a ClusterRoleBinding to cluster-logging-application-view role for open-accelerator-admins group
+    set:
+      uiPlugin.logging.enabled: true
+      uiPlugin.logging.rbacGroups.application[0]: open-accelerator-admins
+      uiPlugin.logging.rbacGroups.infrastructure[0]: open-accelerator-admins
+      uiPlugin.logging.rbacGroups.audit[0]: open-accelerator-admins
+    asserts:
+      - hasDocuments:
+          count: 3
+      - containsDocument:
+          kind: ClusterRoleBinding
+          apiVersion: rbac.authorization.k8s.io/v1
