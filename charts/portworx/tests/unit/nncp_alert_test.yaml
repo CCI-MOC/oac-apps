@@ -1,0 +1,43 @@
+suite: NNCP enactment alert
+templates:
+  - templates/nncp-alert.yaml
+
+tests:
+  - it: should not render without br-storage nodes
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: should alert on a stuck enactment where br-storage is managed
+    set:
+      nodes:
+        - name: worker-a
+          interface: ens1
+    asserts:
+      - hasDocuments:
+          count: 1
+      - isKind:
+          of: PrometheusRule
+      - equal:
+          path: metadata.namespace
+          value: openshift-nmstate
+      - equal:
+          path: spec.groups[0].rules[0].alert
+          value: NodeNetworkEnactmentStuck
+      - matchRegex:
+          path: spec.groups[0].rules[0].expr
+          pattern: 'status=~"Failing\|Aborted"'
+      - equal:
+          path: spec.groups[0].rules[0].for
+          value: 30m
+
+  - it: should let a cluster turn the alert off
+    set:
+      nodes:
+        - name: worker-a
+          interface: ens1
+      nncpAlert:
+        enabled: false
+    asserts:
+      - hasDocuments:
+          count: 0
