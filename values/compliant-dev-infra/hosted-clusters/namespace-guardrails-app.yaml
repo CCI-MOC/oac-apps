@@ -90,8 +90,9 @@ guardrails:
     # Add-ons call the hub's API (6443, covered by apiAndDns) and its
     # routes on the apps address (cluster-proxy's tunnel, search); the
     # cluster's Prometheus scrapes them; work-manager queries Prometheus.
-    # cluster-proxy's agent serves its proxy and health ports to the
-    # tunnel's local side.
+    # No ingress rule for cluster-proxy's 8888 and 8000: they are only its
+    # liveness probes, and kubelet probes are not subject to NetworkPolicy
+    # (MOC-issues #835).
     ingress:
       monitoringPorts: [8443, 5010]
     egress:
@@ -118,16 +119,6 @@ guardrails:
                       kubernetes.io/metadata.name: openshift-monitoring
               ports:
                 - {protocol: TCP, port: 9091}
-      - name: allow-ingress-cluster-proxy
-        spec:
-          podSelector:
-            matchLabels:
-              open-cluster-management.io/addon: cluster-proxy
-          policyTypes: [Ingress]
-          ingress:
-            - ports:
-                - {protocol: TCP, port: 8888}
-                - {protocol: TCP, port: 8000}
     quota:
       pods: '20'
       services: '10'
