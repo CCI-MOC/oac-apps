@@ -1,20 +1,48 @@
+# Chart values documentation: see docs/contributing/chart-values-documentation.md.
+# Document every leaf with `# -- text`; group rows with `# @section -- Group`.
+
+# -- Whether servicemesh operator is enabled.
+# @section -- Installation
 enabled: true
 
-# Which Service Mesh major to install. RHOAI 2.x needs 2 for KServe
+# -- Which Service Mesh major to install. RHOAI 2.x needs 2 for KServe
 # Serverless; RHOAI 3.x needs the networking.istio.io/v1 CRDs that only 3
 # ships, for its data-science-gateway. Never both: they own the same CRDs.
+# @section -- Configuration
 meshVersion: 2
 
+# -- Namespace where the servicemesh-operator resources are created.
+# @section -- Installation
 namespace: openshift-operators
 
+# -- Settings for subscription.
+# @default -- See the individual settings below.
+# @section -- Installation
 subscription:
-  # Both majors ship on stable.
+  # -- Both majors ship on stable.
+  # @section -- Installation
   channel: stable
-  # Picked from `names` by meshVersion unless a cluster sets this.
+  # -- Picked from `names` by meshVersion unless a cluster sets this.
+  # @section -- Installation
   name: ""
+  # -- Settings for names.
+  # @default -- See the individual settings below.
+  # @section -- Installation
   names:
+    # -- OLM package name for Service Mesh 2.x, selected when `meshVersion` is 2
+    # unless `subscription.name` is set.
+    # @section -- Installation
     "2": servicemeshoperator
+    # -- OLM package name for Service Mesh 3.x, selected when `meshVersion` is 3
+    # unless `subscription.name` is set.
+    # @section -- Installation
     "3": servicemeshoperator3
+  # -- OLM catalog source that provides the operator.
+  # @section -- Installation
   source: redhat-operators
+  # -- Namespace containing the OLM catalog source.
+  # @section -- Installation
   sourceNamespace: openshift-marketplace
+  # -- Whether OLM installs operator upgrades automatically or waits for approval.
+  # @section -- Installation
   installPlanApproval: Automatic

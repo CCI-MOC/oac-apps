@@ -1,56 +1,154 @@
+# Chart values documentation: see docs/contributing/chart-values-documentation.md.
+# Document every leaf with `# -- text`; group rows with `# @section -- Group`.
+
+# -- Namespace where the portworx resources are created.
+# @section -- Installation
 namespace: portworx
+# -- Settings for operatorgroup.
+# @default -- See the individual settings below.
+# @section -- Installation
 operatorgroup:
+  # -- Whether the OperatorGroup targets its own namespace or all namespaces.
+  # @section -- Installation
   targetNamespaces: true
+# -- Settings for subscription.
+# @default -- See the individual settings below.
+# @section -- Installation
 subscription:
+  # -- OLM update channel for the operator subscription.
+  # @section -- Installation
   channel: stable
+  # -- Name of the operator Subscription.
+  # @section -- Installation
   name: portworx-certified
+  # -- OLM catalog source that provides the operator.
+  # @section -- Installation
   source: certified-operators
+  # -- Namespace containing the OLM catalog source.
+  # @section -- Installation
   sourceNamespace: openshift-marketplace
+  # -- Whether OLM installs operator upgrades automatically or waits for approval.
+  # @section -- Installation
   installPlanApproval: Automatic
 
+# -- Settings for external secret.
+# @default -- See the individual settings below.
+# @section -- External secret
 externalSecret:
+  # -- ClusterSecretStore that holds the external secret.
+  # @section -- External secret
   secretStore: aws-secrets-manager
+  # -- Secrets Manager key holding the external secret value.
+  # @section -- External secret
   remoteKey: ""
 
+# -- Settings for portworx.
+# @default -- See the individual settings below.
+# @section -- Portworx
 portworx:
+  # -- Whether the generated StorageClass is marked as the cluster default
+  # (storageclass.kubernetes.io/is-default-class).
+  # @section -- Portworx
   is_default_storage_class: true
+  # -- FlashBlade NFS server address or hostname, written to the StorageClass
+  # `pure_nfs_server` parameter.
+  # @section -- Portworx
   nfs_server: nfs-server
+  # -- FlashBlade export policy for cleartext NFS mounts (`pure_nfs_policy`).
+  # When `portworx.tls` is true, `nfs_tls_policy` is used instead.
+  # @section -- Portworx
   nfs_policy: export-policy
-  # NFS over TLS (RFC 9289): adds xprtsec=tls to the mount options and uses
+  # -- NFS over TLS (RFC 9289): adds xprtsec=tls to the mount options and uses
   # nfs_tls_policy, the realm's TLS export policy, in place of nfs_policy.
   # For compliant clusters. Run tlshd on every node that mounts storage, or
   # every mount fails. Do not mix TLS and cleartext volumes on one cluster:
   # a node with a cleartext mount to the FlashBlade reuses that session for
   # later TLS mounts, and they fail.
+  # @section -- Portworx
   tls: false
+  # -- FlashBlade export policy used when `portworx.tls` is true; replaces
+  # `nfs_policy`.
+  # @section -- Portworx
   nfs_tls_policy: export-policy-tls
-  snapshot_directory: "true"  # as today. quoted, a bare bool renders empty
+  # -- as today. quoted, a bare bool renders empty
+  # @section -- Portworx
+  snapshot_directory: "true"
 
-  # What the RHOAI dashboard shows for this storage class.
+  # -- What the RHOAI dashboard shows for this storage class.
+  # @default -- See the individual settings below.
+  # @section -- Portworx
   dashboard:
+    # -- StorageClass display name shown in the RHOAI dashboard
+    # (opendatahub.io/sc-config annotation).
+    # @section -- Portworx
     display_name: pure-fb-nfsv4
+    # -- Dashboard `lastModified` timestamp for the StorageClass, used by RHOAI
+    # to notice configuration changes.
+    # @section -- Portworx
     last_modified: "2026-09-17T00:00:00Z"
+    # -- Settings for access modes.
+    # @default -- See the individual settings below.
+    # @section -- Portworx
     access_modes:
+      # -- Whether the RHOAI dashboard offers ReadWriteOnce for this
+      # StorageClass.
+      # @section -- Portworx
       ReadWriteOnce: true
+      # -- Whether the RHOAI dashboard offers ReadWriteMany for this
+      # StorageClass.
+      # @section -- Portworx
       ReadWriteMany: true
+      # -- Whether the RHOAI dashboard offers ReadOnlyMany for this
+      # StorageClass.
+      # @section -- Portworx
       ReadOnlyMany: false
+      # -- Whether the RHOAI dashboard offers ReadWriteOncePod for this
+      # StorageClass.
+      # @section -- Portworx
       ReadWriteOncePod: false
 
+  # -- Settings for tolerations.
+  # @default -- See the individual settings below.
+  # @section -- Portworx
   tolerations:
     - operator: "Exists"
       effect: "NoSchedule"
 
+# -- Settings for network.
+# @default -- See the individual settings below.
+# @section -- Network
 network:
+  # -- CIDR assigned to network.
+  # @section -- Network
   cidr: ""
+  # -- Settings for range.
+  # @default -- See the individual settings below.
+  # @section -- Network
   range:
+    # -- First address in the range allocation range.
+    # @section -- Network
     start: ""
+    # -- Last address in the range allocation range.
+    # @section -- Network
     end: ""
+  # -- Routes pushed to pods on the storage network by Whereabouts, as a list
+  # of route objects; passed verbatim into the NetworkAttachmentDefinition IPAM
+  # config. Empty advertises none.
+  # @section -- Network
   routes: []
 
+# -- Nodes that get a `br-storage` bridge for the storage network. Each entry
+# needs `name` (node hostname) and `interface` (the physical NIC to enslave); a
+# NodeNetworkConfigurationPolicy is created per node.
+# @section -- Configuration
 nodes: []
 
-# Warn when a node's br-storage policy is stuck Failing or Aborted, which
-# nmstate does not retry on its own (MOC-issues #855). Only rendered when
-# nodes is set.
+# -- Settings for nncp alert.
+# @default -- See the individual settings below.
+# @section -- Alerts
 nncpAlert:
+  # -- Warn when a node's br-storage policy is stuck Failing or Aborted,
+  # which nmstate does not retry on its own (MOC-issues #855). Only
+  # rendered when nodes is set.
+  # @section -- Alerts
   enabled: true

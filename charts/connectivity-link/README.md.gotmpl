@@ -1,0 +1,12 @@
+<!-- Chart values documentation: docs/contributing/chart-values-documentation.md -->
+
+{{ template "chart.header" . }}
+
+{{ template "chart.description" . }}
+
+Red Hat Connectivity Link: the Kuadrant operator, which pulls in Authorino
+(auth), Limitador (rate limits) and the DNS operator as OLM dependencies. All
+four are flagged FIPS-compliant in redhat-operators; the community Kuadrant
+and Limitador packages are not, so the source must stay redhat-operators.
+
+{{ template "chart.valuesSection" . }}

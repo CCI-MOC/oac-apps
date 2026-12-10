@@ -1,0 +1,14 @@
+<!-- Chart values documentation: docs/contributing/chart-values-documentation.md -->
+
+{{ template "chart.header" . }}
+
+{{ template "chart.description" . }}
+
+The JobSet operator, which the RHOAI 3.x trainer component requires. The
+3.5 trainer will not reconcile without it: it reports "JobSet operator not
+installed, please install it first" and holds the DataScienceCluster back
+from Ready.
+Off by default. Only a cluster on rhoaiVersion 3 with trainer Managed needs
+it, and the 2.x trainingoperator it replaces has no such dependency.
+
+{{ template "chart.valuesSection" . }}

@@ -1,15 +1,50 @@
+# Chart values documentation: see docs/contributing/chart-values-documentation.md.
+# Document every leaf with `# -- text`; group rows with `# @section -- Group`.
+
+# -- Settings for default quota.
+# @default -- See the individual settings below.
+# @section -- Default quota
 defaultQuota:
+  # -- Settings for hard.
+  # @default -- See the individual settings below.
+  # @section -- Default quota
   hard:
+    # -- Maximum number of pods per project namespace (ResourceQuota
+    # hard.pods).
+    # @section -- Default quota
     pods: "20"
+    # -- CPU request for hard.
+    # @section -- Default quota
     requests.cpu: "10"
+    # -- Memory request for hard.
+    # @section -- Default quota
     requests.memory: "10Gi"
+    # -- CPU limit for hard.
+    # @section -- Default quota
     limits.cpu: "20"
+    # -- Memory limit for hard.
+    # @section -- Default quota
     limits.memory: "40Gi"
+    # -- Total storage that PVCs in a project namespace may request
+    # (requests.storage).
+    # @section -- Default quota
     requests.storage: "100Gi"
+    # -- Maximum NVIDIA GPUs pods may request in a project namespace
+    # (requests.nvidia.com/gpu). Default 0 blocks GPUs unless the project
+    # overrides the quota.
+    # @section -- Default quota
     requests.nvidia.com/gpu: "0"
+    # -- Maximum number of PersistentVolumeClaims per project namespace.
+    # @section -- Default quota
     persistentvolumeclaims: "20"
 
+# -- Settings for default limit range.
+# @default -- See the individual settings below.
+# @section -- Default limit range
 defaultLimitRange:
+  # -- Resource limits for default limit range.
+  # @default -- See the individual settings below.
+  # @section -- Default limit range
   limits:
     - type: Container
       default:
@@ -19,7 +54,7 @@ defaultLimitRange:
         cpu: "1"
         memory: "2Gi"
 
-# Node selector for every project that does not set its own, as
+# -- Node selector for every project that does not set its own, as
 # comma-separated key=value pairs ("massopen.cloud/general-purpose=true").
 # Equality only: openshift.io/node-selector does not take "!=", "in (...)"
 # or a bare key, and a malformed value is accepted by the namespace and then
@@ -38,21 +73,24 @@ defaultLimitRange:
 # Per project, `nodeSelector` overrides this, and `nodeSelector: ""` opts out
 # of it entirely. Both apply to pods created afterwards, so neither moves
 # anything already running.
+# @section -- Configuration
 defaultNodeSelector: ""
 
-# groups is an optional list of groups to create on the target cluster. In
+# -- groups is an optional list of groups to create on the target cluster. In
 # general this isn't necessary because we manage groups in keycloak (or
 # github).
+# @section -- Configuration
 groups: []
 # - name: example-group
 #   members:
 #   - bob@example.com
 #   - alice@example.com
 
-# projects is a list of projects to create. Each project must list at least
+# -- projects is a list of projects to create. Each project must list at least
 # one entry under `groups`; each entry becomes a RoleBinding of `role` (a
 # ClusterRole such as edit or view) to the named group in project-<name>.
 # A group entry without `name` defaults to project-<project_name>-<role>.
+# @section -- Configuration
 projects: []
 # - name: aibom
 #   requester: alice@example.com
@@ -67,42 +105,78 @@ projects: []
 #   # "" opts out of the cluster's default rather than inheriting it.
 #   nodeSelector: "kubernetes.io/hostname=gpu-node-1"
 
-# grafana.enabled above is per project, off by default. This Grafana stores
+# -- grafana.enabled above is per project, off by default. This Grafana stores
 # nothing, it reads thanos-querier, so the project inherits the cluster's
 # retention. Its panels render even where that is the age of the pod, so check
 # platform.enabled before promising anyone fifteen days.
 #
 # Dashboards are read only here and come from git. Editing them in the GUI was
 # dropped in MOC-issues#685, so there is no volume and no Editor role.
+# @default -- See the individual settings below.
+# @section -- Default grafana
 defaultGrafana:
-  # The Grafana image. This chart deploys Grafana itself and sets it up from
+  # -- The Grafana image. This chart deploys Grafana itself and sets it up from
   # files at startup, so any image with Grafana's usual paths works. This is
   # the one the grafana-operator used to run. A compliant cluster sets the
   # UBI image with RHEL's Grafana package instead (FIPS crypto through RHEL's
   # OpenSSL).
+  # @section -- Default grafana
   image: docker.io/grafana/grafana:11.3.0
-  # The image the console itself uses for authenticating routes. Matches the
+  # -- The image the console itself uses for authenticating routes. Matches the
   # cluster version rather than trailing it: v4.14 was in here by mistake and
   # nothing depended on it. The three files this chart relies on, oauthproxy.go,
   # options.go and providers/openshift/provider.go, are byte identical between
   # the release-4.14 and release-4.21 branches, so the bump changes no behaviour.
+  # @section -- Default grafana
   oauthProxyImage: registry.redhat.io/openshift4/ose-oauth-proxy-rhel9:v4.21
-  # Grafana itself. A container without resources gets the project
+  # -- Grafana itself. A container without resources gets the project
   # LimitRange defaults, 1 CPU and 2Gi.
+  # @default -- See the individual settings below.
+  # @section -- Default grafana
   resources:
+    # -- Resource requests for default grafana.
+    # @default -- See the individual settings below.
+    # @section -- Default grafana
     requests:
+      # -- CPU request for default grafana.
+      # @section -- Default grafana
       cpu: 100m
+      # -- Memory request for default grafana.
+      # @section -- Default grafana
       memory: 256Mi
+    # -- Resource limits for default grafana.
+    # @default -- See the individual settings below.
+    # @section -- Default grafana
     limits:
+      # -- CPU limit for default grafana.
+      # @section -- Default grafana
       cpu: 500m
+      # -- Memory limit for default grafana.
+      # @section -- Default grafana
       memory: 512Mi
-  # The oauth-proxy sidecar, which needs its own entry: a container without
+  # -- The oauth-proxy sidecar, which needs its own entry: a container without
   # resources gets the project LimitRange defaults, 1 CPU and 2Gi, and that is
   # far more of the quota than a proxy should cost.
+  # @default -- See the individual settings below.
+  # @section -- Default grafana
   proxyResources:
+    # -- Resource requests for default grafana.
+    # @default -- See the individual settings below.
+    # @section -- Default grafana
     requests:
+      # -- CPU request for default grafana.
+      # @section -- Default grafana
       cpu: 50m
+      # -- Memory request for default grafana.
+      # @section -- Default grafana
       memory: 64Mi
+    # -- Resource limits for default grafana.
+    # @default -- See the individual settings below.
+    # @section -- Default grafana
     limits:
+      # -- CPU limit for default grafana.
+      # @section -- Default grafana
       cpu: 200m
+      # -- Memory limit for default grafana.
+      # @section -- Default grafana
       memory: 256Mi

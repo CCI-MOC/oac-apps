@@ -1,14 +1,38 @@
+# Chart values documentation: see docs/contributing/chart-values-documentation.md.
+# Document every leaf with `# -- text`; group rows with `# @section -- Group`.
+
+# -- OAuth client ID used by github oauth.
+# @section -- Configuration
 clientID: ""
 
+# -- Name of the Kubernetes Secret holding github oauth credentials.
+# @section -- Configuration
 secretName: github-oauth-client-secret
 
+# -- OAuth claim mapping method: claim or lookup.
+# @section -- Configuration
 mappingMethod: claim
 
+# -- GitHub organizations whose members may log in. Mutually exclusive with
+# `teams`; the chart fails if both are set.
+# @section -- Configuration
 organizations: []
 
+# -- GitHub teams allowed to log in, in `<org>/<team>` form. Mutually exclusive
+# with `organizations`.
+# @section -- Configuration
 teams: []
 
+# -- Settings for external secret.
+# @default -- See the individual settings below.
+# @section -- External secret
 externalSecret:
+  # -- ClusterSecretStore that holds the external secret.
+  # @section -- External secret
   secretStore: aws-secrets-manager
+  # -- Kind of secret store that holds the external secret.
+  # @section -- External secret
   secretStoreType: ClusterSecretStore
+  # -- Secrets Manager key holding the external secret value.
+  # @section -- External secret
   remoteKey: ""

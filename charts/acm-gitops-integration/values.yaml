@@ -1,10 +1,30 @@
+# Chart values documentation: see docs/contributing/chart-values-documentation.md.
+# Document every leaf with `# -- text`; group rows with `# @section -- Group`.
+
+# -- Namespace where the acm-gitops-integration resources are created.
+# @section -- Installation
 namespace: openshift-gitops
 
+# -- ACM ManagedClusterSet the cluster belongs to.
+# @section -- Configuration
 clusterSet: default
 
+# -- Settings for placement.
+# @default -- See the individual settings below.
+# @section -- Placement
 placement:
+  # -- Name of placement.
+  # @section -- Placement
   name: all-managed-clusters
 
+# -- Settings for argo server.
+# @default -- See the individual settings below.
+# @section -- Argo server
 argoServer:
+  # -- Name of the ACM managed cluster where the Argo CD server runs, written
+  # to GitOpsCluster spec.argoServer.cluster. `local-cluster` is the hub itself.
+  # @section -- Argo server
   cluster: local-cluster
+  # -- Namespace where the acm-gitops-integration resources are created.
+  # @section -- Argo server
   namespace: openshift-gitops

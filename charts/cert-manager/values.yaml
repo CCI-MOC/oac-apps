@@ -1,34 +1,85 @@
+# Chart values documentation: see docs/contributing/chart-values-documentation.md.
+# Document every leaf with `# -- text`; group rows with `# @section -- Group`.
+
+# -- Namespace where the cert-manager resources are created.
+# @section -- Installation
 namespace: cert-manager-operator
 
+# -- Settings for operatorgroup.
+# @default -- See the individual settings below.
+# @section -- Installation
 operatorgroup:
+  # -- Whether the OperatorGroup targets its own namespace or all namespaces.
+  # @section -- Installation
   targetNamespaces: false
 
+# -- Settings for subscription.
+# @default -- See the individual settings below.
+# @section -- Installation
 subscription:
+  # -- OLM update channel for the operator subscription.
+  # @section -- Installation
   channel: stable-v1
+  # -- Name of the operator Subscription.
+  # @section -- Installation
   name: openshift-cert-manager-operator
+  # -- OLM catalog source that provides the operator.
+  # @section -- Installation
   source: redhat-operators
+  # -- Namespace containing the OLM catalog source.
+  # @section -- Installation
   sourceNamespace: openshift-marketplace
+  # -- Whether OLM installs operator upgrades automatically or waits for approval.
+  # @section -- Installation
   installPlanApproval: Automatic
 
-# NetworkPolicies and quotas for this chart's namespaces
+# -- NetworkPolicies and quotas for this chart's namespaces
 # (cert-manager-operator, cert-manager), keyed by namespace. Settings are
 # described in charts/namespace-guardrails/templates/_guardrails.tpl.
+# @section -- Configuration
 guardrails: {}
 
+# -- Settings for aws.
+# @default -- See the individual settings below.
+# @section -- Aws
 aws:
+  # -- AWS region used by aws.
+  # @section -- Aws
   region: us-east-1
+  # -- IAM role ARN assumed by aws.
+  # @section -- Aws
   roleArn: ""
-  # Optional. When left empty, cert-manager auto-discovers the Route53
+  # -- Optional. When left empty, cert-manager auto-discovers the Route53
   # hosted zone via ListHostedZonesByName. Set this to pin a specific zone
   # (e.g. to disambiguate public/private zones with the same name).
+  # @section -- Aws
   hostedZoneID: ""
 
+# -- Settings for letsencrypt.
+# @default -- See the individual settings below.
+# @section -- Letsencrypt
 letsencrypt:
+  # -- Contact email registered for certificate expiry and revocation notices.
+  # @section -- Letsencrypt
   email: ""
+  # -- Whether to use the Let's Encrypt production ACME server.
+  # @section -- Letsencrypt
   production_server: https://acme-v02.api.letsencrypt.org/directory
+  # -- Whether to use the Let's Encrypt staging ACME server.
+  # @section -- Letsencrypt
   staging_server: https://acme-staging-v02.api.letsencrypt.org/directory
+  # -- Settings for cluster issuers.
+  # @default -- See the individual settings below.
+  # @section -- Letsencrypt
   cluster_issuers:
+    # -- Whether cluster issuers is enabled.
+    # @section -- Letsencrypt
     enabled: false
 
+# -- Settings for monitoring.
+# @default -- See the individual settings below.
+# @section -- Monitoring
 monitoring:
+  # -- Whether monitoring is enabled.
+  # @section -- Monitoring
   enabled: true

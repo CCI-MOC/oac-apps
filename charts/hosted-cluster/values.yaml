@@ -1,34 +1,72 @@
+# Chart values documentation: see docs/contributing/chart-values-documentation.md.
+# Document every leaf with `# -- text`; group rows with `# @section -- Group`.
+
+# -- Name of the hosted cluster.
+# @section -- Configuration
 clusterName: ""
 
+# -- Namespace where the hosted-cluster resources are created.
+# @section -- Installation
 namespace: clusters
 
+# -- Settings for hosted cluster.
+# @default -- See the individual settings below.
+# @section -- Hosted cluster
 hostedCluster:
+  # -- Labels applied to hosted cluster.
+  # @section -- Hosted cluster
   labels: {}
+  # -- Annotations applied to hosted cluster.
+  # @section -- Hosted cluster
   annotations: {}
-# baseDomain and managementCluster are per-hub values with no safe default.
+# -- baseDomain and managementCluster are per-hub values with no safe default.
 # They are supplied by the hub-level values file (hosted-clusters/<hub>/values.yaml)
 # and enforced with `required` in the templates, so they fail closed if unset.
+# @section -- Configuration
 baseDomain: ""
 
+# -- Name of the management (hub) cluster that hosts this cluster.
+# @section -- Configuration
 managementCluster: ""
 
-# hcpInternalDomain is a per-hub value with no safe default (fail-closed like
+# -- hcpInternalDomain is a per-hub value with no safe default (fail-closed like
 # baseDomain). hcpExternalDomain is optional and inherits hcpInternalDomain when
 # empty; they differ only when the shared router serves both externally-NAT'd
 # and internal-only names. See docs/superpowers/specs/2026-08-28-hosted-cluster-address-dns-design.md
+# @section -- Configuration
 hcpInternalDomain: ""
+# -- External DNS domain for hosted control-plane endpoints; inherits hcpInternalDomain when empty.
+# @section -- Configuration
 hcpExternalDomain: ""
 
+# -- Availability policy for hosted control-plane controllers.
+# @section -- Configuration
 controllerAvailabilityPolicy: HighlyAvailable
 
+# -- Settings for release.
+# @default -- See the individual settings below.
+# @section -- Release
 release:
+  # -- Update channel for release.
+  # @section -- Release
   channel: ""
+  # -- Container image for release.
+  # @section -- Release
   image: ""
 
+# -- Settings for platform.
+# @default -- See the individual settings below.
+# @section -- Platform
 platform:
-  # "Agent" for bare-metal clusters, "KubeVirt" for virtualized clusters.
+  # -- "Agent" for bare-metal clusters, "KubeVirt" for virtualized clusters.
+  # @section -- Platform
   type: Agent
+  # -- Settings for agent.
+  # @default -- See the individual settings below.
+  # @section -- Platform
   agent:
+    # -- Namespace where the hosted-cluster resources are created.
+    # @section -- Platform
     namespace: hardware-inventory
   # kubevirt:
   #   # Name of a pre-existing Secret containing the hypervisor cluster
@@ -37,10 +75,16 @@ platform:
   #   # The infra namespace is derived as clusters-<clusterName>.
   #   infraKubeConfigSecretName: ""
 
+# -- Whether to install the cluster in FIPS mode.
+# @section -- Configuration
 fips: false
+# -- Where OLM catalog pods for the hosted cluster run: `management` on the
+# hub cluster (default) or `hosted` inside the guest cluster. Rendered only
+# when platform.type is `Agent`.
+# @section -- Configuration
 olmCatalogPlacement: management
 
-# Control plane metrics. Off by default: the scheduler and the other control
+# -- Control plane metrics. Off by default: the scheduler and the other control
 # plane components run on the management cluster, so their metrics land in the
 # hub's user workload monitoring, and a hosted cluster only needs them locally
 # if something queries them from inside.
@@ -55,56 +99,114 @@ olmCatalogPlacement: management
 #   metricsForwarding:
 #     mode: Forward
 #     metricsSet: SRE
+# @section -- Configuration
 monitoring: {}
 
+# -- Settings for etcd.
+# @default -- See the individual settings below.
+# @section -- Etcd
 etcd:
+  # -- Size of the persistent volume backing the managed etcd in the hosted
+  # control plane, e.g. `8Gi`.
+  # @section -- Etcd
   storageSize: 8Gi
+  # -- StorageClass used for etcd persistent storage.
+  # @section -- Etcd
   storageClassName: lvms-vg0
 
+# -- Settings for networking.
+# @default -- See the individual settings below.
+# @section -- Networking
 networking:
+  # -- Settings for cluster network.
+  # @default -- See the individual settings below.
+  # @section -- Networking
   clusterNetwork:
     - cidr: 10.132.0.0/14
+  # -- Cluster network plugin for the hosted cluster, written to
+  # spec.networking.networkType. Defaults to `OVNKubernetes`.
+  # @section -- Networking
   networkType: OVNKubernetes
+  # -- Settings for service network.
+  # @default -- See the individual settings below.
+  # @section -- Networking
   serviceNetwork:
     - cidr: 172.31.0.0/16
 
+# -- Settings for oauth.
+# @default -- See the individual settings below.
+# @section -- Oauth
 oauth:
-  # A list of identity providers rendered verbatim into
+  # -- A list of identity providers rendered verbatim into
   # spec.configuration.oauth.identityProviders on the HostedCluster. Takes
   # precedence over mocsso below when non-empty; use it for non-standard or
   # multiple identity providers.
+  # @section -- Oauth
   identityProviders: []
-  # Convenience for the common case: a single MOC SSO (Keycloak) OpenID
+  # -- Convenience for the common case: a single MOC SSO (Keycloak) OpenID
   # identity provider plus its matching ExternalSecret, synthesized from just
   # clientID.
+  # @default -- See the individual settings below.
+  # @section -- Oauth
   mocsso:
+    # -- Whether mocsso is enabled.
+    # @section -- Oauth
     enabled: false
-    clientID: "" # defaults to clusterName
+    # -- defaults to clusterName
+    # @section -- Oauth
+    clientID: ""
+    # -- Name of mocsso.
+    # @section -- Oauth
     name: mocsso
+    # -- OAuth claim mapping method: claim or lookup.
+    # @section -- Oauth
     mappingMethod: claim
-    secretName: "" # defaults to "<clientID>-keycloak-client-secret"
+    # -- defaults to "<clientID>-keycloak-client-secret"
+    # @section -- Oauth
+    secretName: ""
+    # -- Certificate issuer used for mocsso.
+    # @section -- Oauth
     issuer: https://sso.massopen.cloud/realms/moc
-  # Rendered verbatim into spec.configuration.oauth.tokenConfig, e.g.
+  # -- Rendered verbatim into spec.configuration.oauth.tokenConfig, e.g.
   # {accessTokenMaxAgeSeconds: 86400, accessTokenInactivityTimeout: 10m0s}.
+  # @section -- Oauth
   tokenConfig: {}
 
-# A list of ExternalSecret resources to create for this cluster. Each entry has
+# -- A list of ExternalSecret resources to create for this cluster. Each entry has
 # a `name` (used for metadata.name) and a `spec` block passed through verbatim.
 # spec.secretStoreRef defaults to the store defined in `secretStore` below when
 # it is not supplied by the entry.
+# @section -- Configuration
 externalSecrets: []
 
+# -- Settings for push secrets.
+# @default -- See the individual settings below.
+# @section -- Push secrets
 pushSecrets:
+  # -- Settings for kubeadmin kubeconfig.
+  # @default -- See the individual settings below.
+  # @section -- Push secrets
   kubeadmin_kubeconfig:
+    # -- Whether kubeadmin kubeconfig is enabled.
+    # @section -- Push secrets
     enabled: true
-  # This is disabled by default because the corresponding secrets gets deleted as
+  # -- This is disabled by default because the corresponding secrets gets deleted as
   # soon as you configure an oauth provider.
+  # @default -- See the individual settings below.
+  # @section -- Push secrets
   kubeadmin_password:
+    # -- Whether kubeadmin password is enabled.
+    # @section -- Push secrets
     enabled: false
+  # -- Settings for etcd.
+  # @default -- See the individual settings below.
+  # @section -- Push secrets
   etcd:
+    # -- Whether etcd is enabled.
+    # @section -- Push secrets
     enabled: true
 
-# A pool's `machineConfigs` are files for that pool's nodes only, for what
+# -- A pool's `machineConfigs` are files for that pool's nodes only, for what
 # depends on its hardware (NIC names, for example). Each entry becomes a
 # MachineConfig in a ConfigMap named <cluster>-<pool>-<name>, added to the
 # pool's config. Changing one rolls the pool's nodes.
@@ -157,77 +259,159 @@ pushSecrets:
 # On jetty's H100s (2026-11-02), pods in a Guaranteed VM matched bare metal.
 # The hypervisor needs KubeVirt's maxHotplugRatio at 1 for VMs over 63 vCPUs:
 # at the default 4, QEMU refuses to pass GPUs to them.
+# @section -- Configuration
 nodePools: []
 
-# ConfigMaps (by name, in this namespace) for NodePool.spec.config on every
+# -- ConfigMaps (by name, in this namespace) for NodePool.spec.config on every
 # NodePool, ahead of each pool's own `config` list. Each holds one of
 # MachineConfig, KubeletConfig, ContainerRuntimeConfig, ImageContentSourcePolicy
 # or ClusterImagePolicy under the key `config`. Changing the list, or a
 # referenced ConfigMap, rolls the pool's nodes.
 # Example: [compliance-node-hardening] from the compliance-node-hardening chart.
+# @section -- Configuration
 nodePoolConfig: []
 
-# Hosted control plane settings that a standalone cluster keeps in its
+# -- Hosted control plane settings that a standalone cluster keeps in its
 # APIServer and Image config objects. Inside a hosted cluster those objects
 # are reconciled from here and cannot be changed in place.
+# @default -- See the individual settings below.
+# @section -- Api server
 apiServer:
-  # spec.configuration.apiServer.audit, e.g.
+  # -- spec.configuration.apiServer.audit, e.g.
   #   {profile: WriteRequestBodies, customRules: [{group: ..., profile: Default}]}
+  # @section -- Api server
   audit: {}
-# spec.configuration.image, e.g.
+# -- spec.configuration.image, e.g.
 #   {registrySources: {allowedRegistries: [...]}, allowedRegistriesForImport: [...]}
+# @section -- Configuration
 imageConfig: {}
 
-# Map of cluster labels to values that will be applied
+# -- Map of cluster labels to values that will be applied
 # to the ManagedCluster resource for this cluster.
+# @section -- Configuration
 clusterLabels: {}
 
+# -- Settings for ssh key.
+# @default -- See the individual settings below.
+# @section -- Ssh key
 sshKey:
+  # -- Name of ssh key.
+  # @section -- Ssh key
   name: oac-ssh-key
 
+# -- Settings for pull secret.
+# @default -- See the individual settings below.
+# @section -- Pull secret
 pullSecret:
+  # -- Name of pull secret.
+  # @section -- Pull secret
   name: pull-secret
 
+# -- Settings for certificate.
+# @default -- See the individual settings below.
+# @section -- Certificate
 certificate:
+  # -- Certificate issuer used for certificate.
+  # @section -- Certificate
   issuer: letsencrypt-prod-dns01
+  # -- cert-manager issuer kind for the API server serving certificate:
+  # `ClusterIssuer` (default) or a namespaced `Issuer`. Must match the kind of
+  # `certificate.issuer`.
+  # @section -- Certificate
   issuerKind: ClusterIssuer
+  # -- Requested lifetime for certificate.
+  # @section -- Certificate
   duration: 2160h
+  # -- How long before expiry certificate is renewed.
+  # @section -- Certificate
   renewBefore: 360h
 
+# -- External DNS name for the hosted cluster's API server. Used for the
+# serving certificate, named certificate, and generated DNS record. When empty,
+# defaults to `api-external-<clusterName>.<hcpExternalDomain>`.
+# @section -- Configuration
 kubeAPIServerDNSName: ""
 
+# -- Overrides for the services HyperShift publishes for the cluster, keyed by
+# `APIServer`, `Ignition`, `Konnectivity`, `OAuthServer`, or `OIDC`. Each entry
+# can set `hostname` and `servicePublishingStrategy`; `APIServer` also accepts
+# `ipAddress` (a pinned MetalLB address) and `externalIpAddress` for generated
+# DNS records. Unset services use the defaults in
+# charts/hosted-cluster/templates/_helpers.tpl.
+# @section -- Configuration
 services: {}
 
+# -- OIDC issuer URL written to spec.issuerURL; it must host the cluster's OIDC
+# discovery document and JWKS. Defaults to the shared S3 bucket at
+# `https://oac-clusters-oidc.s3.us-east-1.amazonaws.com/<clusterName>`.
+# @section -- Configuration
 issuerURL: ""
 
+# -- Settings for ingress.
+# @default -- See the individual settings below.
+# @section -- Ingress
 ingress:
-  # LoadBalancerService (default) gives the cluster its own ingress. Set to
+  # -- LoadBalancerService (default) gives the cluster its own ingress. Set to
   # NodePortService for a KubeVirt cluster that should reuse its hypervisor's
   # router instead; the hypervisor must allow wildcard routes, the cluster
   # must not get the feature-metallb label, and ipAddress below must be the
   # hypervisor's ingress VIP, or the apps wildcard gets no DNS record.
+  # @section -- Ingress
   type: LoadBalancerService
+  # -- Load balancer scope for the guest ingress on the Agent platform:
+  # `External` (default) or `Internal`. Ignored for KubeVirt.
+  # @section -- Ingress
   scope: External
+  # -- Whether the ingress operator manages DNS for its load balancer:
+  # `Unmanaged` (default) or `Managed`. The chart publishes the wildcard record
+  # itself when dns.autoGenerate is true. Agent platform only.
+  # @section -- Ingress
   dnsManagementPolicy: Unmanaged
-  # Externally reachable IP for the guest cluster's ingress wildcard record
+  # -- Externally reachable IP for the guest cluster's ingress wildcard record
   # (*.apps.<clusterName>.<baseDomain>). Typically the firewall IP that NATs
   # :80/:443 to the guest router's LoadBalancer. When dns.autoGenerate is on and
   # this (or ipAddress) is set, the chart publishes the wildcard DNS record.
+  # @section -- Ingress
   externalIpAddress: ""
-  # Internal-only fallback target for the ingress wildcard, used when there is
+  # -- Internal-only fallback target for the ingress wildcard, used when there is
   # no externalIpAddress (e.g. baseDomain is an internally-resolved zone). This
   # does NOT pin the guest router's LoadBalancer IP -- that is MetalLB config on
   # the hosted cluster itself.
+  # @section -- Ingress
   ipAddress: ""
-  # Optional override for the wildcard hostname; defaults to
+  # -- Optional override for the wildcard hostname; defaults to
   # *.apps.<clusterName>.<baseDomain>.
+  # @section -- Ingress
   hostname: ""
 
+# -- Settings for dns.
+# @default -- See the individual settings below.
+# @section -- Dns
 dns:
+  # -- Whether dns is enabled.
+  # @section -- Dns
   enabled: false
+  # -- Generate external-dns records for the API server (internal and external
+  # names) and the ingress wildcard from the addresses configured in
+  # `services.APIServer` and `ingress`. Requires `dns.enabled`.
+  # @section -- Dns
   autoGenerate: false
+  # -- Additional DNS records published through external-dns. Each entry needs
+  # `name` and `hostname` plus exactly one of `target` or `targets`; the chart
+  # renders an ExternalName Service annotated for external-dns. Requires
+  # `dns.enabled`.
+  # @section -- Dns
   records: []
 
+# -- Settings for secret store.
+# @default -- See the individual settings below.
+# @section -- Secret store
 secretStore:
+  # -- Name of secret store.
+  # @section -- Secret store
   name: aws-secrets-manager
+  # -- Kind of the default secret store used by ExternalSecrets created by the
+  # chart: `ClusterSecretStore` (default) or `SecretStore`. An entry's
+  # `spec.secretStoreRef` overrides it.
+  # @section -- Secret store
   kind: ClusterSecretStore

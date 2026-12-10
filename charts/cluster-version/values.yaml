@@ -1,3 +1,13 @@
+# Chart values documentation: see docs/contributing/chart-values-documentation.md.
+# Document every leaf with `# -- text`; group rows with `# @section -- Group`.
+
+# -- Settings for release.
+# @default -- See the individual settings below.
+# @section -- Release
 release:
+  # -- Update channel for release.
+  # @section -- Release
   channel: ""
+  # -- Version selected for release.
+  # @section -- Release
   version: ""

@@ -1,0 +1,15 @@
+<!-- Chart values documentation: docs/contributing/chart-values-documentation.md -->
+
+{{ template "chart.header" . }}
+
+{{ template "chart.description" . }}
+
+File integrity monitoring (800-53 SI-7, SI-7(1); 800-171 3.14.1/6/7).
+Closes ocp4-moderate file-integrity-exists and
+file-integrity-notification-enabled. The NodeHasIntegrityFailure alert
+reaches nobody until Alertmanager has a receiver; say so in the SSP.
+Re-initialise one node after an intended change:
+  oc annotate fileintegrity <name> -n openshift-file-integrity \
+    file-integrity.openshift.io/re-init=<node> --overwrite
+
+{{ template "chart.valuesSection" . }}

@@ -1,0 +1,20 @@
+<!-- Chart values documentation: docs/contributing/chart-values-documentation.md -->
+
+{{ template "chart.header" . }}
+
+{{ template "chart.description" . }}
+
+Registry allowlist: closes ocp4 allowed-registries,
+allowed-registries-for-import and reject-unsigned-images-by-default.
+The last one only checks that policy.json defaults to reject; pulls are
+restricted by REGISTRY, not verified by signature (outside the release
+payload). Say so in the SSP.
+There is no default list on purpose. A registry missing from it means
+ImagePullBackOff on the next pull, so build the list from an inventory of
+every image reference on the cluster. Running pods are not enough: also
+check scaled-down workloads, CronJobs, CatalogSources, CSV relatedImages,
+ImageStreams and BuildConfig bases.
+Hosted clusters: leave this off. Their image config is
+HostedCluster.spec.configuration.image on the hub (hosted-cluster chart).
+
+{{ template "chart.valuesSection" . }}

@@ -1,15 +1,45 @@
+# Chart values documentation: see docs/contributing/chart-values-documentation.md.
+# Document every leaf with `# -- text`; group rows with `# @section -- Group`.
+
+# -- Base DNS domain of the cluster.
+# @section -- Configuration
 clusterDomain: ""
 
+# -- Settings for certificates.
+# @default -- See the individual settings below.
+# @section -- Certificates
 certificates:
+  # -- Kind of cert-manager issuer used for the certificates.
+  # @section -- Certificates
   issuer_kind: ClusterIssuer
+  # -- Name of the cert-manager issuer used for the certificates.
+  # @section -- Certificates
   issuer_name: letsencrypt-staging-dns01
+  # -- Requested lifetime for certificates.
+  # @section -- Certificates
   duration: 2160h
+  # -- How long before expiry certificates is renewed.
+  # @section -- Certificates
   renewBefore: 360h
 
+  # -- Settings for api.
+  # @default -- See the individual settings below.
+  # @section -- Certificates
   api:
+    # -- Whether api is enabled.
+    # @section -- Certificates
     enabled: true
+    # -- Name of the generated certificate.
+    # @section -- Certificates
     certificate_name: default-api-certificate
 
+  # -- Settings for ingress.
+  # @default -- See the individual settings below.
+  # @section -- Certificates
   ingress:
+    # -- Whether ingress is enabled.
+    # @section -- Certificates
     enabled: true
+    # -- Name of the generated certificate.
+    # @section -- Certificates
     certificate_name: default-ingress-certificate

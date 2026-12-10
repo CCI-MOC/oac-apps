@@ -1,29 +1,57 @@
-# The JobSet operator, which the RHOAI 3.x trainer component requires. The
-# 3.5 trainer will not reconcile without it: it reports "JobSet operator not
-# installed, please install it first" and holds the DataScienceCluster back
-# from Ready.
-#
-# Off by default. Only a cluster on rhoaiVersion 3 with trainer Managed needs
-# it, and the 2.x trainingoperator it replaces has no such dependency.
+# Chart values documentation: see docs/contributing/chart-values-documentation.md.
+# Document every leaf with `# -- text`; group rows with `# @section -- Group`.
+
+# -- Whether jobset operator is enabled.
+# @section -- Installation
 enabled: false
 
+# -- Namespace where the jobset-operator resources are created.
+# @section -- Installation
 namespace: openshift-jobset-operator
+# -- Settings for operatorgroup.
+# @default -- See the individual settings below.
+# @section -- Installation
 operatorgroup:
-  # The operator advertises OwnNamespace and SingleNamespace but not
+  # -- The operator advertises OwnNamespace and SingleNamespace but not
   # AllNamespaces, so the OperatorGroup has to name a target namespace. An
   # empty spec would leave the install plan unresolved.
+  # @section -- Installation
   targetNamespaces: true
+# -- Settings for subscription.
+# @default -- See the individual settings below.
+# @section -- Installation
 subscription:
+  # -- OLM update channel for the operator subscription.
+  # @section -- Installation
   channel: stable-v1.0
-  # The package is "job-set"; the CSV it installs is jobset-operator.
+  # -- The package is "job-set"; the CSV it installs is jobset-operator.
+  # @section -- Installation
   name: job-set
+  # -- OLM catalog source that provides the operator.
+  # @section -- Installation
   source: redhat-operators
+  # -- Namespace containing the OLM catalog source.
+  # @section -- Installation
   sourceNamespace: openshift-marketplace
+  # -- Whether OLM installs operator upgrades automatically or waits for approval.
+  # @section -- Installation
   installPlanApproval: Automatic
 
-# The singleton the operator reconciles. It only accepts the name "cluster".
+# -- The singleton the operator reconciles. It only accepts the name "cluster".
+# @default -- See the individual settings below.
+# @section -- Job set operator
 jobSetOperator:
+  # -- Name of job set operator.
+  # @section -- Job set operator
   name: cluster
+  # -- Whether the operator manages job set operator (Managed) or leaves it alone (Unmanaged).
+  # @section -- Job set operator
   managementState: Managed
+  # -- Log level for the JobSet controller manager: `Normal`, `Debug`, `Trace`,
+  # or `TraceAll`. Written to JobSetOperator spec.logLevel.
+  # @section -- Job set operator
   logLevel: Normal
+  # -- Log level for the JobSet operator itself: `Normal`, `Debug`, `Trace`, or
+  # `TraceAll`. Written to JobSetOperator spec.operatorLogLevel.
+  # @section -- Job set operator
   operatorLogLevel: Normal

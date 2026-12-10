@@ -1,52 +1,122 @@
+# Chart values documentation: see docs/contributing/chart-values-documentation.md.
+# Document every leaf with `# -- text`; group rows with `# @section -- Group`.
+
+# -- Namespace where the cluster-observability-operator resources are created.
+# @section -- Installation
 namespace: openshift-cluster-observability-operator
 
-# These operators ship ServiceMonitors written for platform monitoring, so
+# -- These operators ship ServiceMonitors written for platform monitoring, so
 # the platform Prometheus must be allowed to read this namespace or the
 # metrics are collected nowhere (MOC-issues #834).
+# @default -- See the individual settings below.
+# @section -- Installation
 namespaceLabels:
+  # -- Allow the platform Prometheus to read this namespace so ServiceMonitors are collected.
+  # @section -- Installation
   openshift.io/cluster-monitoring: "true"
+# -- Settings for operatorgroup.
+# @default -- See the individual settings below.
+# @section -- Installation
 operatorgroup:
+  # -- Whether the OperatorGroup targets its own namespace or all namespaces.
+  # @section -- Installation
   targetNamespaces: false
+# -- Settings for subscription.
+# @default -- See the individual settings below.
+# @section -- Installation
 subscription:
+  # -- OLM update channel for the operator subscription.
+  # @section -- Installation
   channel: stable
+  # -- Name of the operator Subscription.
+  # @section -- Installation
   name: cluster-observability-operator
+  # -- OLM catalog source that provides the operator.
+  # @section -- Installation
   source: redhat-operators
+  # -- Namespace containing the OLM catalog source.
+  # @section -- Installation
   sourceNamespace: openshift-marketplace
+  # -- Whether OLM installs operator upgrades automatically or waits for approval.
+  # @section -- Installation
   installPlanApproval: Automatic
 
-# The Monitoring UI plugin adds Observe > Dashboards (Perses) to the console.
+# -- The Monitoring UI plugin adds Observe > Dashboards (Perses) to the console.
 # Its resource name is not configurable: the CRD rejects anything but
 # "monitoring" when spec.type is Monitoring.
 #
 # Perses is the dashboard frontend. Enabling it here is enough, the operator
 # creates the instance, no separate Perses resource is needed.
+# @default -- See the individual settings below.
+# @section -- Ui plugin
 uiPlugin:
+  # -- Settings for perses.
+  # @default -- See the individual settings below.
+  # @section -- Ui plugin
   perses:
+    # -- Whether perses is enabled.
+    # @section -- Ui plugin
     enabled: true
 
-  # Point the plugin at ACM Observability so the console shows fleet data.
+  # -- Point the plugin at ACM Observability so the console shows fleet data.
   # Off until MCO is running, which needs object storage.
+  # @default -- See the individual settings below.
+  # @section -- Ui plugin
   acm:
+    # -- Whether acm is enabled.
+    # @section -- Ui plugin
     enabled: false
+    # -- URL of the ACM Observability Thanos Querier.
+    # @section -- Ui plugin
     thanosQuerierUrl: ""
+    # -- URL of the ACM Observability Alertmanager.
+    # @section -- Ui plugin
     alertmanagerUrl: ""
 
-  # Extra panels, off by default.
+  # -- Extra panels, off by default.
+  # @default -- See the individual settings below.
+  # @section -- Ui plugin
   incidents:
+    # -- Whether incidents is enabled.
+    # @section -- Ui plugin
     enabled: false
+  # -- Settings for cluster health analyzer.
+  # @default -- See the individual settings below.
+  # @section -- Ui plugin
   clusterHealthAnalyzer:
+    # -- Whether cluster health analyzer is enabled.
+    # @section -- Ui plugin
     enabled: false
 
-  # Observe > Logs, a plugin of its own. Only where the audit-logging chart
-  # runs a LokiStack; reading still needs the cluster-logging-*-view roles.
+  # -- Observe > Logs, a plugin of its own. Only where the audit-logging
+  # chart runs a LokiStack; reading still needs the cluster-logging-*-view
+  # roles.
+  # @default -- See the individual settings below.
+  # @section -- Ui plugin
   logging:
+    # -- Whether logging is enabled.
+    # @section -- Ui plugin
     enabled: false
+    # -- Name of the LokiStack whose logs the plugin reads.
+    # @section -- Ui plugin
     lokiStackName: logging-loki
 
-# Capacity and growth of this hub's MCO. Off for a cluster without MCO, where
+# -- Capacity and growth of this hub's MCO. Off for a cluster without MCO, where
 # the panels stay empty.
+# @default -- See the individual settings below.
+# @section -- Capacity dashboard
 capacityDashboard:
+  # -- Settings for perses.
+  # @default -- See the individual settings below.
+  # @section -- Capacity dashboard
   perses:
+    # -- Whether perses is enabled.
+    # @section -- Capacity dashboard
     enabled: true
+  # -- Settings for console.
+  # @default -- See the individual settings below.
+  # @section -- Capacity dashboard
   console:
+    # -- Whether console is enabled.
+    # @section -- Capacity dashboard
     enabled: true

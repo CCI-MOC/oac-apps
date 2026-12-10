@@ -1,6 +1,11 @@
+# Chart values documentation: see docs/contributing/chart-values-documentation.md.
+# Document every leaf with `# -- text`; group rows with `# @section -- Group`.
+
+# -- Name of moc metrics collector.
+# @section -- Configuration
 name: moc-metrics-collector
 
-# Daily jobs that pull usage metrics from Prometheus and upload them to S3.
+# -- Daily jobs that pull usage metrics from Prometheus and upload them to S3.
 # Empty by default, so on most clusters this chart only creates the reader
 # service account and its token. Set it per cluster where collection runs:
 #
@@ -14,13 +19,14 @@ name: moc-metrics-collector
 #     tokenSecret:                     # optional, defaults to this cluster's
 #       name: some-other-reader-token  # own reader token
 #       key: token
+# @section -- Configuration
 collectors: []
 
 # Prometheus (or Thanos querier) URL for collectors that don't set their
 # own. Deliberately unset: rendering fails if a collector has no URL.
 # prometheusUrl: https://thanos-querier-openshift-monitoring.apps...
 
-# Daily jobs that build invoices from a cluster's collected metrics and
+# -- Daily jobs that build invoices from a cluster's collected metrics and
 # upload them. Empty by default; set it per cluster where reports run:
 #
 # reports:
@@ -31,12 +37,26 @@ collectors: []
 #     invoiceS3RemoteKey: b2-key/oac-invoicing-rw
 #     gpuNodeMap:                      # optional, node name -> GPU product;
 #       some-node: NVIDIA-H100-80GB-HBM3  # the only GPU source for hypershift
+# @section -- Configuration
 reports: []
 
+# -- Container image for moc metrics collector.
+# @section -- Configuration
 image: ghcr.io/cci-moc/openshift-usage-scripts:v0.5.0
+# -- Image for the report job's init container that downloads collected
+# metrics from S3; it must provide the `aws` CLI.
+# @section -- Configuration
 downloaderImage: amazon/aws-cli:2.38.1
+# -- Cron schedule for moc metrics collector.
+# @section -- Configuration
 schedule: "5 6 * * *"
-# Leaves the collectors time to upload yesterday's metrics first.
+# -- Leaves the collectors time to upload yesterday's metrics first.
+# @section -- Configuration
 reportSchedule: "5 9 * * *"
+# -- Time zone used for schedules and dashboards.
+# @section -- Configuration
 timeZone: Etc/UTC
+# -- Prometheus query step, in minutes, passed to collector jobs as
+# PROM_QUERY_INTERVAL_MINUTES.
+# @section -- Configuration
 queryIntervalMinutes: 1

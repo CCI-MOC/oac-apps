@@ -1,0 +1,23 @@
+<!-- Chart values documentation: docs/contributing/chart-values-documentation.md -->
+
+{{ template "chart.header" . }}
+
+{{ template "chart.description" . }}
+
+Node OS hardening, rendered from Compliance Operator remediations that were
+exported to files/ by scripts/export-remediations.py. The scanner keeps
+running (charts/compliance-operator) but never applies anything; this chart
+is the only writer of node configuration.
+Two outputs, independently switched; a HyperShift hub wants both.
+machineConfigs: for a cluster with a Machine Config Operator (the hub
+  itself). One MachineConfig per rule and role, named the way the
+  Compliance Operator names them (75-<scan>-<rule>), so each one traces
+  back to the scan result that asked for it.
+nodePool: for hosted clusters. They have no MachineConfig API; node
+  configuration is NodePool.spec.config, a list of ConfigMaps in the
+  NodePool's namespace on the hub. This renders ONE ConfigMap holding ONE
+  merged worker MachineConfig for every NodePool to reference by name.
+  Rules that write the same path must have identical content or rendering
+  fails.
+
+{{ template "chart.valuesSection" . }}

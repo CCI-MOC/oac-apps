@@ -1,0 +1,18 @@
+<!-- Chart values documentation: docs/contributing/chart-values-documentation.md -->
+
+{{ template "chart.header" . }}
+
+{{ template "chart.description" . }}
+
+Each entry in `invoiceProcessors` renders one CronJob, `invoicing-<name>`,
+running the image on the entry's `schedule`, interpreted in `timeZone`. With
+`uploadToS3` the processor also writes its results to the bucket.
+
+The jobs read a GitHub deploy key, Backblaze bucket credentials and a
+Keycloak client, which the `externalsecrets.yaml` template creates from AWS
+Secrets Manager keys `ghRemoteKey`, `s3RemoteKey` and `keycloakRemoteKey`.
+Those keys are required by the templates and have no defaults in
+`values.yaml`; every hub that configures processors sets them, e.g.
+`test/workload0/invoicing/bucket`.
+
+{{ template "chart.valuesSection" . }}

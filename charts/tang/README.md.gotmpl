@@ -1,0 +1,16 @@
+<!-- Chart values documentation: docs/contributing/chart-values-documentation.md -->
+
+{{ template "chart.header" . }}
+
+{{ template "chart.description" . }}
+
+Independent Tang servers, one per node. Each keeps its keys on its node's
+root disk (a local volume at /var/lib/tang), so it depends on no storage
+backend and runs only on that node; a node down takes down one server, and
+clients bound to more than one (SSS, t=1) still unlock.
+
+Plain Deployments of Red Hat's tang image, not the NBDE (tang) operator: the
+operator in the catalog is alpha, does not claim FIPS, pins images by tag,
+and cannot place a server on a node or give it a fixed address.
+
+{{ template "chart.valuesSection" . }}

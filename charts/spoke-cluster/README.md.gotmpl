@@ -1,0 +1,86 @@
+<!-- Chart values documentation: docs/contributing/chart-values-documentation.md -->
+
+# Spoke Cluster
+
+Helm chart for deploying a new OpenShift spoke cluster via the Assisted Installer on a hub cluster running multicluster engine (MCE).
+
+## Create a New Cluster
+
+1. Create a values file for the cluster (e.g. `values/oac-dev-infra/spoke-cluster-<cluster-name>.yaml`).
+   See the [Values](#values) table below for every key, default, and description.
+
+   Each entry in `nodes` needs:
+
+   | Value | Description |
+   |-------|-------------|
+   | `name` | Node hostname |
+   | `interface` | NIC device name (e.g. `eth0`, `eno1`) |
+   | `macAddress` | NIC MAC address |
+   | `ip` | Static IP address |
+   | `prefixLength` | Subnet prefix length (e.g. `23`) |
+   | `gateway` | Default gateway |
+   | `dns` | List of DNS server addresses |
+
+2. Create an ArgoCD Application in `apps/<hub>/` that references the chart and values file.
+
+3. Validate the rendered output:
+
+   ```bash
+   helm template <cluster-name> charts/spoke-cluster -f values/<hub>/spoke-cluster-<cluster-name>.yaml
+   ```
+
+## Deploy
+
+Once the ArgoCD Application is synced, the resources are applied to the hub cluster automatically.
+
+1. Wait for the discovery ISO to be generated:
+
+   ```bash
+   oc get infraenv <cluster-name> -n <cluster-namespace> -o jsonpath='{.status.isoDownloadURL}'
+   ```
+
+3. [Boot the bare metal nodes](docs/hardware-inventory-and-configuration.md#boot-configuration) from the discovery ISO.
+
+4. As nodes boot the discovery ISO, they register as `Agent` resources on the hub cluster. Monitor their registration:
+
+   ```bash
+   oc get agents -n <cluster-namespace> -w
+   ```
+
+5. It is recommended that you set the agent's `spec.hostname` with the hostname of the matching node for easy identification:
+
+   ```bash
+   oc patch agent <agent-name> -n <cluster-namespace> --type merge -p '{"spec": {"hostname": {{ "\"{{<hostname>|lower}}\"" }} } }'
+   ```
+
+6. Before approving agents, verify that each node has the correct role assigned (`master` or `worker`). The Assisted Installer auto-assigns roles based on `controlPlaneAgents` and `workerAgents` counts, but the assignment may not match your intent:
+
+   ```bash
+   oc get agents -n <cluster-namespace> -o custom-columns=NAME:.metadata.name,HOSTNAME:.spec.hostname,ROLE:.status.role
+   ```
+
+   If a node has the wrong role, reassign it:
+
+   ```bash
+   oc patch agent <agent-name> -n <cluster-namespace> --type merge -p '{"spec":{"role":"worker"}}'
+   ```
+
+7. Once roles are correct, approve each agent:
+
+   ```bash
+   oc patch agent <agent-name> -n <cluster-namespace> --type merge -p '{"spec":{"approved":true}}'
+   ```
+
+8. Once all agents are approved and validations pass, the installation begins automatically. Monitor progress:
+
+   ```bash
+   oc get agentclusterinstall <cluster-name> -n <cluster-namespace> -o jsonpath='{.status.conditions}' | python3 -m json.tool
+   ```
+
+9. After installation completes, retrieve the kubeconfig:
+
+   ```bash
+   oc get secret -n <cluster-namespace> <cluster-name>-admin-kubeconfig -o jsonpath='{.data.kubeconfig}' | base64 -d > kubeconfig-<cluster-name>
+   ```
+
+{{ template "chart.valuesSection" . }}

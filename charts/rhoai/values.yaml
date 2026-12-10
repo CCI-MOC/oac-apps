@@ -1,115 +1,274 @@
+# Chart values documentation: see docs/contributing/chart-values-documentation.md.
+# Document every leaf with `# -- text`; group rows with `# @section -- Group`.
+
+# -- Whether rhoai is enabled.
+# @section -- Installation
 enabled: true
 
-# Which RHOAI major to install. 3 cannot be reached by upgrading an installed
+# -- Which RHOAI major to install. 3 cannot be reached by upgrading an installed
 # 2, so a cluster only moves this after 2 has been uninstalled from it; see
 # uninstall-rhoai-2x.sh. The two majors differ enough -- DataScienceCluster
 # moved to v2, components were renamed and dropped, OdhDashboardConfig is gone
-# -- that each has its own templates under templates/v2 and templates/v3, and
+# that each has its own templates under templates/v2 and templates/v3, and
 # its own block under dataScienceCluster below.
+# @section -- Configuration
 rhoaiVersion: 2
 
+# -- Namespace where the rhoai resources are created.
+# @section -- Installation
 namespace: redhat-ods-operator
+# -- Namespace where RHOAI applications run.
+# @section -- Configuration
 applicationsNamespace: redhat-ods-applications
+# -- Settings for operatorgroup.
+# @default -- See the individual settings below.
+# @section -- Installation
 operatorgroup:
+  # -- Whether the OperatorGroup targets its own namespace or all namespaces.
+  # @section -- Installation
   targetNamespaces: false
+# -- Settings for subscription.
+# @default -- See the individual settings below.
+# @section -- Installation
 subscription:
+  # -- Name of the operator Subscription.
+  # @section -- Installation
   name: rhods-operator
+  # -- OLM catalog source that provides the operator.
+  # @section -- Installation
   source: redhat-operators
+  # -- Namespace containing the OLM catalog source.
+  # @section -- Installation
   sourceNamespace: openshift-marketplace
+  # -- Whether OLM installs operator upgrades automatically or waits for approval.
+  # @section -- Installation
   installPlanApproval: Automatic
-  # Picked from `channels` by rhoaiVersion unless a cluster sets this, so
+  # -- Picked from `channels` by rhoaiVersion unless a cluster sets this, so
   # moving a cluster to 3 does not also require remembering the channel.
+  # @section -- Installation
   channel: ""
+  # -- Settings for channels.
+  # @default -- See the individual settings below.
+  # @section -- Installation
   channels:
+    # -- OLM channel used when installing version 2.
+    # @section -- Installation
     "2": stable
+    # -- OLM channel used when installing version 3.
+    # @section -- Installation
     "3": stable-3.5
 
+# -- Settings for data science cluster.
+# @default -- See the individual settings below.
+# @section -- Data science cluster
 dataScienceCluster:
+  # -- Name of data science cluster.
+  # @section -- Data science cluster
   name: default-dsc
 
-  # RHOAI 2.x. Components take Managed or Removed; kueue also takes Unmanaged,
+  # -- RHOAI 2.x. Components take Managed or Removed; kueue also takes Unmanaged,
   # which hands the queues to the kueue-operator chart.
+  # @default -- See the individual settings below.
+  # @section -- Data science cluster
   v2:
+    # -- Settings for components.
+    # @default -- See the individual settings below.
+    # @section -- Data science cluster
     components:
+      # -- RHOAI component codeflare: Managed deploys and manages it, Removed leaves it out.
+      # @section -- Data science cluster
       codeflare: Managed
+      # -- RHOAI component dashboard: Managed deploys and manages it, Removed leaves it out.
+      # @section -- Data science cluster
       dashboard: Managed
+      # -- RHOAI component datasciencepipelines: Managed deploys and manages it, Removed leaves it out.
+      # @section -- Data science cluster
       datasciencepipelines: Managed
+      # -- RHOAI component kserve: Managed deploys and manages it, Removed leaves it out.
+      # @section -- Data science cluster
       kserve: Managed
+      # -- RHOAI component kueue: Managed deploys and manages it, Removed leaves it out.
+      # @section -- Data science cluster
       kueue: Managed
+      # -- RHOAI component modelmeshserving: Managed deploys and manages it, Removed leaves it out.
+      # @section -- Data science cluster
       modelmeshserving: Managed
+      # -- RHOAI component modelregistry: Managed deploys and manages it, Removed leaves it out.
+      # @section -- Data science cluster
       modelregistry: Removed
+      # -- RHOAI component ray: Managed deploys and manages it, Removed leaves it out.
+      # @section -- Data science cluster
       ray: Managed
+      # -- RHOAI component trainingoperator: Managed deploys and manages it, Removed leaves it out.
+      # @section -- Data science cluster
       trainingoperator: Managed
+      # -- RHOAI component trustyai: Managed deploys and manages it, Removed leaves it out.
+      # @section -- Data science cluster
       trustyai: Managed
+      # -- RHOAI component workbenches: Managed deploys and manages it, Removed leaves it out.
+      # @section -- Data science cluster
       workbenches: Managed
+    # -- Settings for kserve.
+    # @default -- See the individual settings below.
+    # @section -- Data science cluster
     kserve:
-      # Serverless or RawDeployment. RHOAI 3.x removed Serverless.
+      # -- Serverless or RawDeployment. RHOAI 3.x removed Serverless.
+      # @section -- Data science cluster
       defaultDeploymentMode: Serverless
+      # -- Settings for serving.
+      # @default -- See the individual settings below.
+      # @section -- Data science cluster
       serving:
+        # -- Whether the operator manages serving (Managed) or leaves it alone (Unmanaged).
+        # @section -- Data science cluster
         managementState: Managed
+        # -- Name of serving.
+        # @section -- Data science cluster
         name: knative-serving
+        # -- Certificate type for the KServe ingress gateway, written to
+        # spec.components.kserve.serving.ingressGateway.certificate.type, e.g.
+        # `SelfSigned` or `OpenshiftDefaultIngress`.
+        # @section -- Data science cluster
         certificateType: SelfSigned
+    # -- Settings for modelregistry.
+    # @default -- See the individual settings below.
+    # @section -- Data science cluster
     modelregistry:
-      # Set even when modelregistry is Removed; the CRD requires the field.
+      # -- Set even when modelregistry is Removed; the CRD requires the field.
+      # @section -- Data science cluster
       registriesNamespace: rhoai-model-registries
 
-  # RHOAI 3.x. Components take Managed or Removed, except kueue; see below.
+  # -- RHOAI 3.x. Components take Managed or Removed, except kueue; see below.
+  # @default -- See the individual settings below.
+  # @section -- Data science cluster
   v3:
+    # -- Settings for components.
+    # @default -- See the individual settings below.
+    # @section -- Data science cluster
     components:
+      # -- RHOAI component aigateway: Managed deploys and manages it, Removed leaves it out.
+      # @section -- Data science cluster
       aigateway: Removed
-      # Renamed from datasciencepipelines in 3.x.
+      # -- Renamed from datasciencepipelines in 3.x.
+      # @section -- Data science cluster
       aipipelines: Managed
+      # -- RHOAI component dashboard: Managed deploys and manages it, Removed leaves it out.
+      # @section -- Data science cluster
       dashboard: Managed
+      # -- RHOAI component feastoperator: Managed deploys and manages it, Removed leaves it out.
+      # @section -- Data science cluster
       feastoperator: Removed
+      # -- RHOAI component kserve: Managed deploys and manages it, Removed leaves it out.
+      # @section -- Data science cluster
       kserve: Managed
-      # Managed is rejected at runtime by the 3.x operator, which keeps the
+      # -- Managed is rejected at runtime by the 3.x operator, which keeps the
       # value only so a 2.x DataScienceCluster still converts. Unmanaged hands
       # the queues to the kueue-operator chart, which is the only way to run
       # Kueue under 3.x.
+      # @section -- Data science cluster
       kueue: Unmanaged
-      # Superseded by ogx, and carried in 3.5 only for backward compatibility.
+      # -- Superseded by ogx, and carried in 3.5 only for backward compatibility.
+      # @section -- Data science cluster
       llamastackoperator: Removed
+      # -- RHOAI component mcplifecycleoperator: Managed deploys and manages it, Removed leaves it out.
+      # @section -- Data science cluster
       mcplifecycleoperator: Removed
+      # -- RHOAI component mlflowoperator: Managed deploys and manages it, Removed leaves it out.
+      # @section -- Data science cluster
       mlflowoperator: Removed
+      # -- RHOAI component modelregistry: Managed deploys and manages it, Removed leaves it out.
+      # @section -- Data science cluster
       modelregistry: Removed
-      # Needs Service Mesh 3.x and the Connectivity Link operator, neither of
+      # -- Needs Service Mesh 3.x and the Connectivity Link operator, neither of
       # which a cluster installs for 3.x otherwise.
+      # @section -- Data science cluster
       ogx: Removed
+      # -- RHOAI component ray: Managed deploys and manages it, Removed leaves it out.
+      # @section -- Data science cluster
       ray: Managed
+      # -- RHOAI component sparkoperator: Managed deploys and manages it, Removed leaves it out.
+      # @section -- Data science cluster
       sparkoperator: Removed
-      # Kubeflow Trainer v2, which replaces trainingoperator. The latter is
+      # -- Kubeflow Trainer v2, which replaces trainingoperator. The latter is
       # supported only through 3.5's full-support phase, so clusters start on
       # the replacement rather than migrating later.
+      # @section -- Data science cluster
       trainer: Managed
+      # -- RHOAI component trainingoperator: Managed deploys and manages it, Removed leaves it out.
+      # @section -- Data science cluster
       trainingoperator: Removed
+      # -- RHOAI component trustyai: Managed deploys and manages it, Removed leaves it out.
+      # @section -- Data science cluster
       trustyai: Managed
+      # -- RHOAI component workbenches: Managed deploys and manages it, Removed leaves it out.
+      # @section -- Data science cluster
       workbenches: Managed
+    # -- Settings for aigateway.
+    # @default -- See the individual settings below.
+    # @section -- Data science cluster
     aigateway:
+      # -- Management state of the AI Gateway batch gateway component:
+      # `Managed` or `Removed`.
+      # @section -- Data science cluster
       batchGateway: Removed
+    # -- Settings for kserve.
+    # @default -- See the individual settings below.
+    # @section -- Data science cluster
     kserve:
-      # 3.x dropped Serverless, so there is no deployment mode to choose and
+      # -- 3.x dropped Serverless, so there is no deployment mode to choose and
       # no knative stack to configure: RawDeployment is the only mode.
+      # @section -- Data science cluster
       rawDeploymentServiceConfig: Headless
+      # -- Management state of KServe NIM (NVIDIA Inference Microservices)
+      # support: `Managed` or `Removed`.
+      # @section -- Data science cluster
       nim: Managed
-      # Deprecated in favour of aigateway; the operator blocks re-enabling it
+      # -- Deprecated in favour of aigateway; the operator blocks re-enabling it
       # once Removed, so it stays off from the start.
+      # @section -- Data science cluster
       modelsAsService: Removed
+      # -- Management state of KServe Workload Variant Autoscaler (WVA):
+      # `Managed` or `Removed`.
+      # @section -- Data science cluster
       wva: Removed
+    # -- Settings for kueue.
+    # @default -- See the individual settings below.
+    # @section -- Data science cluster
     kueue:
-      # The operator would otherwise create a default ClusterQueue, LocalQueue
+      # -- The operator would otherwise create a default ClusterQueue, LocalQueue
       # and ResourceFlavor behind Argo's back. The kueue-operator chart owns
       # those instead, so they stay in git.
+      # @section -- Data science cluster
       autoCreateQueues: false
+    # -- Settings for modelregistry.
+    # @default -- See the individual settings below.
+    # @section -- Data science cluster
     modelregistry:
+      # -- Namespace holding the model registry registries
+      # (spec.components.modelregistry.registriesNamespace). Required by the CRD
+      # even when modelregistry is Removed.
+      # @section -- Data science cluster
       registriesNamespace: rhoai-model-registries
 
-# 2.x only; 3.x has no OdhDashboardConfig. The dashboard owns the rest of the
+# -- 2.x only; 3.x has no OdhDashboardConfig. The dashboard owns the rest of the
 # resource, so only the fields listed here are managed by the chart.
+# @default -- See the individual settings below.
+# @section -- Dashboard config
 dashboardConfig:
+  # -- Whether the 2.x dashboard hides hardware profiles
+  # (OdhDashboardConfig spec.dashboardConfig.disableHardwareProfiles). 3.x has
+  # no OdhDashboardConfig.
+  # @section -- Dashboard config
   disableHardwareProfiles: false
 
+# -- Names from `hardwareProfiles` to render as HardwareProfile resources.
+# Empty renders none; names not listed under `hardwareProfiles` are ignored.
+# @section -- Configuration
 enabledHardwareProfiles: []
 
+# -- Settings for hardware profiles.
+# @default -- See the individual settings below.
+# @section -- Hardware profiles
 hardwareProfiles:
   - name: nvidia-h100-gpu
     displayName: NVIDIA H100 GPU

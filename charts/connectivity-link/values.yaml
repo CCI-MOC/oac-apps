@@ -1,29 +1,58 @@
-# Red Hat Connectivity Link: the Kuadrant operator, which pulls in Authorino
-# (auth), Limitador (rate limits) and the DNS operator as OLM dependencies. All
-# four are flagged FIPS-compliant in redhat-operators; the community Kuadrant
-# and Limitador packages are not, so the source must stay redhat-operators.
+# Chart values documentation: see docs/contributing/chart-values-documentation.md.
+# Document every leaf with `# -- text`; group rows with `# @section -- Group`.
+
+# -- Namespace where the connectivity-link resources are created.
+# @section -- Installation
 namespace: kuadrant-system
+# -- Settings for operatorgroup.
+# @default -- See the individual settings below.
+# @section -- Installation
 operatorgroup:
+  # -- Whether the OperatorGroup targets its own namespace or all namespaces.
+  # @section -- Installation
   targetNamespaces: false
+# -- Settings for subscription.
+# @default -- See the individual settings below.
+# @section -- Installation
 subscription:
+  # -- OLM update channel for the operator subscription.
+  # @section -- Installation
   channel: stable
+  # -- Name of the operator Subscription.
+  # @section -- Installation
   name: rhcl-operator
+  # -- OLM catalog source that provides the operator.
+  # @section -- Installation
   source: redhat-operators
+  # -- Namespace containing the OLM catalog source.
+  # @section -- Installation
   sourceNamespace: openshift-marketplace
+  # -- Whether OLM installs operator upgrades automatically or waits for approval.
+  # @section -- Installation
   installPlanApproval: Automatic
 
-# OpenShift's own Gateway API implementation. Creating this GatewayClass makes
+# -- OpenShift's own Gateway API implementation. Creating this GatewayClass makes
 # the ingress operator install istiod into openshift-ingress (no Service Mesh
 # subscription needed), which Kuadrant uses as its gateway provider.
+# @default -- See the individual settings below.
+# @section -- Gateway class
 gatewayClass:
+  # -- Whether to create gateway class.
+  # @section -- Gateway class
   create: true
+  # -- Name of gateway class.
+  # @section -- Gateway class
   name: openshift-default
 
-# The Kuadrant instance, which starts Authorino and Limitador.
+# -- The Kuadrant instance, which starts Authorino and Limitador.
+# @default -- See the individual settings below.
+# @section -- Kuadrant
 kuadrant:
+  # -- Name of kuadrant.
+  # @section -- Kuadrant
   name: kuadrant
 
-# Gateways to put behind the cluster's existing router: each gets a ClusterIP
+# -- Gateways to put behind the cluster's existing router: each gets a ClusterIP
 # Service (no new IP, NodePort or DNS) and a reencrypt Route for its hostname.
 # A reencrypt Route, unlike passthrough, lets the router add the client's
 # address in X-Forwarded-For, so per-client rate limits work.
@@ -32,9 +61,10 @@ kuadrant:
 #     namespace: my-project        # HTTPRoutes there can attach
 #     createNamespace: true        # omit if something else owns the namespace
 #     hostname: api.apps.<cluster>.<baseDomain>   # under the router's wildcard
+# @section -- Configuration
 gateways: []
 
-# Authentication and authorization at the gateway. Authorino checks the
+# -- Authentication and authorization at the gateway. Authorino checks the
 # request before it reaches an application, so an application behind the
 # gateway does not implement its own login.
 #
@@ -59,9 +89,10 @@ gateways: []
 #             - selector: auth.identity.groups
 #               operator: incl
 #               value: open-accelerator-admins
+# @section -- Configuration
 authPolicies: []
 
-# Rate limits. A limit without counters is a total for the whole target; add
+# -- Rate limits. A limit without counters is a total for the whole target; add
 # a counter expression for a per-client limit. See the notes in
 # templates/ratelimitpolicies.yaml -- in particular that Limitador counts in
 # memory, so more than one replica multiplies every limit.
@@ -79,4 +110,5 @@ authPolicies: []
 #             window: 1m
 #         counters:
 #           - expression: request.headers["x-forwarded-for"]
+# @section -- Configuration
 rateLimitPolicies: []

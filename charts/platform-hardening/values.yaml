@@ -1,31 +1,34 @@
-# Registry allowlist: closes ocp4 allowed-registries,
-# allowed-registries-for-import and reject-unsigned-images-by-default.
-# The last one only checks that policy.json defaults to reject; pulls are
-# restricted by REGISTRY, not verified by signature (outside the release
-# payload). Say so in the SSP.
-#
-# There is no default list on purpose. A registry missing from it means
-# ImagePullBackOff on the next pull, so build the list from an inventory of
-# every image reference on the cluster. Running pods are not enough: also
-# check scaled-down workloads, CronJobs, CatalogSources, CSV relatedImages,
-# ImageStreams and BuildConfig bases.
-#
-# Hosted clusters: leave this off. Their image config is
-# HostedCluster.spec.configuration.image on the hub (hosted-cluster chart).
+# Chart values documentation: see docs/contributing/chart-values-documentation.md.
+# Document every leaf with `# -- text`; group rows with `# @section -- Group`.
+
+# -- Settings for image config.
+# @default -- See the individual settings below.
+# @section -- Image config
 imageConfig:
+  # -- Whether image config is enabled.
+  # @section -- Image config
   enabled: false
+  # -- Registries permitted by the cluster Image config's
+  # registrySources.allowedRegistries. When non-empty, every other registry is
+  # blocked, so include all registries the cluster pulls from.
+  # @section -- Image config
   allowedRegistries: []
+  # -- Registries permitted for ImageStream imports
+  # (spec.registrySources.allowedRegistriesForImport). Leave empty to allow the
+  # OpenShift default set.
+  # @section -- Image config
   allowedRegistriesForImport: []
-  # With samplesRegistry empty, the samples operator creates imagestreams
+  # -- With samplesRegistry empty, the samples operator creates imagestreams
   # only if allowedRegistries holds both registry.redhat.io and a bare
   # quay.io; otherwise openshift-samples goes Degraded
   # (GlobalImageStreamConfigRegistryMismatch). Naming a listed registry
   # here passes that check without allowing all of quay.io. The operator
   # then rewrites every sample pull spec from docker.io, registry.redhat.io,
   # registry.access.redhat.com and quay.io to it.
+  # @section -- Image config
   samplesRegistry: ""
 
-# API server audit profile (800-53 AU-2, AU-3, AU-12): closes
+# -- API server audit profile (800-53 AU-2, AU-3, AU-12): closes
 # audit-profile-set. WriteRequestBodies logs the request and response of
 # every write, except for Secrets, service account tokens, token reviews,
 # OAuth clients, routes and MachineConfigs, which stay at Metadata
@@ -36,11 +39,19 @@ imageConfig:
 #
 # Hosted clusters: leave this off. Their audit profile is
 # HostedCluster.spec.configuration.apiServer.audit on the hub.
+# @default -- See the individual settings below.
+# @section -- Api server audit
 apiServerAudit:
+  # -- Whether api server audit is enabled.
+  # @section -- Api server audit
   enabled: false
+  # -- Audit profile written to the cluster APIServer spec.audit.profile:
+  # `Default`, `WriteRequestBodies`, or `AllRequestBodies`. `WriteRequestBodies`
+  # logs write request and response bodies except for sensitive resources.
+  # @section -- Api server audit
   profile: WriteRequestBodies
 
-# Encryption of Secrets, ConfigMaps, Routes and OAuth tokens in etcd
+# -- Encryption of Secrets, ConfigMaps, Routes and OAuth tokens in etcd
 # (800-53 SC-28): closes api-server-encryption-provider-cipher. aescbc, as
 # the hosted clusters use. Disk encryption covers a disk taken out of the
 # node; this covers etcd data that leaves the node without its keys, such as
@@ -53,26 +64,45 @@ apiServerAudit:
 #
 # Hosted clusters: leave this off. Theirs is HostedCluster.spec.secretEncryption
 # on the hub.
+# @default -- See the individual settings below.
+# @section -- Api server encryption
 apiServerEncryption:
+  # -- Whether api server encryption is enabled.
+  # @section -- Api server encryption
   enabled: false
+  # -- Encryption type for etcd resources; aescbc, as the hosted clusters use.
+  # @section -- Api server encryption
   type: aescbc
 
-# System use notification (800-53 AC-8): closes banner-or-login-template-set
+# -- System use notification (800-53 AC-8): closes banner-or-login-template-set
 # and openshift-motd-exists. The wording must come from the organisation's
 # legal or compliance office and match every other login point; there is no
 # default. The check looks for a ConsoleNotification with exactly this
 # name, so do not rename it.
+# @default -- See the individual settings below.
+# @section -- System use notice
 systemUseNotice:
+  # -- Whether system use notice is enabled.
+  # @section -- System use notice
   enabled: false
+  # -- Name of the ConsoleNotification holding the login banner. The compliance
+  # check looks for this exact name, so change it only if the check is updated.
+  # @section -- System use notice
   bannerName: classification-banner
-  # One line, shown at the top of the console.
+  # -- One line, shown at the top of the console.
+  # @section -- System use notice
   banner: ""
+  # -- Banner text color, as a CSS color, e.g. `#ffffff`.
+  # @section -- System use notice
   color: "#ffffff"
+  # -- Banner background color, as a CSS color, e.g. `#8a1c1c`.
+  # @section -- System use notice
   backgroundColor: "#8a1c1c"
-  # Full text, shown by `oc login`.
+  # -- Full text, shown by `oc login`.
+  # @section -- System use notice
   motd: ""
 
-# Route annotations (800-53 SC-5, SC-7): close ocp4 routes-rate-limit and,
+# -- Route annotations (800-53 SC-5, SC-7): close ocp4 routes-rate-limit and,
 # where set, route-ip-whitelist, on every route outside openshift-* and
 # kube-*. Operators own most such routes (HyperShift, ACS,
 # multicluster-engine), so instead of Route manifests these are ACM
@@ -98,23 +128,42 @@ systemUseNotice:
 # haproxy rejects a blocked connection after the TLS handshake and without a
 # response, so the symptom is an empty reply or a client-side EOF rather
 # than a 403, and it looks like the backend is broken.
+# @default -- See the individual settings below.
+# @section -- Route annotations
 routeAnnotations:
-  # Routes generated from an Ingress are annotated through their Ingress,
+  # -- Routes generated from an Ingress are annotated through their Ingress,
   # not directly: OpenShift's ingress-to-route-controller keeps such a
   # route's annotations equal to the Ingress's, so a policy cannot hold
   # anything else on the route itself. Ingresses outside openshift-* and
   # kube-* are therefore covered too, whether or not they generate a route
   # today.
+  # @section -- Route annotations
   enabled: false
-  # A namespace with a ManagedClusterSetBinding for clusterSet. ACM makes
+  # -- A namespace with a ManagedClusterSetBinding for clusterSet. ACM makes
   # open-cluster-management-global-set with one for global.
+  # @section -- Route annotations
   policyNamespace: open-cluster-management-global-set
+  # -- ACM ManagedClusterSet the cluster belongs to.
+  # @section -- Route annotations
   clusterSet: global
+  # -- Settings for rate limit.
+  # @default -- See the individual settings below.
+  # @section -- Route annotations
   rateLimit:
+    # -- Names of ACM managed clusters that receive the route rate-limit
+    # policy. Empty disables that policy even when routeAnnotations.enabled is
+    # true.
+    # @section -- Route annotations
     clusters: []
+    # -- Maximum concurrent TCP connections per source IP on annotated routes
+    # (haproxy.router.openshift.io/rate-limit-connections.concurrent-tcp).
+    # @section -- Route annotations
     concurrentTcp: 100
+    # -- Maximum new TCP connections per second per source IP on annotated
+    # routes (haproxy.router.openshift.io/rate-limit-connections.rate-tcp).
+    # @section -- Route annotations
     rateTcp: 100
-  # Named groups, each a policy route-allowlist-<group>. ACM limits the
+  # -- Named groups, each a policy route-allowlist-<group>. ACM limits the
   # policy namespace plus name to 62 characters, so keep the group short.
   #   ipAllowlists:
   #     vpn:
@@ -122,17 +171,22 @@ routeAnnotations:
   #       # space-separated: management networks, the VPN client pool, and
   #       # the cluster's pod network
   #       cidrs: 10.20.0.0/16 10.208.0.0/23 10.132.0.0/14
+  # @section -- Route annotations
   ipAllowlists: {}
 
-# Stop OLM copying every all-namespaces operator's ClusterServiceVersion
-# into every namespace. On compliant-dev-infra (OCP 4.22.22) OLM rewrote
-# each unchanged copy, spec and status, many times a minute: about 61
-# writes/s on compliant-dev-workload0 and 15/s on the hub. Under the
-# WriteRequestBodies audit profile every one logged the full CSV, which
-# made up most of the API audit volume and pushed the log collectors past
-# Loki's ingestion limit until they crashed (MOC-issues #880). Turning
-# copies off removes them and the writes; the operators still serve every
-# namespace, but tenant projects no longer list them under Installed
-# Operators.
+# -- Settings for olm.
+# @default -- See the individual settings below.
+# @section -- OLM
 olm:
+  # -- Stop OLM copying every all-namespaces operator's
+  # ClusterServiceVersion into every namespace. On compliant-dev-infra
+  # (OCP 4.22.22) OLM rewrote each unchanged copy, spec and status, many
+  # times a minute: about 61 writes/s on compliant-dev-workload0 and 15/s
+  # on the hub. Under the WriteRequestBodies audit profile every one
+  # logged the full CSV, which made up most of the API audit volume and
+  # pushed the log collectors past Loki's ingestion limit until they
+  # crashed (MOC-issues #880). Turning copies off removes them and the
+  # writes; the operators still serve every namespace, but tenant
+  # projects no longer list them under Installed Operators.
+  # @section -- OLM
   disableCopiedCSVs: false

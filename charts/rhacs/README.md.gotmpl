@@ -1,0 +1,15 @@
+<!-- Chart values documentation: docs/contributing/chart-values-documentation.md -->
+
+{{ template "chart.header" . }}
+
+{{ template "chart.description" . }}
+
+ACS is where HIPAA is assessed (the Compliance Operator has no HIPAA
+profile): its compliance standards, runtime detection and network graph.
+The intended shape: Central on the hub, and a SecuredCluster in every
+cluster, the hub included, each reporting to the hub's Central.
+Joining a SecuredCluster to Central needs an init bundle or cluster
+registration secret. It is a credential: generate it on Central and
+deliver it through the secret store, never through git.
+
+{{ template "chart.valuesSection" . }}

@@ -1,21 +1,51 @@
+# Chart values documentation: see docs/contributing/chart-values-documentation.md.
+# Document every leaf with `# -- text`; group rows with `# @section -- Group`.
+
+# -- Namespace where the metallb resources are created.
+# @section -- Installation
 namespace: metallb-system
 
-# These operators ship ServiceMonitors written for platform monitoring, so
+# -- These operators ship ServiceMonitors written for platform monitoring, so
 # the platform Prometheus must be allowed to read this namespace or the
 # metrics are collected nowhere (MOC-issues #834).
+# @default -- See the individual settings below.
+# @section -- Installation
 namespaceLabels:
+  # -- Allow the platform Prometheus to read this namespace so ServiceMonitors are collected.
+  # @section -- Installation
   openshift.io/cluster-monitoring: "true"
 
+# -- Settings for operatorgroup.
+# @default -- See the individual settings below.
+# @section -- Installation
 operatorgroup:
+  # -- Whether the OperatorGroup targets its own namespace or all namespaces.
+  # @section -- Installation
   targetNamespaces: false
 
+# -- Settings for subscription.
+# @default -- See the individual settings below.
+# @section -- Installation
 subscription:
+  # -- Name of the operator Subscription.
+  # @section -- Installation
   name: metallb-operator
+  # -- Whether OLM installs operator upgrades automatically or waits for approval.
+  # @section -- Installation
   installPlanApproval: Automatic
+  # -- OLM catalog source that provides the operator.
+  # @section -- Installation
   source: redhat-operators
+  # -- Namespace containing the OLM catalog source.
+  # @section -- Installation
   sourceNamespace: openshift-marketplace
+  # -- OLM update channel for the operator subscription.
+  # @section -- Installation
   channel: stable
 
+# -- Settings for speaker tolerations.
+# @default -- See the individual settings below.
+# @section -- Speaker tolerations
 speakerTolerations:
   - operator: "Exists"
     effect: "NoSchedule"

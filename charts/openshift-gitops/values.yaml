@@ -1,62 +1,200 @@
+# Chart values documentation: see docs/contributing/chart-values-documentation.md.
+# Document every leaf with `# -- text`; group rows with `# @section -- Group`.
+
+# -- Namespace where the openshift-gitops resources are created.
+# @section -- Installation
 namespace: openshift-operators
 
+# -- Settings for subscription.
+# @default -- See the individual settings below.
+# @section -- Installation
 subscription:
+  # -- OLM update channel for the operator subscription.
+  # @section -- Installation
   channel: latest
+  # -- Name of the operator Subscription.
+  # @section -- Installation
   name: openshift-gitops-operator
+  # -- OLM catalog source that provides the operator.
+  # @section -- Installation
   source: redhat-operators
+  # -- Namespace containing the OLM catalog source.
+  # @section -- Installation
   sourceNamespace: openshift-marketplace
+  # -- Whether OLM installs operator upgrades automatically or waits for approval.
+  # @section -- Installation
   installPlanApproval: Automatic
 
+# -- Settings for application set.
+# @default -- See the individual settings below.
+# @section -- Application set
 applicationSet:
+  # -- Resource requests and limits for application set.
+  # @default -- See the individual settings below.
+  # @section -- Application set
   resources:
+    # -- Resource limits for application set.
+    # @default -- See the individual settings below.
+    # @section -- Application set
     limits:
+      # -- CPU limit for application set.
+      # @section -- Application set
       cpu: "2"
+      # -- Memory limit for application set.
+      # @section -- Application set
       memory: 1Gi
+    # -- Resource requests for application set.
+    # @default -- See the individual settings below.
+    # @section -- Application set
     requests:
+      # -- CPU request for application set.
+      # @section -- Application set
       cpu: 250m
+      # -- Memory request for application set.
+      # @section -- Application set
       memory: 512Mi
 
+# -- Settings for controller.
+# @default -- See the individual settings below.
+# @section -- Controller
 controller:
+  # -- Resource requests and limits for controller.
+  # @default -- See the individual settings below.
+  # @section -- Controller
   resources:
+    # -- Resource limits for controller.
+    # @default -- See the individual settings below.
+    # @section -- Controller
     limits:
+      # -- CPU limit for controller.
+      # @section -- Controller
       cpu: "2"
+      # -- Memory limit for controller.
+      # @section -- Controller
       memory: 2Gi
+    # -- Resource requests for controller.
+    # @default -- See the individual settings below.
+    # @section -- Controller
     requests:
+      # -- CPU request for controller.
+      # @section -- Controller
       cpu: 250m
+      # -- Memory request for controller.
+      # @section -- Controller
       memory: 1Gi
 
+# -- Settings for redis.
+# @default -- See the individual settings below.
+# @section -- Redis
 redis:
+  # -- Resource requests and limits for redis.
+  # @default -- See the individual settings below.
+  # @section -- Redis
   resources:
+    # -- Resource limits for redis.
+    # @default -- See the individual settings below.
+    # @section -- Redis
     limits:
+      # -- CPU limit for redis.
+      # @section -- Redis
       cpu: 500m
+      # -- Memory limit for redis.
+      # @section -- Redis
       memory: 256Mi
+    # -- Resource requests for redis.
+    # @default -- See the individual settings below.
+    # @section -- Redis
     requests:
+      # -- CPU request for redis.
+      # @section -- Redis
       cpu: 250m
+      # -- Memory request for redis.
+      # @section -- Redis
       memory: 128Mi
 
+# -- Settings for repo.
+# @default -- See the individual settings below.
+# @section -- Repo
 repo:
+  # -- Resource requests and limits for repo.
+  # @default -- See the individual settings below.
+  # @section -- Repo
   resources:
+    # -- Resource limits for repo.
+    # @default -- See the individual settings below.
+    # @section -- Repo
     limits:
+      # -- CPU limit for repo.
+      # @section -- Repo
       cpu: "1"
+      # -- Memory limit for repo.
+      # @section -- Repo
       memory: 1Gi
+    # -- Resource requests for repo.
+    # @default -- See the individual settings below.
+    # @section -- Repo
     requests:
+      # -- CPU request for repo.
+      # @section -- Repo
       cpu: 250m
+      # -- Memory request for repo.
+      # @section -- Repo
       memory: 256Mi
 
+# -- Settings for server.
+# @default -- See the individual settings below.
+# @section -- Server
 server:
+  # -- Resource requests and limits for server.
+  # @default -- See the individual settings below.
+  # @section -- Server
   resources:
+    # -- Resource limits for server.
+    # @default -- See the individual settings below.
+    # @section -- Server
     limits:
+      # -- CPU limit for server.
+      # @section -- Server
       cpu: 500m
+      # -- Memory limit for server.
+      # @section -- Server
       memory: 256Mi
+    # -- Resource requests for server.
+    # @default -- See the individual settings below.
+    # @section -- Server
     requests:
+      # -- CPU request for server.
+      # @section -- Server
       cpu: 125m
+      # -- Memory request for server.
+      # @section -- Server
       memory: 128Mi
 
+# -- Settings for dex.
+# @default -- See the individual settings below.
+# @section -- Dex
 dex:
+  # -- Resource requests and limits for dex.
+  # @default -- See the individual settings below.
+  # @section -- Dex
   resources:
+    # -- Resource limits for dex.
+    # @default -- See the individual settings below.
+    # @section -- Dex
     limits:
+      # -- CPU limit for dex.
+      # @section -- Dex
       cpu: 500m
+      # -- Memory limit for dex.
+      # @section -- Dex
       memory: 256Mi
+    # -- Resource requests for dex.
+    # @default -- See the individual settings below.
+    # @section -- Dex
     requests:
+      # -- CPU request for dex.
+      # @section -- Dex
       cpu: 250m
+      # -- Memory request for dex.
+      # @section -- Dex
       memory: 128Mi

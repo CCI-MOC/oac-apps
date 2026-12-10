@@ -1,34 +1,89 @@
+# Chart values documentation: see docs/contributing/chart-values-documentation.md.
+# Document every leaf with `# -- text`; group rows with `# @section -- Group`.
+
+# -- Namespace where the object-storage-certificate resources are created.
+# @section -- Installation
 namespace: object-storage-certificate
 
+# -- Settings for aws.
+# @default -- See the individual settings below.
+# @section -- Aws
 aws:
-  # ARN of the IAM role associated with the ServiceAccount (required).
+  # -- ARN of the IAM role associated with the ServiceAccount (required).
+  # @section -- Aws
   roleArn: ""
+  # -- AWS region used by aws.
+  # @section -- Aws
   region: us-east-1
-  # Route53 hosted zone ID for massopen.cloud (required).
+  # -- Route53 hosted zone ID for massopen.cloud (required).
+  # @section -- Aws
   hostedZoneID: ""
 
+# -- Settings for letsencrypt.
+# @default -- See the individual settings below.
+# @section -- Letsencrypt
 letsencrypt:
+  # -- ACME directory URL used by the Let's Encrypt Issuer. Defaults to the
+  # staging endpoint; use the production directory before issuing the real
+  # certificate.
+  # @section -- Letsencrypt
   server: https://acme-staging-v02.api.letsencrypt.org/directory
+  # -- Contact email registered for certificate expiry and revocation notices.
+  # @section -- Letsencrypt
   email: ""
 
-# Location of the cert-manager controller ServiceAccount. It is granted
+# -- Location of the cert-manager controller ServiceAccount. It is granted
 # permission to request tokens for the object-storage-certificate ServiceAccount
 # so the Route53 DNS-01 solver can authenticate to AWS.
+# @default -- See the individual settings below.
+# @section -- Cert manager
 certManager:
+  # -- Namespace where the object-storage-certificate resources are created.
+  # @section -- Cert manager
   namespace: cert-manager
+  # -- cert-manager controller ServiceAccount granted permission to mint tokens
+  # for the object-storage-certificate ServiceAccount, so the Route53 DNS-01
+  # solver can authenticate to AWS.
+  # @section -- Cert manager
   serviceAccountName: cert-manager
 
+# -- Settings for certificate.
+# @default -- See the individual settings below.
+# @section -- Certificate
 certificate:
+  # -- DNS name the certificate is issued for; it must be in the Route53 hosted
+  # zone and be the name clients use.
+  # @section -- Certificate
   dnsName: storage.massopen.cloud
+  # -- Name of the Kubernetes Secret holding certificate credentials.
+  # @section -- Certificate
   secretName: object-storage-certificate
+  # -- Requested lifetime for certificate.
+  # @section -- Certificate
   duration: 2160h
+  # -- How long before expiry certificate is renewed.
+  # @section -- Certificate
   renewBefore: 360h
 
-# Push the generated certificate back to AWS Secrets Manager via
+# -- Push the generated certificate back to AWS Secrets Manager via
 # external-secrets.
+# @default -- See the individual settings below.
+# @section -- Push secret
 pushSecret:
+  # -- Whether push secret is enabled.
+  # @section -- Push secret
   enabled: true
+  # -- Secrets Manager key holding the push secret value.
+  # @section -- Push secret
   remoteKey: cluster/common/object-storage-proxy/certificate
+  # -- Settings for secret store.
+  # @default -- See the individual settings below.
+  # @section -- Push secret
   secretStore:
+    # -- Name of secret store.
+    # @section -- Push secret
     name: aws-secrets-manager
+    # -- Kind of the secret store that receives the certificate:
+    # `ClusterSecretStore` (default) or `SecretStore`.
+    # @section -- Push secret
     kind: ClusterSecretStore

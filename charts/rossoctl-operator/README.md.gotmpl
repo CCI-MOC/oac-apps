@@ -1,0 +1,11 @@
+<!-- Chart values documentation: docs/contributing/chart-values-documentation.md -->
+
+{{ template "chart.header" . }}
+
+{{ template "chart.description" . }}
+
+The operator subchart renders everything into .Release.Namespace, which ArgoCD
+takes from the Application's destination namespace. Keep this in sync with the
+destination namespace set by the rossoctl-clusters ApplicationSet.
+
+{{ template "chart.valuesSection" . }}

@@ -1,19 +1,44 @@
+# Chart values documentation: see docs/contributing/chart-values-documentation.md.
+# Document every leaf with `# -- text`; group rows with `# @section -- Group`.
+
+# -- Settings for ingress controller.
+# @default -- See the individual settings below.
+# @section -- Ingress controller
 ingressController:
+  # -- Whether ingress controller is enabled.
+  # @section -- Ingress controller
   enabled: false
+  # -- Domain served by the dedicated `hosted-clusters` IngressController, e.g.
+  # `apps.example.com`. Required when the controller is enabled.
+  # @section -- Ingress controller
   domain: ""
+  # -- Number of ingress controller replicas.
+  # @section -- Ingress controller
   replicas: 2
-  # Addresses for the MetalLB pool that pins the dedicated router's
+  # -- Addresses for the MetalLB pool that pins the dedicated router's
   # LoadBalancer service (see templates/ingress-addresspool.yaml). Required
   # when enabled. Accepts any MetalLB address form (CIDR or range), e.g.
   # ["10.20.3.10/32"].
+  # @section -- Ingress controller
   addresses: []
-  # Set to "WildcardsAllowed" to allow wildcard routes on the hosted-clusters
+  # -- Set to "WildcardsAllowed" to allow wildcard routes on the hosted-clusters
   # IngressController. Omit or leave empty to use the default ("WildcardsDisallowed").
+  # @section -- Ingress controller
   wildcardPolicy: ""
 
+# -- Settings for ssh key.
+# @default -- See the individual settings below.
+# @section -- Ssh key
 sshKey:
+  # -- Secrets Manager key holding the SSH key.
+  # @section -- Ssh key
   aws_secret_name: ""
 
+# -- Hypervisor clusters whose kubeconfigs are copied from AWS Secrets Manager
+# into `clusters/<name>-kubeconfig` Secrets. Each entry needs `name` and
+# `awsSecretKey`; `property` defaults to `adminKubeconfig`, and set it to empty
+# for a bare kubeconfig.
+# @section -- Configuration
 hypervisorClusters: []
 # - name: hypervisor-workload0
 #   awsSecretKey: cluster/<hub>/hostedcluster/hypervisor-workload0/kubeadmin
@@ -21,7 +46,11 @@ hypervisorClusters: []
 #   # bare kubeconfig, like a spoke cluster's. Default adminKubeconfig.
 #   property: adminKubeconfig
 
-# Instructs hypershift operator to collect metrics of all control plane
+# -- Instructs hypershift operator to collect metrics of all control plane
 # components of a hosted cluster
+# @default -- See the individual settings below.
+# @section -- Metrics set
 metricsSet:
+  # -- Whether metrics set is enabled.
+  # @section -- Metrics set
   enabled: true

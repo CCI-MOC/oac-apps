@@ -1,0 +1,18 @@
+<!-- Chart values documentation: docs/contributing/chart-values-documentation.md -->
+
+{{ template "chart.header" . }}
+
+{{ template "chart.description" . }}
+
+Red Hat Trusted Artifact Signer: Sigstore, as Fulcio, Rekor, Trillian,
+a certificate transparency log, TUF and a timestamp authority.
+
+Why this and not the rest of the developer suite: rhtas-operator v1.5.1
+declares features.operators.openshift.io/fips-compliant=true, and so does
+the Pipelines operator. The other two parts, rhtpa-operator and rhdh,
+declare false -- trustd is Rust with bundled aws-lc and the portal image
+carries a non-certified OpenSSL. Installing something flagged non-FIPS on
+a cluster whose purpose is the FIPS claim undercuts the claim, so this
+chart covers the signing half only (compliance/RHADS-PLAN.md).
+
+{{ template "chart.valuesSection" . }}
