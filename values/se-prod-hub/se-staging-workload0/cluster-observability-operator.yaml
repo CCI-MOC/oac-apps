@@ -1,0 +1,5 @@
+capacityDashboard:
+  perses:
+    enabled: false
+  console:
+    enabled: false

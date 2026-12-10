@@ -1,0 +1,5 @@
+gateways:
+  - name: se-gateway
+    namespace: se-gateway
+    createNamespace: true
+    hostname: se-gateway.apps.se-staging-workload0.se.massopen.cloud

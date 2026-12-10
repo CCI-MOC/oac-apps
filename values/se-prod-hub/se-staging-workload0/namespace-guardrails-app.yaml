@@ -1,0 +1,243 @@
+# se-staging-workload0's own namespaces; the shared ones are in
+# hosted-clusters/namespace-guardrails-app.yaml.
+_quota: &smallQuota
+  pods: '10'
+  services: '5'
+  persistentvolumeclaims: '2'
+  requests.storage: 20Gi
+  services.nodeports: '0'
+  services.loadbalancers: '0'
+
+guardrails:
+  se-staging-workload0:
+    ingress: {}
+    egress: {}
+    quota: *smallQuota
+  open-cluster-management-se-staging-workload0:
+    ingress: {}
+    egress: {}
+    quota: *smallQuota
+  nfs-tls:
+    ingress: {}
+    egress: {}
+    quota:
+      pods: '10'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '5'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  # TODO: confirm FlashBlade management IP reachable from this realm.
+  portworx:
+    ingress:
+      hostNetworkPorts: [9443]
+      monitoringPorts: [8999, 9091]
+    egress:
+      apiAndDns: true
+    extraPolicies:
+      - name: allow-egress-flashblade-management
+        spec:
+          podSelector: {}
+          policyTypes: [Egress]
+          egress:
+            - to:
+                - ipBlock: {cidr: 10.3.11.50/32}
+              ports:
+                - {port: 443, protocol: TCP}
+      - name: allow-egress-operator-https
+        spec:
+          podSelector:
+            matchLabels:
+              name: portworx-operator
+          policyTypes: [Egress]
+          egress:
+            - ports:
+                - {port: 443, protocol: TCP}
+    quota:
+      pods: '15'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '10'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  object-storage-proxy:
+    ingress: {}
+    egress: {}
+    extraPolicies:
+      - name: allow-egress-flashblade-s3
+        spec:
+          podSelector: {}
+          policyTypes: [Egress]
+          egress:
+            - to:
+                - ipBlock: {cidr: 10.9.19.10/32}
+              ports:
+                - {port: 80, protocol: TCP}
+                - {port: 443, protocol: TCP}
+    quota:
+      pods: '10'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '5'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  se-staging-workload0-hypervisor-upgrade:
+    ingress: {}
+    quota: *smallQuota
+  assisted-installer:
+    ingress: {}
+    egress:
+      apiAndDns: true
+    extraPolicies:
+      - name: allow-egress-hub-apps
+        spec:
+          podSelector: {}
+          policyTypes: [Egress]
+          egress:
+            - to:
+                - ipBlock: {cidr: 10.20.33.12/32}
+              ports:
+                - {port: 443, protocol: TCP}
+    quota: *smallQuota
+  container-object-storage-system:
+    ingress: {}
+    egress:
+      apiAndDns: true
+    quota:
+      pods: '10'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '5'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  kuadrant-system:
+    egress:
+      apiAndDns: true
+      sameNamespace: true
+    ingress:
+      sameNamespace: true
+    extraPolicies:
+      - name: allow-egress-authorino-oidc
+        spec:
+          podSelector:
+            matchLabels:
+              authorino-resource: authorino
+              control-plane: controller-manager
+          policyTypes: [Egress]
+          egress:
+            - ports:
+                - {port: 443, protocol: TCP}
+      - name: allow-gateway-ext-authz
+        spec:
+          podSelector:
+            matchLabels:
+              authorino-resource: authorino
+              control-plane: controller-manager
+          policyTypes: [Ingress]
+          ingress:
+            - from:
+                - namespaceSelector:
+                    matchLabels:
+                      kubernetes.io/metadata.name: se-gateway
+              ports:
+                - {port: 50051, protocol: TCP}
+      - name: allow-gateway-ratelimit
+        spec:
+          podSelector:
+            matchLabels:
+              app: limitador
+              limitador-resource: limitador
+          policyTypes: [Ingress]
+          ingress:
+            - from:
+                - namespaceSelector:
+                    matchLabels:
+                      kubernetes.io/metadata.name: se-gateway
+              ports:
+                - {port: 8081, protocol: TCP}
+      - name: allow-gateway-wasm
+        spec:
+          podSelector:
+            matchLabels:
+              app: kuadrant
+              control-plane: controller-manager
+          policyTypes: [Ingress]
+          ingress:
+            - from:
+                - namespaceSelector:
+                    matchLabels:
+                      kubernetes.io/metadata.name: se-gateway
+              ports:
+                - {port: 8082, protocol: TCP}
+      - name: allow-console-plugin
+        spec:
+          podSelector:
+            matchLabels:
+              app: kuadrant-console-plugin
+          policyTypes: [Ingress]
+          ingress:
+            - from:
+                - namespaceSelector:
+                    matchLabels:
+                      kubernetes.io/metadata.name: openshift-console
+              ports:
+                - {port: 9443, protocol: TCP}
+    quota:
+      pods: '20'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '20'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  se-gateway:
+    egress:
+      apiAndDns: true
+      sameNamespace: true
+    extraPolicies:
+      - name: allow-egress-istiod
+        spec:
+          podSelector: {}
+          policyTypes: [Egress]
+          egress:
+            - to:
+                - namespaceSelector:
+                    matchLabels:
+                      kubernetes.io/metadata.name: openshift-ingress
+              ports:
+                - {port: 15012, protocol: TCP}
+      - name: allow-egress-kuadrant
+        spec:
+          podSelector: {}
+          policyTypes: [Egress]
+          egress:
+            - to:
+                - namespaceSelector:
+                    matchLabels:
+                      kubernetes.io/metadata.name: kuadrant-system
+              ports:
+                - {port: 50051, protocol: TCP}
+                - {port: 8081, protocol: TCP}
+                - {port: 8082, protocol: TCP}
+    ingress:
+      sameNamespace: true
+      routerPorts: [443]
+    quota:
+      pods: '10'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '10'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  patch-operator:
+    ingress:
+      hostNetworkPorts: [9443]
+      monitoringPorts: [8443]
+    egress:
+      apiAndDns: true
+    quota:
+      pods: '10'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '10'
+      services.nodeports: '0'
+      services.loadbalancers: '0'

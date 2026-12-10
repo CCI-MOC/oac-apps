@@ -1,4 +1,4 @@
-baseDomain: hcp.hub.se.massopen.cloud
+baseDomain: se.massopen.cloud
 managementCluster: se-prod-hub
 
 hcpInternalDomain: hcp-int.hub.se.massopen.cloud

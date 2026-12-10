@@ -1,0 +1,12 @@
+systemUseNotice:
+  enabled: true
+  banner: "SE-STAGING-WORKLOAD0: authorized use only."
+  motd: |
+    SE-STAGING-WORKLOAD0
+    This is a staging cluster on se-prod-hub. Use is limited to
+    authorized users.
+imageConfig:
+  enabled: false
+
+olm:
+  disableCopiedCSVs: true
