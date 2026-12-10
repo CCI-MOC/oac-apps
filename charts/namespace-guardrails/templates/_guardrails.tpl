@@ -23,6 +23,10 @@ Per namespace, every key is optional:
               routerPorts: [...]           from the IngressController (Routes)
   egress:   default-deny egress plus
               apiAndDns: true              API server and DNS
+              withApiAndDns: [...]         egress rules (to/ports) put in the same
+                                           policy as the API and DNS allow, for
+                                           traffic Argo needs at that moment
+                                           (see the policy's comment)
               sameNamespace: true          pods in the namespace
   extraPolicies: list of {name, spec}, rendered verbatim.
 Omit ingress or egress to leave that direction alone (for example where
@@ -188,12 +192,19 @@ metadata:
     # namespace's pods, so an extra egress allow applied first cuts them off
     # from the API server and DNS; on a managed cluster that includes ACM's
     # cluster-proxy agent, Argo's only way in, and the sync cannot finish.
+    # What that agent needs besides the API server, its tunnel to the hub,
+    # goes in this same policy (withApiAndDns) and not in an extra policy
+    # at wave 0: in the gap between the two the tunnel drops, Argo cannot
+    # reach the cluster, and wave 0 never applies.
     argocd.argoproj.io/sync-wave: "-1"
 spec:
   podSelector: {}
   policyTypes: [Egress]
   egress:
     {{- include "namespace-guardrails.apiAndDns" $ | nindent 4 }}
+    {{- with $e.withApiAndDns }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
 {{- end }}
 {{- if $e.sameNamespace }}
 ---
