@@ -21,6 +21,13 @@ ingress:
 dns:
   enabled: true
   autoGenerate: true
+  records:
+    - name: api
+      hostname: api.se-staging-workload0.se.massopen.cloud
+      target: "10.20.33.13"
+    - name: api-int
+      hostname: api-int.se-staging-workload0.se.massopen.cloud
+      target: "10.20.33.13"
 
 nodePools:
   - name: worker
