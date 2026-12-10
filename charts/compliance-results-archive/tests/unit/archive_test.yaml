@@ -1,0 +1,49 @@
+suite: compliance-results-archive
+values:
+  - ../../ci/test-values.yaml
+templates:
+  - templates/cronjob.yaml
+  - templates/bucket.yaml
+tests:
+  - it: renders a nightly CronJob that keeps the stated retention
+    template: templates/cronjob.yaml
+    documentIndex: 3
+    asserts:
+      - isKind: {of: CronJob}
+      - equal:
+          path: spec.schedule
+          value: "30 2 * * *"
+      - contains:
+          path: spec.jobTemplate.spec.template.spec.containers[0].env
+          content: {name: RETENTION_DAYS, value: "13"}
+  - it: mounts each raw-result claim read-only
+    template: templates/cronjob.yaml
+    documentIndex: 3
+    asserts:
+      - contains:
+          path: spec.jobTemplate.spec.template.spec.volumes
+          content: {name: raw-nist-ocp4-cis, persistentVolumeClaim: {claimName: nist-ocp4-cis, readOnly: true}}
+      - contains:
+          path: spec.jobTemplate.spec.template.spec.containers[0].volumeMounts
+          content: {name: raw-nist-ocp4-cis, mountPath: /raw/nist-ocp4-cis, readOnly: true}
+  - it: runs unprivileged
+    template: templates/cronjob.yaml
+    documentIndex: 3
+    asserts:
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.securityContext.runAsNonRoot
+          value: true
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.containers[0].securityContext.allowPrivilegeEscalation
+          value: false
+  - it: fails without an image
+    template: templates/cronjob.yaml
+    set: {image: ""}
+    asserts:
+      - failedTemplate: {}
+  - it: asks COSI for a bucket
+    template: templates/bucket.yaml
+    documentIndex: 0
+    asserts:
+      - isKind: {of: BucketClaim}
+      - equal: {path: spec.bucketClassName, value: test-class}

@@ -821,6 +821,9 @@ guardrails:
                 - namespaceSelector:
                     matchLabels:
                       kubernetes.io/metadata.name: quay
+                - namespaceSelector:
+                    matchLabels:
+                      kubernetes.io/metadata.name: openshift-compliance
               ports:
                 - {protocol: TCP, port: 8443}
                 - {protocol: TCP, port: 8080}

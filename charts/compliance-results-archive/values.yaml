@@ -1,0 +1,34 @@
+# Nightly copy of this cluster's Compliance Operator results to a bucket on its
+# object storage (800-53 AU-11, MOC-issues #775). The operator itself keeps the
+# last few raw results per suite on the cluster; this puts a copy outside the
+# operator's namespace, and enforces a stated retention period.
+#
+# What is copied each night, under <cluster>/<UTC date>/ in the bucket:
+#   results.tar.gz   ComplianceCheckResults, ComplianceScans, ComplianceSuites
+#                    and ComplianceRemediations as JSON
+#   raw-<pvc>.tar.gz the raw ARF results of each PVC in rawResultClaims
+# Objects whose date is older than retentionDays are deleted after the copy.
+namespace: openshift-compliance
+
+# The cluster's name, the first path segment in the bucket.
+cluster: ""
+
+# Retention period in days, chosen 2026-12-10 (MOC-issues #775).
+retentionDays: 13
+
+# 02:30 UTC: after the 01:00 scans have finished.
+schedule: "30 2 * * *"
+
+# The release payload's cli image, by digest (oc adm release info --image-for=cli);
+# it supplies oc, curl (with --aws-sigv4), tar and coreutils.
+image: ""
+
+# The PVCs the Compliance Operator keeps raw results in, one per suite scan
+# (oc get pvc -n openshift-compliance). They are mounted read-only.
+rawResultClaims: []
+
+bucket:
+  name: compliance-results
+  bucketClassName: ""
+  bucketAccessClassName: ""
+  secretName: compliance-results-s3

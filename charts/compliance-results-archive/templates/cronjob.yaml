@@ -1,0 +1,149 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: results-archive
+  namespace: {{ .Values.namespace }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: results-archive
+  namespace: {{ .Values.namespace }}
+rules:
+  - apiGroups: ["compliance.openshift.io"]
+    resources: [compliancecheckresults, compliancescans, compliancesuites, complianceremediations]
+    verbs: [get, list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: results-archive
+  namespace: {{ .Values.namespace }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: results-archive
+subjects:
+  - kind: ServiceAccount
+    name: results-archive
+    namespace: {{ .Values.namespace }}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: results-archive
+  namespace: {{ .Values.namespace }}
+spec:
+  schedule: {{ .Values.schedule | quote }}
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 5
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 3600
+      template:
+        spec:
+          serviceAccountName: results-archive
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: archive
+              image: {{ required "image is required (oc adm release info --image-for=cli)" .Values.image }}
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: [ALL]
+              resources:
+                requests: {cpu: 100m, memory: 256Mi}
+                limits: {cpu: "1", memory: 1Gi}
+              env:
+                - name: CLUSTER
+                  value: {{ required "cluster is required" .Values.cluster | quote }}
+                - name: NS
+                  value: {{ .Values.namespace | quote }}
+                - name: RETENTION_DAYS
+                  value: {{ .Values.retentionDays | quote }}
+                - name: CLAIMS
+                  value: {{ .Values.rawResultClaims | join " " | quote }}
+                - name: ENDPOINT
+                  valueFrom: {secretKeyRef: {name: {{ .Values.bucket.secretName }}, key: endpoint}}
+                - name: BUCKET
+                  valueFrom: {secretKeyRef: {name: {{ .Values.bucket.secretName }}, key: bucket}}
+                - name: ACCESS_KEY
+                  valueFrom: {secretKeyRef: {name: {{ .Values.bucket.secretName }}, key: access_key_id}}
+                - name: SECRET_KEY
+                  valueFrom: {secretKeyRef: {name: {{ .Values.bucket.secretName }}, key: access_key_secret}}
+              command: ["/bin/bash", "-c"]
+              args:
+                - |
+                  set -euo pipefail
+                  day=$(date -u +%F)
+                  work=$(mktemp -d -p /work)
+                  trap 'rm -rf "$work"' EXIT
+
+                  # s3 METHOD KEY [FILE] [QUERY]: AWS SigV4 for S3 signed here with openssl, because
+                  # curl 7.76's --aws-sigv4 hashes a body only up to its first NUL byte.
+                  hmac() { openssl dgst -sha256 -mac HMAC -macopt "$1" -binary | od -An -vtx1 | tr -d ' \n'; }
+                  s3() {
+                    local m=$1 k=$2 f=${3:-} q=${4:-} h amz ds host scope creq sts sig kd kr ks kk
+                    if [ -n "$f" ]; then h=$(sha256sum "$f" | cut -d' ' -f1); else h=$(printf '' | sha256sum | cut -d' ' -f1); fi
+                    amz=$(date -u +%Y%m%dT%H%M%SZ); ds=${amz:0:8}; host=${ENDPOINT#https://}
+                    scope="$ds/us-east-1/s3/aws4_request"
+                    creq=$(printf '%s\n/%s/%s\n%s\nhost:%s\nx-amz-content-sha256:%s\nx-amz-date:%s\n\nhost;x-amz-content-sha256;x-amz-date\n%s' "$m" "$BUCKET" "$k" "$q" "$host" "$h" "$amz" "$h")
+                    sts=$(printf 'AWS4-HMAC-SHA256\n%s\n%s\n%s' "$amz" "$scope" "$(printf '%s' "$creq" | sha256sum | cut -d' ' -f1)")
+                    kd=$(printf '%s' "$ds" | hmac "key:AWS4${SECRET_KEY}")
+                    kr=$(printf 'us-east-1' | hmac "hexkey:$kd")
+                    ks=$(printf 's3' | hmac "hexkey:$kr")
+                    kk=$(printf 'aws4_request' | hmac "hexkey:$ks")
+                    sig=$(printf '%s' "$sts" | hmac "hexkey:$kk")
+                    curl -sS --fail -X "$m" -H "Expect:" -H "x-amz-date: $amz" -H "x-amz-content-sha256: $h" \
+                      -H "Authorization: AWS4-HMAC-SHA256 Credential=${ACCESS_KEY}/${scope}, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=${sig}" \
+                      ${f:+-T "$f"} "${ENDPOINT}/${BUCKET}/${k}${q:+?$q}"
+                  }
+
+                  echo "== results for ${CLUSTER} on ${day}"
+                  oc get compliancecheckresults,compliancescans,compliancesuites,complianceremediations \
+                    -n "$NS" -o json > "$work/results.json"
+                  tar -C "$work" -czf "$work/results.tar.gz" results.json
+                  s3 PUT "${CLUSTER}/${day}/results.tar.gz" "$work/results.tar.gz"
+                  echo "uploaded results.tar.gz ($(du -h "$work/results.tar.gz" | cut -f1))"
+
+                  for c in $CLAIMS; do
+                    tar -C "/raw/$c" -czf "$work/raw-$c.tar.gz" .
+                    s3 PUT "${CLUSTER}/${day}/raw-$c.tar.gz" "$work/raw-$c.tar.gz"
+                    echo "uploaded raw-$c.tar.gz ($(du -h "$work/raw-$c.tar.gz" | cut -f1))"
+                  done
+
+                  # Retention: delete objects under this cluster's prefix dated before the cutoff.
+                  cutoff=$(date -u -d "-${RETENTION_DAYS} days" +%F)
+                  s3 GET "" "" "list-type=2&prefix=${CLUSTER}%2F" > "$work/list.xml"
+                  deleted=0
+                  for key in $(grep -o '<Key>[^<]*</Key>' "$work/list.xml" | sed 's#</\?Key>##g'); do
+                    d=$(echo "$key" | cut -d/ -f2)
+                    if [[ "$d" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] && [[ "$d" < "$cutoff" ]]; then
+                      s3 DELETE "$key"; deleted=$((deleted + 1))
+                    fi
+                  done
+                  echo "== deleted ${deleted} objects dated before ${cutoff}"
+              volumeMounts:
+                - name: work
+                  mountPath: /work
+                {{- range .Values.rawResultClaims }}
+                - name: raw-{{ . }}
+                  mountPath: /raw/{{ . }}
+                  readOnly: true
+                {{- end }}
+          volumes:
+            - name: work
+              emptyDir: {}
+            {{- range .Values.rawResultClaims }}
+            - name: raw-{{ . }}
+              persistentVolumeClaim:
+                claimName: {{ . }}
+                readOnly: true
+            {{- end }}
