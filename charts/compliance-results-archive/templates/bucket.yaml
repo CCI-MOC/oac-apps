@@ -1,3 +1,4 @@
+{{- if .Values.enabled }}
 # A bucket on the cluster's object storage (COSI) and a secret with its S3
 # settings, built from the credentials COSI writes, as audit-logging does.
 apiVersion: objectstorage.k8s.io/v1alpha1
@@ -109,3 +110,4 @@ spec:
       remoteRef:
         key: bucketclaim-{{ .Values.bucket.name }}
         property: BucketInfo
+{{- end }}

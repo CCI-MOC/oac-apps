@@ -8,6 +8,11 @@
 #                    and ComplianceRemediations as JSON
 #   raw-<pvc>.tar.gz the raw ARF results of each PVC in rawResultClaims
 # Objects whose date is older than retentionDays are deleted after the copy.
+# Off unless a hub's values turn it on: the hub-components-compliance list
+# applies this chart to every compliant hub, and one without a bucket class
+# and a cli image has nothing to render.
+enabled: false
+
 namespace: openshift-compliance
 
 # The cluster's name, the first path segment in the bucket.
