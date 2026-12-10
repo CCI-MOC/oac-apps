@@ -1,9 +1,20 @@
+# Chart values documentation: see docs/contributing/chart-values-documentation.md.
+# Document every leaf with `# -- text`; group rows with `# @section -- Group`.
+
+# -- Namespace where ACM Observability resources are installed.
+# @section -- Installation
 namespace: open-cluster-management-observability
 
-# Metrics MCO does not collect by default. The DCGM exporter already runs,
+# -- Metrics MCO does not collect by default. The DCGM exporter already runs,
 # charts/nvidia-gpu-operator starts it on the gpu-clusters placement.
+# @default -- See the individual settings below.
+# @section -- Metrics
 customAllowlist:
+  # -- Whether to add the MOC metrics allowlist on top of MCO's defaults.
+  # @section -- Metrics
   enabled: true
+  # -- Metric names MCO should collect in addition to its default allowlist.
+  # @section -- Metrics
   names:
     - DCGM_FI_DEV_GPU_UTIL
     - DCGM_FI_DEV_FB_USED
@@ -44,7 +55,8 @@ customAllowlist:
     - mco_unavailable_machine_count
     - mco_updated_machine_count
     - node_network_transmit_errs_total
-  # Scraped by user workload monitoring, so they need the uwl key.
+  # -- Scraped by user workload monitoring, so they need the uwl key.
+  # @section -- Metrics
   uwlNames:
     - certmanager_certificate_ready_status
     - certmanager_certificate_expiration_timestamp_seconds
@@ -67,8 +79,9 @@ customAllowlist:
     - px_csi_nodeunstagevolume_latency_ms_bucket
     - px_csi_nodeunstagevolume_latency_ms_count
     - px_csi_nodeunstagevolume_latency_ms_sum
-  # vllm names its metrics per model, so a list would go stale with the next
+  # -- vllm names its metrics per model, so a list would go stale with the next
   # deployment.
+  # @section -- Metrics
   matches:
     - __name__=~"^vllm:.*"
     # Package temperature and real disks, not every core and every tmpfs.
@@ -77,26 +90,50 @@ customAllowlist:
     # All of DCGM; the three billing ones stay in names in case this fails.
     - __name__=~"^DCGM_.*"
 
-# Node state and reboots of the hub's fleet, in the MCO Grafana.
+# -- Node state and reboots of the hub's fleet, in the MCO Grafana.
+# @default -- See the individual settings below.
+# @section -- Dashboards
 hardwareDashboard:
+  # -- Whether to deploy the hub hardware dashboard.
+  # @section -- Dashboards
   enabled: true
 
-# Slack receivers for the ACM Alertmanager.
+# -- Slack receivers for the ACM Alertmanager. Opt-in: default receiver drops all alerts.
 # alerts1 = broad, alerts2 = filtered subset, to compare routing during test phase.
 # alerts4 = catch-all for alerts that match no route.
+# @default -- See the individual settings below.
+# @section -- Alerting
 alertmanager:
+  # -- Whether to configure Slack receivers in the ACM Alertmanager; the default receiver drops alerts.
+  # @section -- Alerting
   enabled: false
   alerts1:
+    # -- Secrets Manager key holding the Slack webhook for the broad alerts1 receiver.
+    # @section -- Alerting
     awsKey: cluster/common/alertmanager/slack-test-alerts1
+    # -- Slack channel for the broad alerts1 receiver.
+    # @section -- Alerting
     channel: "#moc_2_0_test_alerts1"
   alerts2:
+    # -- Secrets Manager key holding the Slack webhook for the filtered alerts2 test receiver.
+    # @section -- Alerting
     awsKey: cluster/common/alertmanager/slack-test-alerts2
+    # -- Slack channel for the filtered alerts2 test receiver.
+    # @section -- Alerting
     channel: "#moc_2_0_test_alerts2"
   alerts4:
+    # -- Secrets Manager key holding the Slack webhook for the catch-all alerts4 receiver.
+    # @section -- Alerting
     awsKey: cluster/common/alertmanager/slack-test-alerts4
+    # -- Slack channel for the catch-all alerts4 receiver.
+    # @section -- Alerting
     channel: "#moc_2_0_test_alerts4"
 
-# Custom alert rules for Thanos Ruler (ported from MOC 1.0).
+# -- Custom alert rules for Thanos Ruler (ported from MOC 1.0).
 # Excludes OPE/RHODS-specific groups.
+# @default -- See the individual settings below.
+# @section -- Alerting
 customRules:
+  # -- Whether to deploy the MOC custom Thanos Ruler alert rules.
+  # @section -- Alerting
   enabled: false

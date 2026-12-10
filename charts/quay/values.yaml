@@ -1,57 +1,91 @@
-# Red Hat Quay on the hub, as a registry the compliant clusters can pull
-# from without reaching the Internet (MOC-issues #812).
-#
-# Off by default. The ApplicationSet that carries this chart is gated on a
-# hub being marked compliant, and this flag gates it again, so the chart
-# renders nothing until a hub's values file turns it on. Quay is a large
-# install -- an operator, a registry, two Postgres instances and Clair --
-# and it should never arrive on a hub by accident.
+# Chart values documentation: see docs/contributing/chart-values-documentation.md.
+# Document every leaf with `# -- text`; group rows with `# @section -- Group`.
+
+# -- Whether to deploy Quay on this hub. Off by default because Quay is a large install and the ApplicationSet is gated separately.
+# @section -- Installation
 enabled: false
 
+# -- Namespace where the Quay operator and registry are installed.
+# @section -- Installation
 namespace: quay
 
-# Quay ships ServiceMonitors written for platform monitoring, so the
+# -- Quay ships ServiceMonitors written for platform monitoring, so the
 # platform Prometheus must be allowed to read this namespace or the metrics
 # are collected nowhere (MOC-issues #834).
+# @default -- See the individual settings below.
+# @section -- Installation
 namespaceLabels:
+  # -- Allow the platform Prometheus to read this namespace so Quay's ServiceMonitors are scraped.
+  # @section -- Installation
   openshift.io/cluster-monitoring: "true"
 
 operatorgroup:
+  # -- Whether the OperatorGroup targets only its own namespace, matching Quay's namespace-scoped install.
+  # @section -- Installation
   targetNamespaces: true
 
-# quay-operator 5.0.0 on the stable-5.0 channel declares
+# -- quay-operator 5.0.0 on the stable-5.0 channel declares
 # features.operators.openshift.io/fips-compliant=true, which is what
 # MOC-issues #812 asks for. It also declares disconnected and proxy-aware.
+# @default -- See the individual settings below.
+# @section -- Installation
 subscription:
+  # -- OLM channel for the Quay operator; stable-5.0 is the FIPS-compliant 5.0 line.
+  # @section -- Installation
   channel: stable-5.0
+  # -- Name of the Quay operator Subscription.
+  # @section -- Installation
   name: quay-operator
+  # -- OLM catalog source that provides the Quay operator.
+  # @section -- Installation
   source: redhat-operators
+  # -- Namespace containing the catalog source.
+  # @section -- Installation
   sourceNamespace: openshift-marketplace
+  # -- Whether OLM installs operator upgrades automatically or waits for approval.
+  # @section -- Installation
   installPlanApproval: Automatic
 
+# -- The Quay registry instance, its storage, identity provider, and operator-managed components.
+# @default -- See the individual settings below.
+# @section -- Registry
 registry:
+  # -- Name of the Quay registry and prefix for the resources the operator creates.
+  # @section -- Registry
   name: moc-quay
 
-  # Object storage is deliberately unmanaged. The operator's managed
+  # -- Object storage is deliberately unmanaged. The operator's managed
   # objectstorage component wants ODF/NooBaa, which this cluster does not
   # run; instead Quay is pointed at the FlashBlade through the in-cluster
   # object-storage-proxy, the same S3 endpoint LokiStack and ACM
   # observability already use.
+  # @default -- See the individual settings below.
+  # @section -- Registry
   storage:
+    # -- COSI BucketClass used to provision the registry's object-storage bucket.
+    # @section -- Registry
     bucketClassName: fb-bucket
+    # -- COSI BucketAccessClass used to request access to that bucket.
+    # @section -- Registry
     bucketAccessClassName: fb-access-rw
-    # The config bundle the operator reads. Built by External Secrets from
+    # -- The config bundle the operator reads. Built by External Secrets from
     # the credentials COSI writes, so no key is ever committed.
+    # @section -- Registry
     configBundleSecret: quay-config-bundle
-    # Quay's RadosGWStorage driver speaks plain S3 against a named host,
+    # -- Quay's RadosGWStorage driver speaks plain S3 against a named host,
     # which is what the proxy serves. The endpoint's certificate comes from
     # letsencrypt-prod-dns01, so it is publicly trusted and Quay needs no
     # extra CA.
+    # @section -- Registry
     port: 443
+    # -- Whether Quay connects to object storage over TLS.
+    # @section -- Registry
     isSecure: true
+    # -- Object-storage path prefix where Quay stores registry blobs.
+    # @section -- Registry
     storagePath: /quay
 
-  # The hostname Quay serves on, and the host the operator gives its Route.
+  # -- The hostname Quay serves on, and the host the operator gives its Route.
   # Empty means the operator derives one, which is how you end up with
   # moc-quay-quay-quay.apps...: the registry name, the component suffix the
   # operator appends, and the namespace, all of which happen to contain
@@ -59,9 +93,10 @@ registry:
   # Anything under the cluster's .apps domain resolves on the wildcard and is
   # covered by the wildcard certificate, so a short name needs no DNS or TLS
   # work.
+  # @section -- Registry
   hostname: ""
 
-  # Whether a repository created by a push starts private. Quay's default is
+  # -- Whether a repository created by a push starts private. Quay's default is
   # true; left unset this chart keeps it, so nothing changes for a registry
   # that has not asked.
   #
@@ -73,9 +108,10 @@ registry:
   # the registry, so the network boundary is doing the access control -- here
   # that is the management VPN and an internal address. A registry on a
   # different footing should leave this alone and wire up read-only robots.
+  # @section -- Registry
   createPrivateRepoOnPush: true
 
-  # Serve blob downloads through Quay instead of redirecting clients to a
+  # -- Serve blob downloads through Quay instead of redirecting clients to a
   # pre-signed object-storage URL. On by default here because the redirect
   # cannot work in this topology: the S3 endpoint is the object-storage-proxy
   # Service's pinned ClusterIP, which only resolves and routes inside a
@@ -84,9 +120,10 @@ registry:
   # so the symptom is a registry that accepts images and cannot serve them.
   # The cost is that blob traffic crosses quay-app rather than going straight
   # to storage, so it is CPU and bandwidth on those pods.
+  # @section -- Registry
   featureProxyStorage: true
 
-  # Log in through MOC SSO instead of local accounts (MOC-issues #846).
+  # -- Log in through MOC SSO instead of local accounts (MOC-issues #846).
   #
   # Off by default: it needs a Keycloak client to exist first, and a cluster
   # that has not got one would render a config Quay refuses to start with.
@@ -101,14 +138,21 @@ registry:
   # view of usage, no deleting another user's content, no superuser-only
   # maintenance. Adding superusers later changes this file and nothing else,
   # and a unit test pins the absence so that stays a visible choice.
+  # @default -- See the individual settings below.
+  # @section -- Registry
   oidc:
+    # -- Whether Quay authenticates through MOC SSO (Keycloak) instead of local accounts.
+    # @section -- Registry
     enabled: false
-    # The realm's issuer URL, with the trailing slash Quay expects.
+    # -- The realm's issuer URL, with the trailing slash Quay expects.
+    # @section -- Registry
     issuer: ""
-    # Secrets Manager key holding {client_id, client_secret}, written by the
+    # -- Secrets Manager key holding {client_id, client_secret}, written by the
     # client in CCI-MOC/moc-keycloak.
+    # @section -- Registry
     clientSecretRemoteKey: ""
-    # The ClusterSecretStore that reads Secrets Manager.
+    # -- The ClusterSecretStore that reads Secrets Manager.
+    # @section -- Registry
     clientSecretStore: aws-secrets-manager
 
   # No featureInviteOnlyUserCreation, and deliberately not. Authenticating
@@ -123,56 +167,75 @@ registry:
   # nobody ever again. The gate belongs on the Keycloak client instead, as for
   # ACS. See README, "Who may have an account".
 
-  # Bootstrap only, and off. With no users in the database Quay's
+  # -- Bootstrap only, and off. With no users in the database Quay's
   # /api/v1/user/initialize creates the first account and hands back a
   # token, which is the only way in without a browser. It refuses as soon
   # as any user exists, so it cannot be used twice, but it has no business
   # being on in a steady state. Turn it on to make the first account, then
   # turn it off in the same values file. The end state for a registry these
   # clusters depend on is Keycloak, not local accounts.
+  # @section -- Registry
   featureUserInitialize: false
 
-  # Every component is listed, including the ones left managed. The operator
+  # -- Every component is listed, including the ones left managed. The operator
   # does not fill in what the list omits -- an absent component is reported
   # "not managed by the operator" and nothing is deployed for it -- so a
   # short list silently produces a registry with no database and no route.
+  # @default -- See the individual settings below.
+  # @section -- Registry
   components:
-    # The registry, its database, its cache and its route. Managed means the
+    # -- The registry, its database, its cache and its route. Managed means the
     # operator sizes and upgrades them; taking any over means owning a
     # Postgres major-version upgrade by hand.
+    # @section -- Registry
     quay: true
+    # -- Whether the operator manages the registry's PostgreSQL database.
+    # @section -- Registry
     postgres: true
+    # -- Whether the operator manages the registry's Redis cache.
+    # @section -- Registry
     redis: true
+    # -- Whether the operator creates and manages the registry's OpenShift Route.
+    # @section -- Registry
     route: true
-    # The operator adds this one itself if the list omits it, which shows up
+    # -- The operator adds this one itself if the list omits it, which shows up
     # as permanent Argo drift on a resource nobody has touched. Declared so
     # git and the cluster agree.
+    # @section -- Registry
     cache: true
-    # Managed TLS gives the Route the operator's own generated certificate.
+    # -- Managed TLS gives the Route the operator's own generated certificate.
     # This cluster has cert-manager and a Let's Encrypt issuer, so a
     # publicly trusted certificate through the config bundle is a sensible
     # follow-up, but it is not what blocks a working registry.
+    # @section -- Registry
     tls: true
 
-    # Clair is the container scanner MOC-issues #812 calls out. It
+    # -- Clair is the container scanner MOC-issues #812 calls out. It
     # duplicates some of what ACS Scanner V4 already does centrally, so
     # this is a deliberate choice rather than a default worth keeping
     # unexamined.
+    # @section -- Registry
     clair: true
+    # -- Whether the operator manages Clair's PostgreSQL database.
+    # @section -- Registry
     clairpostgres: true
 
-    # Object storage is the FlashBlade's, reached through the in-cluster
+    # -- Object storage is the FlashBlade's, reached through the in-cluster
     # proxy. Managed would make the operator install ODF/NooBaa.
+    # @section -- Registry
     objectstorage: false
-    # Nothing mirrors into this registry yet.
+    # -- Nothing mirrors into this registry yet.
+    # @section -- Registry
     mirror: false
-    # Load is a handful of pulls, not a reason to autoscale.
+    # -- Load is a handful of pulls, not a reason to autoscale.
+    # @section -- Registry
     horizontalpodautoscaler: false
-    # Off, and not by preference. Quay's monitoring component requires the
+    # -- Off, and not by preference. Quay's monitoring component requires the
     # operator to be installed in AllNamespaces mode; this chart gives the
     # operator its own namespace, as every other operator chart here does.
     # With both set the operator refuses the whole rollout with
     # RolloutBlocked, "monitoring is only supported in AllNamespaces mode",
     # and no registry is ever created. Quay's metrics can be scraped later
     # with a ServiceMonitor of our own.
+    # @section -- Registry
     monitoring: false

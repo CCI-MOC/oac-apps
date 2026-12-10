@@ -1,18 +1,50 @@
+# Chart values documentation: see docs/contributing/chart-values-documentation.md.
+# Document every leaf with `# -- text`; group rows with `# @section -- Group`.
+
+# -- Settings for keycloak.
+# @default -- See the individual settings below.
+# @section -- Keycloak
 keycloak:
+  # -- Name of keycloak.
+  # @section -- Keycloak
   name: mocsso
+  # -- OAuth claim mapping method: claim or lookup.
+  # @section -- Keycloak
   mappingMethod: claim
+  # -- OAuth client ID used by keycloak.
+  # @section -- Keycloak
   clientID: ""
+  # -- Name of the Kubernetes Secret holding keycloak credentials.
+  # @section -- Keycloak
   secretName: keycloak-client-secret
+  # -- Certificate issuer used for keycloak.
+  # @section -- Keycloak
   issuer: https://sso.massopen.cloud/realms/moc
+  # -- Settings for extra scopes.
+  # @default -- See the individual settings below.
+  # @section -- Keycloak
   extraScopes:
     - groups
 
-# Rendered verbatim into spec.tokenConfig of the OAuth resource, e.g.
+# -- Rendered verbatim into spec.tokenConfig of the OAuth resource, e.g.
 # {accessTokenMaxAgeSeconds: 86400, accessTokenInactivityTimeout: 10m0s}.
+# @section -- Configuration
 tokenConfig: {}
 
+# -- Settings for external secret.
+# @default -- See the individual settings below.
+# @section -- External secret
 externalSecret:
+  # -- ClusterSecretStore that holds the external secret.
+  # @section -- External secret
   secretStore: aws-secrets-manager
+  # -- Kind of secret store that holds the external secret.
+  # @section -- External secret
   secretStoreType: ClusterSecretStore
+  # -- Property within the Secrets Manager entry that holds the OAuth client
+  # secret, written to remoteRef.property. Defaults to `client_secret`.
+  # @section -- External secret
   remoteProperty: client_secret
+  # -- Secrets Manager key holding the external secret value.
+  # @section -- External secret
   remoteKey: ""

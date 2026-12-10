@@ -1,20 +1,17 @@
-# Nightly etcd backup (800-53 CP-9) for a cluster with its own control plane
-# nodes: the hub. It does NOT back up hosted clusters; their etcd runs as
-# pods in the hub's HCP namespaces and needs its own method.
-#
-# A backup contains the etcd encryption key (static_kuberesources includes
-# encryption-config), so it can decrypt every Secret in it. The volume is
-# Secret-grade: nothing else in the namespace, files 0600 root.
-#
-# Runs the operator-installed /usr/local/bin/cluster-backup.sh on a control
-# plane node, as `oc debug node` does. OpenShift's own backup API needs the
-# AutomatedEtcdBackup feature gate (TechPreviewNoUpgrade) on 4.22.
+# Chart values documentation: see docs/contributing/chart-values-documentation.md.
+# Document every leaf with `# -- text`; group rows with `# @section -- Group`.
+
+# -- Namespace where the etcd-backup resources are created.
+# @section -- Installation
 namespace: etcd-backup
-# 02:30 UTC: clear of the compliance-operator chart's 01:00 scans.
+# -- 02:30 UTC: clear of the compliance-operator chart's 01:00 scans.
+# @section -- Configuration
 schedule: "30 2 * * *"
+# -- Whether to retain etcd backup resources after deletion.
+# @section -- Configuration
 retain: 14
 
-# The release payload's cli image, by digest: it is covered by the built-in
+# -- The release payload's cli image, by digest: it is covered by the built-in
 # `openshift` ClusterImagePolicy, so CRI-O verifies its signature. It only
 # supplies bash and coreutils, so an older release's image keeps working
 # after an upgrade. To find the current one:
@@ -25,9 +22,10 @@ retain: 14
 # (oac-dev-infra's is), and a pull through the registry is not
 # signature-verified. A cluster whose registry is Managed can set it
 # here. Check with: oc get configs.imageregistry cluster
+# @section -- Configuration
 image: ""
 
-# ~170 MB per backup x 14 retained = ~2.4 GB. 10Gi leaves room for etcd to
+# -- ~170 MB per backup x 14 retained = ~2.4 GB. 10Gi leaves room for etcd to
 # grow several-fold.
 #
 # The volume is provisioned dynamically, so its name on the storage is
@@ -45,11 +43,17 @@ image: ""
 #      oc get purevolume "$VH" -n portworx -o jsonpath='{.spec.volumeName}'
 # 3. Record that name off the cluster, in AWS Secrets Manager as
 #    cluster/<hub>/etcd-backup-volume.
+# @default -- See the individual settings below.
+# @section -- Storage
 storage:
+  # -- StorageClass used for storage persistent storage.
+  # @section -- Storage
   storageClassName: ""
+  # -- Requested storage size for storage.
+  # @section -- Storage
   size: 10Gi
 
-# Hosted clusters whose etcd this hub runs (pods etcd-0..2 in the namespace
+# -- Hosted clusters whose etcd this hub runs (pods etcd-0..2 in the namespace
 # clusters-<name>), each backed up by its own CronJob, etcd-backup-<name>,
 # to its own volume. The job runs etcdctl snapshot save inside a ready etcd
 # pod and streams the file out, so it needs no privileges, only exec in
@@ -59,17 +63,24 @@ storage:
 # hub's own backup holds: a restore needs both.
 #   hostedClusters:
 #     - name: compliant-dev-workload0
+# @section -- Configuration
 hostedClusters: []
-# 30 minutes after the hub's own backup.
+# -- 30 minutes after the hub's own backup.
+# @section -- Configuration
 hostedSchedule: "0 3 * * *"
 
-# Alert when a backup CronJob stops succeeding. Without this a failed run is
+# -- Alert when a backup CronJob stops succeeding. Without this a failed run is
 # silent: the Job gives up after its backoffLimit and the next is a day away
 # (MOC-issues #833). Note that firing is not the same as reaching anybody —
 # Alertmanager carries only the default empty receivers today, so this shows
 # in the console and in ACM observability until a destination exists (P9).
+# @default -- See the individual settings below.
+# @section -- Stale alert
 staleAlert:
+  # -- Whether stale alert is enabled.
+  # @section -- Stale alert
   enabled: true
-  # Hours without a successful Job before firing. The CronJobs run daily, so
+  # -- Hours without a successful Job before firing. The CronJobs run daily, so
   # this allows one missed run plus some slack, and matches verify.sh T-14.
+  # @section -- Stale alert
   hours: 26

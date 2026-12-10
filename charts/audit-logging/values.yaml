@@ -1,3 +1,6 @@
+# Chart values documentation: see docs/contributing/chart-values-documentation.md.
+# Document every leaf with `# -- text`; group rows with `# @section -- Group`.
+
 # Cluster Logging and Loki operators, a LokiStack on a COSI bucket, and
 # a ClusterLogForwarder that sends audit logs there. On a hub it also
 # collects the hosted API servers' audit logs, which their audit-logs
@@ -5,65 +8,129 @@
 # trail outlives the one 10 MB file HyperShift keeps. A managed cluster
 # can instead forward to its hub's LokiStack (loki.enabled false).
 
+# -- Settings for logging.
+# @default -- See the individual settings below.
+# @section -- Logging
 logging:
+  # -- Namespace where the audit-logging resources are created.
+  # @section -- Logging
   namespace: openshift-logging
+  # -- Settings for subscription.
+  # @default -- See the individual settings below.
+  # @section -- Logging
   subscription:
+    # -- OLM update channel for the operator subscription.
+    # @section -- Logging
     channel: stable-6.6
+    # -- Name of the operator Subscription.
+    # @section -- Logging
     name: cluster-logging
+    # -- OLM catalog source that provides the operator.
+    # @section -- Logging
     source: redhat-operators
+    # -- Namespace containing the OLM catalog source.
+    # @section -- Logging
     sourceNamespace: openshift-marketplace
+    # -- Whether OLM installs operator upgrades automatically or waits for approval.
+    # @section -- Logging
     installPlanApproval: Automatic
 
+# -- Settings for loki.
+# @default -- See the individual settings below.
+# @section -- Loki
 loki:
-  # False on a managed cluster that forwards to its hub: no Loki operator,
+  # -- False on a managed cluster that forwards to its hub: no Loki operator,
   # LokiStack or bucket, and forwarder.remote.url is required.
+  # @section -- Loki
   enabled: true
+  # -- Namespace where the audit-logging resources are created.
+  # @section -- Loki
   namespace: openshift-operators-redhat
+  # -- Settings for subscription.
+  # @default -- See the individual settings below.
+  # @section -- Loki
   subscription:
+    # -- OLM update channel for the operator subscription.
+    # @section -- Loki
     channel: stable-6.6
+    # -- Name of the operator Subscription.
+    # @section -- Loki
     name: loki-operator
+    # -- OLM catalog source that provides the operator.
+    # @section -- Loki
     source: redhat-operators
+    # -- Namespace containing the OLM catalog source.
+    # @section -- Loki
     sourceNamespace: openshift-marketplace
+    # -- Whether OLM installs operator upgrades automatically or waits for approval.
+    # @section -- Loki
     installPlanApproval: Automatic
+  # -- Name of loki.
+  # @section -- Loki
   name: logging-loki
-  # 1x.extra-small suits a test hub; 1x.small and up for production.
+  # -- 1x.extra-small suits a test hub; 1x.small and up for production.
+  # @section -- Loki
   size: 1x.extra-small
-  # Ingester WAL and index caches need PVCs. Required: the LokiStack API
+  # -- Ingester WAL and index caches need PVCs. Required: the LokiStack API
   # does not fall back to the default class.
+  # @section -- Loki
   storageClassName: ""
-  # Schema start date. Set once, at install, and never change it.
+  # -- Schema start date. Set once, at install, and never change it.
+  # @section -- Loki
   schemaEffectiveDate: "2026-10-22"
+  # -- Number of days loki retains data.
+  # @section -- Loki
   retentionDays: 90
-  # Per-tenant limits (LokiStack spec.limits.tenants), by tenant name:
+  # -- Per-tenant limits (LokiStack spec.limits.tenants), by tenant name:
   # application, infrastructure, audit. Empty keeps the size's defaults
   # (for 1x.extra-small: 4 MB/s, 6 MB burst, 256 kB lines). A batch
   # bigger than the burst is refused every time it is retried.
+  # @section -- Loki
   tenantLimits: {}
+  # -- Settings for storage.
+  # @default -- See the individual settings below.
+  # @section -- Loki
   storage:
-    # A bucket from the cluster's COSI driver.
+    # -- A bucket from the cluster's COSI driver.
+    # @section -- Loki
     bucketClassName: fb-bucket
+    # -- COSI BucketAccessClass used by storage.
+    # @section -- Loki
     bucketAccessClassName: fb-access-rw
+    # -- Name of the Kubernetes Secret holding storage credentials.
+    # @section -- Loki
     secretName: logging-loki-s3
-    # ConfigMap in the logging namespace with the S3 endpoint's CA under
+    # -- ConfigMap in the logging namespace with the S3 endpoint's CA under
     # service-ca.crt, when the endpoint's certificate is not publicly
     # trusted. Empty for none.
+    # @section -- Loki
     caConfigMap: ""
 
+# -- Settings for forwarder.
+# @default -- See the individual settings below.
+# @section -- Forwarder
 forwarder:
-  # The cluster's own API audit logs (kube, openshift, oauth API servers)
+  # -- The cluster's own API audit logs (kube, openshift, oauth API servers)
   # and node auditd logs.
+  # @section -- Forwarder
   clusterAudit: true
-  # Hub only: the hosted API servers' audit-logs sidecars in clusters-*.
+  # -- Hub only: the hosted API servers' audit-logs sidecars in clusters-*.
+  # @section -- Forwarder
   hostedControlPlanes: false
-  # Workload logs (application tenant) and node and platform logs
-  # (infrastructure tenant) into this cluster's own LokiStack. Needs
-  # loki.enabled. Set their retention in loki.tenantLimits.
+  # -- Workload logs (application tenant) into this cluster's own LokiStack.
+  # Needs loki.enabled. Set the retention in loki.tenantLimits.
+  # @section -- Forwarder
   applicationLogs: false
+  # -- Node and platform logs (infrastructure tenant) into this cluster's
+  # own LokiStack. Needs loki.enabled. Set the retention in
+  # loki.tenantLimits.
+  # @section -- Forwarder
   infrastructureLogs: false
-  # AtLeastOnce: the collector buffers on the node's disk while Loki is
+  # -- AtLeastOnce: the collector buffers on the node's disk while Loki is
   # unreachable, and resends. AtMostOnce drops what it cannot send.
+  # @section -- Forwarder
   deliveryMode: AtLeastOnce
-  # The collector DaemonSet's tolerations. Setting this replaces the
+  # -- The collector DaemonSet's tolerations. Setting this replaces the
   # operator's defaults, so master and disk-pressure are repeated; the third
   # is NFD's per-card GPU taint (nvidia.com/gpu.product=<model>:NoSchedule,
   # nfd-operator chart), matched on the key so any card model counts.
@@ -73,30 +140,59 @@ forwarder:
   # error anywhere, which is the worst way for an audit control to fail
   # (MOC-issues #858, 800-171 3.3.1). A toleration for a taint no node
   # carries does nothing, so this is safe on clusters without the taint.
+  # @section -- Forwarder
   collectorTolerations:
     - {key: node-role.kubernetes.io/master, operator: Exists, effect: NoSchedule}
     - {key: node.kubernetes.io/disk-pressure, operator: Exists, effect: NoSchedule}
     - {key: nvidia.com/gpu.product, operator: Exists, effect: NoSchedule}
+  # -- Settings for remote.
+  # @default -- See the individual settings below.
+  # @section -- Forwarder
   remote:
-    # The hub LokiStack gateway's audit tenant, e.g.
+    # -- The hub LokiStack gateway's audit tenant, e.g.
     # https://logging-loki-openshift-logging.apps.<hub domain>/api/logs/v1/audit
+    # @section -- Forwarder
     url: ""
-    # Trust only the hub's ingress CA, as the audit-writers policy copies
+    # -- Trust only the hub's ingress CA, as the audit-writers policy copies
     # it. Right for a hub with the ingress operator's self-signed
     # certificate. Turn it off once the hub's apps certificate is publicly
     # trusted: the copy is then the chain without its root, which the
     # collector cannot verify, and system trust already covers it.
+    # @section -- Forwarder
     hubIngressCA: true
 
+# -- Settings for logAlerts.
+# @default -- See the individual settings below.
+# @section -- Log alerts
 logAlerts:
+  # -- Turn on the Loki ruler with the AlertingRules from alertingRules.
+  # Alerts go to the platform alertmanager-main.
+  # @section -- Log alerts
   enabled: false
-  # Platform alerts carry no cluster label.
+  # -- Cluster label written on the alerts. Platform alerts carry no
+  # cluster label.
+  # @section -- Log alerts
   cluster: ""
+  # -- Settings for slack.
+  # @default -- See the individual settings below.
+  # @section -- Log alerts
   slack:
-    # Same webhook as acm-observability's alerts1 receiver.
+    # -- AWS Secrets Manager key holding the webhook URL, the same webhook
+    # as acm-observability's alerts1 receiver.
+    # @section -- Log alerts
     awsKey: cluster/common/alertmanager/slack-test-alerts1
+    # -- Slack channel the alerts land in.
+    # @section -- Log alerts
     channel: "#moc_2_0_test_alerts1"
-  # Rules go to the logging namespace, so only audit and infrastructure tenants.
+  # -- AlertingRules for the Loki ruler, one per item: `name` is the
+  # AlertingRule's name, `tenantID` the tenant its rules may read (the
+  # rules go to the logging namespace, so only audit and infrastructure),
+  # and `groups` holds the rules, with the LogQL under `expr`; see the
+  # alertingrules.yaml template. The only entry so far fires
+  # EtcdBackupJobFailed when a Job in etcd-backup has its Failed status
+  # write in the audit log: the job controller's Status write, whose body
+  # is logged under the WriteRequestBodies profile.
+  # @section -- Log alerts
   alertingRules:
     # The job controller's Failed status write; its body is logged under WriteRequestBodies.
     - name: etcd-backup-failed
@@ -118,11 +214,22 @@ logAlerts:
                   Job {{ $labels.job }} in etcd-backup gave up without a
                   backup. Its pod logs say why.
 
-# Hub side: the managed clusters that forward to this LokiStack. Each gets
+# -- Hub side: the managed clusters that forward to this LokiStack. Each gets
 # a service account here that may write only the audit tenant. An ACM
 # policy copies its token, and the hub's ingress CA (the gateway route's
 # issuer), into a Secret of this name in the cluster's logging namespace.
+# @default -- See the individual settings below.
+# @section -- Audit writers
 auditWriters:
+  # -- Names of ACM managed clusters, in `clusterSet`, that forward audit logs
+  # to this hub's LokiStack. Each gets a service account with write access to
+  # the audit tenant, and an ACM policy copies its token and the hub ingress CA
+  # into the cluster's logging namespace.
+  # @section -- Audit writers
   clusters: []
+  # -- ACM ManagedClusterSet the cluster belongs to.
+  # @section -- Audit writers
   clusterSet: default
+  # -- Name of the Kubernetes Secret holding audit writers credentials.
+  # @section -- Audit writers
   secretName: hub-loki-audit-writer

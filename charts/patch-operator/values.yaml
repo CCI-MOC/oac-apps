@@ -1,27 +1,71 @@
+# Chart values documentation: see docs/contributing/chart-values-documentation.md.
+# Document every leaf with `# -- text`; group rows with `# @section -- Group`.
+
+# -- Namespace where the patch-operator resources are created.
+# @section -- Installation
 namespace: patch-operator
 
-# These operators ship ServiceMonitors written for platform monitoring, so
+# -- These operators ship ServiceMonitors written for platform monitoring, so
 # the platform Prometheus must be allowed to read this namespace or the
 # metrics are collected nowhere (MOC-issues #834).
+# @default -- See the individual settings below.
+# @section -- Installation
 namespaceLabels:
+  # -- Allow the platform Prometheus to read this namespace so ServiceMonitors are collected.
+  # @section -- Installation
   openshift.io/cluster-monitoring: "true"
+# -- Settings for operatorgroup.
+# @default -- See the individual settings below.
+# @section -- Installation
 operatorgroup:
+  # -- Whether the OperatorGroup targets its own namespace or all namespaces.
+  # @section -- Installation
   targetNamespaces: false
+# -- Settings for subscription.
+# @default -- See the individual settings below.
+# @section -- Installation
 subscription:
+  # -- OLM update channel for the operator subscription.
+  # @section -- Installation
   channel: alpha
+  # -- Name of the operator Subscription.
+  # @section -- Installation
   name: patch-operator
+  # -- OLM catalog source that provides the operator.
+  # @section -- Installation
   source: community-operators
+  # -- Namespace containing the OLM catalog source.
+  # @section -- Installation
   sourceNamespace: openshift-marketplace
+  # -- Whether OLM installs operator upgrades automatically or waits for approval.
+  # @section -- Installation
   installPlanApproval: Automatic
-  # OLM injects spec.config.resources into the operator's Deployment and
+  # -- OLM injects spec.config.resources into the operator's Deployment and
   # re-enforces it across pod restarts and operator upgrades. The default
   # manager limit (500Mi) OOM-kills the controller, which takes down its
   # mpatch.kb.io admission webhook and freezes every ArgoCD sync that contains
   # a Patch resource. Raising the ceiling keeps the webhook available.
+  # @default -- See the individual settings below.
+  # @section -- Installation
   config:
+    # -- Resource requests and limits for config.
+    # @default -- See the individual settings below.
+    # @section -- Installation
     resources:
+      # -- Resource requests for config.
+      # @default -- See the individual settings below.
+      # @section -- Installation
       requests:
+        # -- CPU request for config.
+        # @section -- Installation
         cpu: 100m
+        # -- Memory request for config.
+        # @section -- Installation
         memory: 256Mi
+      # -- Resource limits for config.
+      # @default -- See the individual settings below.
+      # @section -- Installation
       limits:
+        # -- Memory limit for config.
+        # @section -- Installation
         memory: 1Gi

@@ -1,6 +1,13 @@
+# Chart values documentation: see docs/contributing/chart-values-documentation.md.
+# Document every leaf with `# -- text`; group rows with `# @section -- Group`.
+
+# -- Settings for ingress.
+# @default -- See the individual settings below.
+# @section -- Ingress
 ingress:
-  # Internal LoadBalancer IP (or any MetalLB address form: CIDR or range) for
+  # -- Internal LoadBalancer IP (or any MetalLB address form: CIDR or range) for
   # the guest's default IngressController router. When empty the chart renders
   # nothing (fail closed). Supplied per-cluster from
   # hosted-clusters/<hub>/<cluster>/values.yaml.
+  # @section -- Ingress
   poolAddress: ""

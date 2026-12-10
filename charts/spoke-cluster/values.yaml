@@ -1,35 +1,84 @@
+# Chart values documentation: see docs/contributing/chart-values-documentation.md.
+# Document every leaf with `# -- text`; group rows with `# @section -- Group`.
+
+# -- Name of the spoke cluster; used in resource names, labels, and references.
+# @section -- Identity
 clusterName: ""
 
+# -- Namespace where the Assisted Installer resources for this cluster are created.
+# @section -- Identity
 namespace: ""
 
+# -- Base DNS domain the cluster and its applications are served under.
+# @section -- Identity
 baseDomain: ""
 
+# -- OpenShift release to install and its ClusterImageSet.
+# @default -- See the individual settings below.
+# @section -- Release
 release:
+  # -- ClusterImageSet name for the OpenShift release to install, for example openshift-v4.22.14.
+  # @section -- Release
   name: ""
+  # -- OpenShift release payload image.
+  # @section -- Release
   image: ""
 
+# -- Whether to install the cluster in FIPS mode.
+# @section -- Release
 fips: false
 
+# -- Virtual IP for the cluster API endpoint; must be free on the machine network.
+# @section -- Network
 apiVIP: ""
+# -- Virtual IP for the cluster ingress endpoint; must be free on the machine network.
+# @section -- Network
 ingressVIP: ""
 
+# -- Cluster, service, and machine network ranges.
+# @default -- See the individual settings below.
+# @section -- Network
 networking:
   clusterNetwork:
+    # -- Pod network CIDR.
+    # @section -- Network
     cidr: 10.128.0.0/14
+    # -- Per-node pod subnet prefix length.
+    # @section -- Network
     hostPrefix: 23
   serviceNetwork:
+    # -- Service network CIDR.
+    # @section -- Network
     cidr: 172.30.0.0/16
   machineNetwork:
+    # -- Bare-metal machine network CIDR the nodes are attached to.
+    # @section -- Network
     cidr: ""
 
+# -- Number of control-plane and worker nodes to provision.
+# @default -- See the individual settings below.
+# @section -- Provisioning
 provisionRequirements:
+  # -- Number of control-plane nodes to provision.
+  # @section -- Provisioning
   controlPlaneAgents: 3
+  # -- Number of worker nodes to provision.
+  # @section -- Provisioning
   workerAgents: 0
 
+# -- SSH public key installed on cluster nodes.
+# @section -- Provisioning
 sshPublicKey: ""
 
+# -- Secret store that holds the cluster pull secret.
+# @default -- See the individual settings below.
+# @section -- Secrets
 secretStore:
+  # -- Name of the ClusterSecretStore that holds the pull secret.
+  # @section -- Secrets
   name: kubernetes-openshift-config
+  # -- Kind of the secret store that holds the pull secret.
+  # @section -- Secrets
   kind: ClusterSecretStore
 
 # One entry per node:
@@ -42,17 +91,32 @@ secretStore:
 #     gateway: 10.20.1.1
 #     dns:
 #       - 8.8.8.8
+# -- Per-node network configuration for the bare-metal hosts. See the commented example above.
+# @default -- See the individual settings below.
+# @section -- Provisioning
 nodes: []
 
-# Import the cluster into ACM once it is installed, so placements can select it
+# -- Import the cluster into ACM once it is installed, so placements can select it
 # by label. The kubeconfig comes from AWS Secrets Manager: awsSecretKey names a
 # secret whose whole value is the cluster's admin kubeconfig.
+# @default -- See the individual settings below.
+# @section -- ACM import
 import:
+  # -- Whether to import the cluster into ACM after installation.
+  # @section -- ACM import
   enabled: false
+  # -- Secrets Manager key whose value is the cluster admin kubeconfig.
+  # @section -- ACM import
   awsSecretKey: ""
   secretStore:
+    # -- Name of the ClusterSecretStore that holds the kubeconfig.
+    # @section -- ACM import
     name: aws-secrets-manager
+    # -- Kind of the secret store that holds the kubeconfig.
+    # @section -- ACM import
     kind: ClusterSecretStore
+  # -- Labels applied to the imported ManagedCluster for placement selection.
+  # @section -- ACM import
   labels: {}
   # labels:
   #   massopen.cloud/feature-hypervisor: "true"

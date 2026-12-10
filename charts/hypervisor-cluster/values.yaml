@@ -1,3 +1,11 @@
+# Chart values documentation: see docs/contributing/chart-values-documentation.md.
+# Document every leaf with `# -- text`; group rows with `# @section -- Group`.
+
+# -- Namespace where the hypervisor-cluster resources are created.
+# @section -- Installation
 namespace: patch-operator
 
+# -- Hosted cluster names to create namespaces for. Each creates namespace
+# `clusters-<name>` labeled `massopen.cloud/hosted-cluster: <name>`.
+# @section -- Configuration
 hostedClusters: []

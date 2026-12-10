@@ -1,27 +1,54 @@
-# File integrity monitoring (800-53 SI-7, SI-7(1); 800-171 3.14.1/6/7).
-# Closes ocp4-moderate file-integrity-exists and
-# file-integrity-notification-enabled. The NodeHasIntegrityFailure alert
-# reaches nobody until Alertmanager has a receiver; say so in the SSP.
-#
-# Re-initialise one node after an intended change:
-#   oc annotate fileintegrity <name> -n openshift-file-integrity \
-#     file-integrity.openshift.io/re-init=<node> --overwrite
+# Chart values documentation: see docs/contributing/chart-values-documentation.md.
+# Document every leaf with `# -- text`; group rows with `# @section -- Group`.
+
+# -- Namespace where the file-integrity resources are created.
+# @section -- Installation
 namespace: openshift-file-integrity
+# -- Settings for operatorgroup.
+# @default -- See the individual settings below.
+# @section -- Installation
 operatorgroup:
+  # -- Whether the OperatorGroup targets its own namespace or all namespaces.
+  # @section -- Installation
   targetNamespaces: true
+# -- Settings for subscription.
+# @default -- See the individual settings below.
+# @section -- Installation
 subscription:
+  # -- OLM update channel for the operator subscription.
+  # @section -- Installation
   channel: stable
+  # -- Name of the operator Subscription.
+  # @section -- Installation
   name: file-integrity-operator
+  # -- OLM catalog source that provides the operator.
+  # @section -- Installation
   source: redhat-operators
+  # -- Namespace containing the OLM catalog source.
+  # @section -- Installation
   sourceNamespace: openshift-marketplace
+  # -- Whether OLM installs operator upgrades automatically or waits for approval.
+  # @section -- Installation
   installPlanApproval: Automatic
 
+# -- Settings for file integrity.
+# @default -- See the individual settings below.
+# @section -- File integrity
 fileIntegrity:
+  # -- Name of file integrity.
+  # @section -- File integrity
   name: all-nodes
-  # All nodes, masters included: they hold etcd, the API servers and the
+  # -- All nodes, masters included: they hold etcd, the API servers and the
   # audit logs. The operator's default selects workers only.
+  # @default -- See the individual settings below.
+  # @section -- File integrity
   nodeSelector:
+    # -- Node selector label `kubernetes.io/os`.
+    # @section -- File integrity
     kubernetes.io/os: linux
+  # -- Settings for tolerations.
+  # @default -- See the individual settings below.
+  # @section -- File integrity
   tolerations:
     - {key: node-role.kubernetes.io/master, operator: Exists, effect: NoSchedule}
     - {key: node-role.kubernetes.io/control-plane, operator: Exists, effect: NoSchedule}
@@ -32,10 +59,17 @@ fileIntegrity:
     # the tenants are (MOC-issues #858). A toleration for a taint no node
     # carries does nothing, so this is safe on clusters without the taint.
     - {key: nvidia.com/gpu.product, operator: Exists, effect: NoSchedule}
+  # -- Seconds to wait after the AIDE daemon starts on a node before the first
+  # integrity scan, giving the node time to finish booting.
+  # @section -- File integrity
   gracePeriod: 900
+  # -- Number of AIDE database backups the operator retains for this
+  # FileIntegrity instance.
+  # @section -- File integrity
   maxBackups: 5
-  # Paths AIDE should not watch, added to the operator's default config
+  # -- Paths AIDE should not watch, added to the operator's default config
   # (files/aide.conf) as "!<path>" lines. Each is a regular expression on
   # the host path with the /hostroot prefix the AIDE pod sees, for example
   # /hostroot/etc/lvm/archive. Empty: the operator's own default is used.
+  # @section -- File integrity
   extraExcludes: []

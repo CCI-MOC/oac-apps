@@ -1,6 +1,11 @@
+# Chart values documentation: see docs/contributing/chart-values-documentation.md.
+# Document every leaf with `# -- text`; group rows with `# @section -- Group`.
+
+# -- Namespace where the proxy, Service, certificate secret, and network attachment are created.
+# @section -- Installation
 namespace: object-storage-proxy
 
-# Which nodes run a proxy pod. Empty means every node, which is the default
+# -- Which nodes run a proxy pod. Empty means every node, which is the default
 # because it is what every cluster using this chart has always had.
 #
 # It is worth setting. The proxy reaches object storage over a secondary
@@ -16,78 +21,141 @@ namespace: object-storage-proxy
 #
 # compliant-dev-infra hit exactly this on its three masters (MOC-issues #842).
 # Whether the other hubs have it too is unverified.
+# @default -- See the individual settings below.
+# @section -- Placement
 nodeSelector: {}
 
-# Tolerations for the proxy pods. The default tolerates any NoSchedule taint so
+# -- Tolerations for the proxy pods. The default tolerates any NoSchedule taint so
 # the proxy runs on tainted nodes such as our GPU nodes. Note that this is also
 # what places a pod on a master; nodeSelector above is the way to keep it off
 # one, since narrowing this would stop the proxy running on tainted GPU nodes
 # where it is wanted.
+# @default -- See the individual settings below.
+# @section -- Placement
 tolerations:
   - operator: Exists
     effect: NoSchedule
 
+# -- Upstream object-storage endpoint and TLS settings.
+# @default -- See the individual settings below.
+# @section -- Backend
 backend:
+  # -- Address of the upstream object-storage server; required.
+  # @section -- Backend
   address: ""
-  # Override the Host header (and TLS SNI for the secure backend) sent
+  # -- Override the Host header (and TLS SNI for the secure backend) sent
   # to the backend. When empty, requests are forwarded with the Host
   # header from the incoming client request unchanged.
+  # @section -- Backend
   host: ""
-  # Whether HAProxy verifies the backend's TLS certificate on the secure
+  # -- Whether HAProxy verifies the backend's TLS certificate on the secure
   # backend. Defaults to false, which preserves the previous behaviour of
   # not validating the upstream certificate.
+  # @section -- Backend
   verify: false
-  # Custom CA certificate (PEM) to validate the backend certificate
+  # -- Custom CA certificate (PEM) to validate the backend certificate
   # against. Only used when backend.verify is true; when empty, HAProxy
   # verifies against its default trust store. With verify on and no
   # backend.host, HAProxy is told to check the certificate against
   # backend.address: otherwise it takes the name from each request's Host
   # header, which the backend's certificate does not carry.
+  # @section -- Backend
   cacert: ""
 
+# -- Certificate issued for the proxy endpoint.
+# @default -- See the individual settings below.
+# @section -- Certificate
 certificate:
+  # -- DNS name the proxy certificate is issued for.
+  # @section -- Certificate
   dnsName: ""
+  # -- Name of the Secret holding the issued certificate.
+  # @section -- Certificate
   secretName: object-storage-certificate
+  # -- Requested certificate lifetime.
+  # @section -- Certificate
   duration: 2160h
+  # -- How long before expiry cert-manager renews the certificate.
+  # @section -- Certificate
   renewBefore: 360h
 
+# -- Secondary Multus network used to reach object storage.
+# @default -- See the individual settings below.
+# @section -- Network
 network:
+  # -- Name of the secondary Multus network the proxy pods attach to.
+  # @section -- Network
   name: storage-network
 
+# -- HAProxy runtime settings.
+# @default -- See the individual settings below.
+# @section -- Proxy
 proxy:
+  # -- HAProxy container image used for the proxy.
+  # @section -- Proxy
   image: docker.io/haproxy:lts-alpine
-  # Log requests to stdout (haproxy access logging).
+  # -- Log requests to stdout (haproxy access logging).
+  # @section -- Proxy
   access_log: true
-  # Number of HAProxy worker threads. Set this to match the CPU limit:
+  # -- Number of HAProxy worker threads. Set this to match the CPU limit:
   # HAProxy counts host CPUs, not the cgroup limit, so leaving it to
   # auto-detect oversubscribes threads on a limited container.
+  # @section -- Proxy
   threads: 2
-  # Maximum concurrent connections, applied globally and per backend
+  # -- Maximum concurrent connections, applied globally and per backend
   # server. Memory scales roughly with maxconn, so raise the memory
   # limit if you increase this.
+  # @section -- Proxy
   maxconn: 2000
-  # Add a TCP health check to the backend server so HAProxy detects an
+  # -- Add a TCP health check to the backend server so HAProxy detects an
   # unreachable backend instead of failing live requests.
+  # @section -- Proxy
   backendCheck: true
-  # HAProxy timeouts. client and server are inactivity timeouts; raise
+  # -- HAProxy timeouts. client and server are inactivity timeouts; raise
   # them for large object transfers, especially over slow links.
+  # @default -- See the individual settings below.
+  # @section -- Proxy
   timeouts:
+    # -- Timeout for establishing a backend connection.
+    # @section -- Proxy
     connect: 5s
+    # -- Client inactivity timeout.
+    # @section -- Proxy
     client: 300s
+    # -- Backend inactivity timeout.
+    # @section -- Proxy
     server: 300s
+    # -- Timeout for receiving an HTTP request.
+    # @section -- Proxy
     httpRequest: 10s
+    # -- Idle keep-alive timeout for client connections.
+    # @section -- Proxy
     httpKeepAlive: 10s
+    # -- Maximum time a request may wait in a backend queue.
+    # @section -- Proxy
     queue: 30s
-  # Resource requests and limits for the HAProxy container. HAProxy is
+  # -- Resource requests and limits for the HAProxy container. HAProxy is
   # memory-light and CPU-bound on TLS; scale cpu with throughput and
   # memory with maxconn.
+  # @default -- See the individual settings below.
+  # @section -- Proxy
   resources:
     requests:
+      # -- CPU request for the HAProxy container.
+      # @section -- Proxy
       cpu: 250m
+      # -- Memory request for the HAProxy container.
+      # @section -- Proxy
       memory: 128Mi
     limits:
+      # -- CPU limit for the HAProxy container.
+      # @section -- Proxy
       cpu: "2"
+      # -- Memory limit for the HAProxy container.
+      # @section -- Proxy
       memory: 512Mi
 
 service:
+  # -- Pinned ClusterIP the public DNS record targets; required.
+  # @section -- Service
   clusterIP: 172.31.0.53

@@ -1,0 +1,13 @@
+<!-- Chart values documentation: docs/contributing/chart-values-documentation.md -->
+
+{{ template "chart.header" . }}
+
+{{ template "chart.description" . }}
+
+The Red Hat Build of Kueue, which RHOAI 3.x requires in place of the kueue
+component embedded in the DataScienceCluster.
+Off by default. This operator and an embedded kueue claim the same
+ClusterQueues and LocalQueues, so a cluster only turns this on once the
+rhoai chart sets dataScienceCluster.components.kueue to Unmanaged for it.
+
+{{ template "chart.valuesSection" . }}

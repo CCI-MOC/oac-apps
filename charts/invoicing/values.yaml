@@ -1,6 +1,8 @@
+# -- Namespace where the invoicing resources are created.
+# @section -- Installation
 namespace: invoicing
 
-# Invoice CronJobs to create. Empty by default, so no jobs are rendered until
+# -- Invoice CronJobs to create. Empty by default, so no jobs are rendered until
 # processors are configured:
 #
 # invoiceProcessors:
@@ -8,7 +10,12 @@ namespace: invoicing
 #     uploadToS3: false        # required boolean; sets the UPLOAD_TO_S3 environment variable
 #     schedule: "0 7 * * *"   # required cron schedule, interpreted in timeZone below
 #   - name: ...
+# @section -- Configuration
 invoiceProcessors: []
 
+# -- Image the invoicing CronJobs run.
+# @section -- Configuration
 image: ghcr.io/cci-moc/invoicing:main
+# -- Time zone the cron schedules are interpreted in.
+# @section -- Configuration
 timeZone: Etc/UTC

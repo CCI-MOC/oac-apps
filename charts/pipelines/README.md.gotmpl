@@ -1,0 +1,12 @@
+<!-- Chart values documentation: docs/contributing/chart-values-documentation.md -->
+
+{{ template "chart.header" . }}
+
+{{ template "chart.description" . }}
+
+OpenShift Pipelines (Tekton). Here to build and sign images for the
+compliant clusters: Tekton Chains signs what a pipeline produces to
+Trusted Artifact Signer, and Enterprise Contract can then refuse anything
+unsigned (MOC-issues #812, compliance/APPROVED-SOFTWARE.md).
+
+{{ template "chart.valuesSection" . }}

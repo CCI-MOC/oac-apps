@@ -1,48 +1,118 @@
+# Chart values documentation: see docs/contributing/chart-values-documentation.md.
+# Document every leaf with `# -- text`; group rows with `# @section -- Group`.
+
+# -- Namespace where the nvidia-gpu-operator resources are created.
+# @section -- Installation
 namespace: nvidia-gpu-operator
+# -- Settings for operatorgroup.
+# @default -- See the individual settings below.
+# @section -- Installation
 operatorgroup:
+  # -- Whether the OperatorGroup targets its own namespace or all namespaces.
+  # @section -- Installation
   targetNamespaces: true
+# -- Settings for subscription.
+# @default -- See the individual settings below.
+# @section -- Installation
 subscription:
+  # -- OLM update channel for the operator subscription.
+  # @section -- Installation
   channel: stable
+  # -- Name of the operator Subscription.
+  # @section -- Installation
   name: gpu-operator-certified
+  # -- OLM catalog source that provides the operator.
+  # @section -- Installation
   source: certified-operators
+  # -- Namespace containing the OLM catalog source.
+  # @section -- Installation
   sourceNamespace: openshift-marketplace
+  # -- Whether OLM installs operator upgrades automatically or waits for approval.
+  # @section -- Installation
   installPlanApproval: Automatic
 
-# Knobs on the gpu-cluster-policy ClusterPolicy. The rest of the spec is fixed
+# -- Knobs on the gpu-cluster-policy ClusterPolicy. The rest of the spec is fixed
 # in the template; only the settings that plausibly differ per cluster are here.
+# @default -- See the individual settings below.
+# @section -- Cluster policy
 clusterPolicy:
+  # -- Settings for driver.
+  # @default -- See the individual settings below.
+  # @section -- Cluster policy
   driver:
-    # Disable on clusters where the NVIDIA driver is pre-installed on the host.
+    # -- Disable on clusters where the NVIDIA driver is pre-installed on the host.
+    # @section -- Cluster policy
     enabled: true
+    # -- Whether the GPU operator upgrades the NVIDIA driver automatically when
+    # a new version is available.
+    # @section -- Cluster policy
     autoUpgrade: true
+    # -- Maximum number of nodes upgraded in parallel during a driver upgrade.
+    # @section -- Cluster policy
     maxParallelUpgrades: 1
+    # -- Maximum number or percentage of nodes that may be unavailable during a
+    # driver upgrade, written as a string, e.g. `25%`.
+    # @section -- Cluster policy
     maxUnavailable: 25%
-  # "single" exposes one MIG profile per node; "mixed" exposes all of them.
+  # -- "single" exposes one MIG profile per node; "mixed" exposes all of them.
+  # @default -- See the individual settings below.
+  # @section -- Cluster policy
   mig:
+    # -- MIG strategy: `single` exposes one MIG profile per node; `mixed`
+    # exposes all profiles. Only relevant on MIG-capable GPUs.
+    # @section -- Cluster policy
     strategy: single
-  # GPU telemetry: DCGM, its exporter (with a ServiceMonitor) and the
-  # operator's node status exporter. They read the host driver, so a
-  # cluster whose GPUs are all bound to vfio-pci for VMs has nothing for
-  # them to collect and should turn them off rather than keep Services
-  # and ServiceMonitors that never get a target.
+  # -- GPU telemetry: DCGM (dcgm), its exporter and its ServiceMonitor
+  # (dcgmExporter) and the operator's node status exporter
+  # (nodeStatusExporter). They read the host driver, so a cluster whose
+  # GPUs are all bound to vfio-pci for VMs has nothing for them to collect
+  # and should turn them off rather than keep Services and ServiceMonitors
+  # that never get a target.
+  # @default -- See the individual settings below.
+  # @section -- Cluster policy
   dcgm:
+    # -- Whether the DCGM telemetry daemon is enabled.
+    # @section -- Cluster policy
     enabled: true
+  # -- Settings for dcgm exporter.
+  # @default -- See the individual settings below.
+  # @section -- Cluster policy
   dcgmExporter:
+    # -- Whether the DCGM exporter is enabled.
+    # @section -- Cluster policy
     enabled: true
+    # -- Settings for service monitor.
+    # @default -- See the individual settings below.
+    # @section -- Cluster policy
     serviceMonitor:
+      # -- Whether service monitor is enabled.
+      # @section -- Cluster policy
       enabled: true
+  # -- Settings for node status exporter.
+  # @default -- See the individual settings below.
+  # @section -- Cluster policy
   nodeStatusExporter:
+    # -- Whether the node status exporter is enabled.
+    # @section -- Cluster policy
     enabled: true
+  # -- Settings for sandbox workloads.
+  # @default -- See the individual settings below.
+  # @section -- Cluster policy
   sandboxWorkloads:
+    # -- Whether sandbox workloads is enabled.
+    # @section -- Cluster policy
     enabled: false
-    # What a GPU node does when it has no nvidia.com/gpu.workload.config
+    # -- What a GPU node does when it has no nvidia.com/gpu.workload.config
     # label: container (driver and device plugin, GPUs for pods) or
     # vm-passthrough (vfio-pci, GPUs for KubeVirt VMs). Only read when
     # enabled is true.
+    # @section -- Cluster policy
     defaultWorkload: container
-  # Applied to every operator-managed daemonset. Must cover the taints that
+  # -- Applied to every operator-managed daemonset. Must cover the taints that
   # nfd-operator's NodeFeatureRule puts on GPU nodes, or those nodes end up
   # with the driver stack unschedulable and zero allocatable GPUs.
+  # @default -- See the individual settings below.
+  # @section -- Cluster policy
   tolerations:
     - key: nvidia.com/gpu.product
       operator: Exists

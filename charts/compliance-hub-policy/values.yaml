@@ -1,3 +1,6 @@
+# Chart values documentation: see docs/contributing/chart-values-documentation.md.
+# Document every leaf with `# -- text`; group rows with `# @section -- Group`.
+
 # For a compliant hub only. A compliant hub carries only compliant hosted
 # clusters, because each one's control plane, etcd and audit log live on
 # the hub. Hub-wide values in hosted-clusters/<hub>/values.yaml set the
@@ -9,26 +12,44 @@
 # `oc get validatingadmissionpolicy <name> -o yaml` shows type-check
 # warnings in status.
 
-# Deny rejects. [Warn, Audit] reports without rejecting, for a first look
+# -- Deny rejects. [Warn, Audit] reports without rejecting, for a first look
 # at what an existing hub would refuse.
+# @default -- See the individual settings below.
+# @section -- Validation actions
 validationActions: [Deny]
 
+# -- Settings for hosted cluster.
+# @default -- See the individual settings below.
+# @section -- Hosted cluster
 hostedCluster:
-  # HostedCluster.spec.fips. Fixed at creation.
+  # -- HostedCluster.spec.fips. Fixed at creation.
+  # @section -- Hosted cluster
   requireFips: true
-  # spec.configuration.apiServer.audit.profile must be one of these.
+  # -- spec.configuration.apiServer.audit.profile must be one of these.
   # Empty list: not checked.
+  # @default -- See the individual settings below.
+  # @section -- Hosted cluster
   auditProfiles: [WriteRequestBodies, AllRequestBodies]
-  # spec.secretEncryption must be set (etcd encryption of Secrets).
+  # -- spec.secretEncryption must be set (etcd encryption of Secrets).
+  # @section -- Hosted cluster
   requireSecretEncryption: true
 
+# -- Settings for node pool.
+# @default -- See the individual settings below.
+# @section -- Node pool
 nodePool:
-  # ConfigMaps every NodePool must list in spec.config. The node hardening
+  # -- ConfigMaps every NodePool must list in spec.config. The node hardening
   # one comes from the compliance-node-hardening chart (nodePool.enabled).
+  # @default -- See the individual settings below.
+  # @section -- Node pool
   requiredConfig: [compliance-node-hardening]
 
+# -- Settings for storage.
+# @default -- See the individual settings below.
+# @section -- Storage
 storage:
-  # FlashBlade StorageClasses and volumes must mount with xprtsec=tls
+  # -- FlashBlade StorageClasses and volumes must mount with xprtsec=tls
   # (templates/storage-tls.yaml). Pair with portworx.tls: true in the hub's
   # Portworx values, or the Portworx class itself is refused.
+  # @section -- Storage
   requireNfsTls: true

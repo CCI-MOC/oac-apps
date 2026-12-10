@@ -1,22 +1,47 @@
+# Chart values documentation: see docs/contributing/chart-values-documentation.md.
+# Document every leaf with `# -- text`; group rows with `# @section -- Group`.
+
+# -- Namespace where the openshift-virtualization resources are created.
+# @section -- Installation
 namespace: openshift-cnv
+# -- Settings for operatorgroup.
+# @default -- See the individual settings below.
+# @section -- Installation
 operatorgroup:
+  # -- Whether the OperatorGroup targets its own namespace or all namespaces.
+  # @section -- Installation
   targetNamespaces: true
+# -- Settings for subscription.
+# @default -- See the individual settings below.
+# @section -- Installation
 subscription:
+  # -- OLM update channel for the operator subscription.
+  # @section -- Installation
   channel: stable
+  # -- Name of the operator Subscription.
+  # @section -- Installation
   name: kubevirt-hyperconverged
+  # -- OLM catalog source that provides the operator.
+  # @section -- Installation
   source: redhat-operators
+  # -- Namespace containing the OLM catalog source.
+  # @section -- Installation
   sourceNamespace: openshift-marketplace
+  # -- Whether OLM installs operator upgrades automatically or waits for approval.
+  # @section -- Installation
   installPlanApproval: Automatic
 
-# Tolerations for the workload daemonsets (virt-handler, bridge-marker,
+# -- Tolerations for the workload daemonsets (virt-handler, bridge-marker,
 # kube-cni-linux-bridge-plugin), so they can run on tainted nodes such as our
 # GPU nodes. Rendered into spec.workloads.nodePlacement.tolerations. Note that
 # HCO rejects changes to this field while VMs exist.
+# @default -- See the individual settings below.
+# @section -- Workload tolerations
 workloadTolerations:
   - operator: Exists
     effect: NoSchedule
 
-# Host PCI devices VMs may request, rendered verbatim into
+# -- Host PCI devices VMs may request, rendered verbatim into
 # spec.permittedHostDevices. For GPU passthrough with the NVIDIA GPU
 # Operator in vm-passthrough mode, its sandbox device plugin advertises the
 # GPUs, so KubeVirt must not run its own (externalResourceProvider):
@@ -25,13 +50,20 @@ workloadTolerations:
 #       - pciDeviceSelector: "10DE:2330"
 #         resourceName: nvidia.com/GH100_H100_SXM5_80GB
 #         externalResourceProvider: true
+# @section -- Configuration
 permittedHostDevices: {}
 
-# spec.liveUpdateConfiguration.maxHotplugRatio; unset keeps HCO's default
+# -- spec.liveUpdateConfiguration.maxHotplugRatio; unset keeps HCO's default
 # (4). Set 1 on GPU hypervisors: at 4, a VM over 63 vCPUs gets a virtual
 # IOMMU and QEMU refuses to pass it host devices. 1 turns CPU and memory
 # hotplug off for every VM on the cluster.
+# @section -- Configuration
 maxHotplugRatio: null
 
+# -- Settings for storage profile patch.
+# @default -- See the individual settings below.
+# @section -- Storage profile patch
 storageProfilePatch:
+  # -- StorageClass used for storage profile patch persistent storage.
+  # @section -- Storage profile patch
   storageClassName: pure-fb-nfsv4

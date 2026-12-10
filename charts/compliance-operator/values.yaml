@@ -1,50 +1,117 @@
+# Chart values documentation: see docs/contributing/chart-values-documentation.md.
+# Document every leaf with `# -- text`; group rows with `# @section -- Group`.
+
+# -- Namespace where the compliance-operator resources are created.
+# @section -- Installation
 namespace: openshift-compliance
+# -- Settings for operatorgroup.
+# @default -- See the individual settings below.
+# @section -- Installation
 operatorgroup:
+  # -- Whether the OperatorGroup targets its own namespace or all namespaces.
+  # @section -- Installation
   targetNamespaces: true
+# -- Settings for subscription.
+# @default -- See the individual settings below.
+# @section -- Installation
 subscription:
+  # -- OLM update channel for the operator subscription.
+  # @section -- Installation
   channel: stable
+  # -- Name of the operator Subscription.
+  # @section -- Installation
   name: compliance-operator
+  # -- OLM catalog source that provides the operator.
+  # @section -- Installation
   source: redhat-operators
+  # -- Namespace containing the OLM catalog source.
+  # @section -- Installation
   sourceNamespace: openshift-marketplace
+  # -- Whether OLM installs operator upgrades automatically or waits for approval.
+  # @section -- Installation
   installPlanApproval: Automatic
 
-# The scanner is a sensor, not an actuator. autoApplyRemediations is fixed
+# -- The scanner is a sensor, not an actuator. autoApplyRemediations is fixed
 # to false in the template, not a value: node changes come from git through
 # compliance-node-hardening, and a scanner that also writes MachineConfigs
 # would fight ArgoCD's self-heal. New FAILs are turned into manifests by a
 # person (scripts/export-remediations.py) and reviewed like any other change.
+# @default -- See the individual settings below.
+# @section -- Scan setting
 scanSetting:
+  # -- Name of scan setting.
+  # @section -- Scan setting
   name: oac-default
+  # -- Cron schedule for scan setting.
+  # @section -- Scan setting
   schedule: "0 1 * * *"
-  # Hosted clusters have no master nodes to scan; set [worker] there.
+  # -- Hosted clusters have no master nodes to scan; set [worker] there.
+  # @default -- See the individual settings below.
+  # @section -- Scan setting
   roles: [master, worker]
+  # -- Settings for raw result storage.
+  # @default -- See the individual settings below.
+  # @section -- Scan setting
   rawResultStorage:
+    # -- Whether raw result storage is enabled.
+    # @section -- Scan setting
     enabled: true
+    # -- Requested storage size for raw result storage.
+    # @section -- Scan setting
     size: 10Gi
+    # -- Rotation schedule for raw result storage.
+    # @section -- Scan setting
     rotation: 10
+    # -- StorageClass used for raw result storage persistent storage.
+    # @section -- Scan setting
     storageClassName: ""
+    # -- Settings for pv access modes.
+    # @default -- See the individual settings below.
+    # @section -- Scan setting
     pvAccessModes: [ReadWriteOnce]
+    # -- Settings for node selector.
+    # @default -- See the individual settings below.
+    # @section -- Scan setting
     nodeSelector:
+      # -- Node selector label `node-role.kubernetes.io/master`.
+      # @section -- Scan setting
       node-role.kubernetes.io/master: ""
+    # -- Settings for tolerations.
+    # @default -- See the individual settings below.
+    # @section -- Scan setting
     tolerations:
       - effect: NoSchedule
         key: node-role.kubernetes.io/master
         operator: Exists
+  # -- Settings for scan tolerations.
+  # @default -- See the individual settings below.
+  # @section -- Scan setting
   scanTolerations:
     - operator: Exists
+  # -- Whether scan results include checks that do not apply.
+  # @section -- Scan setting
   showNotApplicable: false
+  # -- Whether node scans must complete successfully before reporting.
+  # @section -- Scan setting
   strictNodeScan: true
+  # -- Timeout for scan setting.
+  # @section -- Scan setting
   timeout: 30m
+  # -- Maximum retries after a scan setting timeout.
+  # @section -- Scan setting
   maxRetryOnTimeout: 3
 
-# Rendered verbatim as TailoredProfile specs. Every exception needs a
+# -- Rendered verbatim as TailoredProfile specs. Every exception needs a
 # rationale; the operator rejects a disableRules/setValues entry without one.
 #   - name: oac-ocp4-moderate
 #     spec: {extends: ocp4-moderate, title: ..., description: ..., disableRules: [...], setValues: [...]}
+# @section -- Configuration
 tailoredProfiles: []
 
-# ScanSettingBindings. A profile entry is {name, kind}; kind defaults to
+# -- ScanSettingBindings. A profile entry is {name, kind}; kind defaults to
 # Profile, use TailoredProfile for one of the above.
+# @default -- See the individual settings below.
+# @section -- Bindings
 bindings:
   - name: nist-moderate
     profiles:
@@ -52,9 +119,13 @@ bindings:
       - name: ocp4-moderate-node
       - name: rhcos4-moderate
 
-# The operator's metrics Service, ServiceMonitor and NonCompliant alert
+# -- The operator's metrics Service, ServiceMonitor and NonCompliant alert
 # (rule compliance-notification-enabled). The operator creates these itself
 # on a standalone cluster; on a hosted cluster (PLATFORM=HyperShift) it
 # does not, so turn this on there only.
+# @default -- See the individual settings below.
+# @section -- Monitoring
 monitoring:
+  # -- Whether monitoring is enabled.
+  # @section -- Monitoring
   enabled: false

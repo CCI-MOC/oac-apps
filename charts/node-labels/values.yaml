@@ -1,7 +1,11 @@
-# Namespace that holds the ServiceAccount, RBAC, and Patch resources.
+# Chart values documentation: see docs/contributing/chart-values-documentation.md.
+# Document every leaf with `# -- text`; group rows with `# @section -- Group`.
+
+# -- Namespace that holds the ServiceAccount, RBAC, and Patch resources.
+# @section -- Installation
 namespace: node-labels
 
-# List of node-label rules. Each rule renders one patch-operator Patch CR that
+# -- List of node-label rules. Each rule renders one patch-operator Patch CR that
 # strategic-merges the given labels onto the matching nodes. A strategic merge
 # only sets the listed keys, so labels applied by the installer or by operators
 # are left untouched, and patch-operator continuously re-applies them on drift.
@@ -14,6 +18,8 @@ namespace: node-labels
 # labels are literal key/value pairs. labelTemplates are patch-operator Go
 # templates evaluated per matched node at apply time, with the target node
 # available as (index . 0) -- use this for per-node values.
+# @default -- See the individual settings below.
+# @section -- Rules
 rules:
   - name: local-storage
     matchLabels:

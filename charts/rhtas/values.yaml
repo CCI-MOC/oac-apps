@@ -1,3 +1,6 @@
+# Chart values documentation: see docs/contributing/chart-values-documentation.md.
+# Document every leaf with `# -- text`; group rows with `# @section -- Group`.
+
 # Red Hat Trusted Artifact Signer: Sigstore, as Fulcio, Rekor, Trillian,
 # a certificate transparency log, TUF and a timestamp authority.
 #
@@ -9,29 +12,51 @@
 # a cluster whose purpose is the FIPS claim undercuts the claim, so this
 # chart covers the signing half only (compliance/RHADS-PLAN.md).
 #
-# Off by default. It is a large install and no hub should get it by
+# -- Off by default. It is a large install and no hub should get it by
 # accident.
+# @section -- Installation
 enabled: false
 
-# openshift-operators, for the same reason as the pipelines chart: the
+# -- openshift-operators, for the same reason as the pipelines chart: the
 # operator supports only AllNamespaces install mode, and that namespace
 # already carries the global-operators OperatorGroup.
+# @section -- Installation
 namespace: openshift-operators
 
+# -- Settings for subscription.
+# @default -- See the individual settings below.
+# @section -- Installation
 subscription:
+  # -- OLM update channel for the operator subscription.
+  # @section -- Installation
   channel: stable
+  # -- Name of the operator Subscription.
+  # @section -- Installation
   name: rhtas-operator
+  # -- OLM catalog source that provides the operator.
+  # @section -- Installation
   source: redhat-operators
+  # -- Namespace containing the OLM catalog source.
+  # @section -- Installation
   sourceNamespace: openshift-marketplace
+  # -- Whether OLM installs operator upgrades automatically or waits for approval.
+  # @section -- Installation
   installPlanApproval: Automatic
 
+# -- The Securesign instance: Fulcio, Rekor, Trillian, the certificate
+# transparency log, TUF and the timestamp authority.
+# @default -- See the individual settings below.
+# @section -- Securesign
 securesign:
-  # The Securesign CR gets its own namespace; only the operator lives in
+  # -- The Securesign CR gets its own namespace; only the operator lives in
   # openshift-operators.
+  # @section -- Securesign
   namespace: trusted-artifact-signer
+  # -- Name of the Securesign CR.
+  # @section -- Securesign
   name: securesign
 
-  # Who Fulcio will issue signing certificates to.
+  # -- Who Fulcio will issue signing certificates to.
   #
   # Deliberately the cluster's own service account issuer rather than a
   # Keycloak client. Keyless signing from a pipeline authenticates with a
@@ -49,13 +74,22 @@ securesign:
   # fulcio-server log ("expected audience X got [Y]"). sigstore is the
   # ecosystem's conventional audience, so cosign and Tekton Chains need no
   # extra configuration -- changing it here means every signer must pass
-  # --audience to match.
+  # `--audience` to match.
+  # @default -- See the individual settings below.
+  # @section -- Securesign
   oidc:
+    # -- OIDC issuer Fulcio trusts; must equal the cluster's
+    # authentication.spec.serviceAccountIssuer exactly.
+    # @section -- Securesign
     issuer: ""
+    # -- Audience Fulcio requires on the identity token.
+    # @section -- Securesign
     clientID: sigstore
+    # -- Fulcio issuer type; kubernetes for service account tokens.
+    # @section -- Securesign
     type: kubernetes
 
-  # Storage for the components that keep state. These are declared rather
+  # -- Storage for the components that keep state. These are declared rather
   # than left to the operator for one reason: the operator defaults
   # retain: true, so the volumes outlive the Securesign. On a redeploy it
   # then refuses the new CR with "accessModes is immutable when a PVC name
@@ -66,27 +100,69 @@ securesign:
   # storageClass empty means the cluster default. On the compliant clusters
   # that is pure-fb-nfsv4, so Trillian's MySQL and Rekor's log sit on NFS --
   # the same shape as the ACS Postgres stalls in MOC-issues #845.
+  # @default -- See the individual settings below.
+  # @section -- Storage
   storage:
+    # -- Volume for Trillian's MySQL database.
+    # @default -- See the individual settings below.
+    # @section -- Storage
     trillian:
+      # -- Name of the PersistentVolumeClaim, so a rebuild reuses it.
+      # @section -- Storage
       name: trillian-mysql
+      # -- Requested size of the volume.
+      # @section -- Storage
       size: 5Gi
+      # -- Access modes of the PersistentVolumeClaim.
+      # @section -- Storage
       accessModes: [ReadWriteOnce]
+      # -- Whether the volume is kept when the Securesign is deleted.
+      # @section -- Storage
       retain: true
+      # -- StorageClass for the volume; empty means the cluster default.
+      # @section -- Storage
       storageClass: ""
+    # -- Volume for Rekor's transparency log.
+    # @default -- See the individual settings below.
+    # @section -- Storage
     rekor:
+      # -- Name of the PersistentVolumeClaim, so a rebuild reuses it.
+      # @section -- Storage
       name: rekor-securesign-pvc
+      # -- Requested size of the volume.
+      # @section -- Storage
       size: 5Gi
+      # -- Access modes of the PersistentVolumeClaim.
+      # @section -- Storage
       accessModes: [ReadWriteOnce]
+      # -- Whether the volume is kept when the Securesign is deleted.
+      # @section -- Storage
       retain: true
+      # -- StorageClass for the volume; empty means the cluster default.
+      # @section -- Storage
       storageClass: ""
+    # -- Volume for the TUF repository.
+    # @default -- See the individual settings below.
+    # @section -- Storage
     tuf:
+      # -- Name of the PersistentVolumeClaim, so a rebuild reuses it.
+      # @section -- Storage
       name: tuf
+      # -- Requested size of the volume.
+      # @section -- Storage
       size: 100Mi
+      # -- Access modes of the PersistentVolumeClaim.
+      # @section -- Storage
       accessModes: [ReadWriteOnce]
+      # -- Whether the volume is kept when the Securesign is deleted.
+      # @section -- Storage
       retain: true
+      # -- StorageClass for the volume; empty means the cluster default.
+      # @section -- Storage
       storageClass: ""
 
-  # Names on the certificates this instance issues. Cosmetic, but they show
+  # -- Names on the certificates this instance issues. Cosmetic, but they show
   # up in every signature and in Rekor, so they are worth setting
   # deliberately rather than leaving as the operator's "Red Hat".
+  # @section -- Securesign
   organizationName: Massachusetts Open Cloud

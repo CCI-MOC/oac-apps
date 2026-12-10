@@ -1,31 +1,50 @@
+# Chart values documentation: see docs/contributing/chart-values-documentation.md.
+# Document every leaf with `# -- text`; group rows with `# @section -- Group`.
+
 # OpenShift Pipelines (Tekton). Here to build and sign images for the
 # compliant clusters: Tekton Chains signs what a pipeline produces to
 # Trusted Artifact Signer, and Enterprise Contract can then refuse anything
 # unsigned (MOC-issues #812, compliance/APPROVED-SOFTWARE.md).
 #
-# Off by default. It brings a large operator and a cluster-wide set of CRDs,
+# -- Off by default. It brings a large operator and a cluster-wide set of CRDs,
 # and no hub should get it by accident.
+# @section -- Installation
 enabled: false
 
-# openshift-operators, not a namespace of its own. The operator supports
+# -- openshift-operators, not a namespace of its own. The operator supports
 # only AllNamespaces install mode, and that namespace already carries the
 # global-operators OperatorGroup -- which is also where
 # openshift-gitops-operator lives. A second AllNamespaces OperatorGroup in
 # its own namespace would work but conflicts with the one here, so this
 # follows the existing precedent instead.
+# @section -- Installation
 namespace: openshift-operators
 
 # openshift-pipelines-operator-rh v1.24.4 declares
 # features.operators.openshift.io/fips-compliant=true, which is why it is a
 # candidate for a compliant cluster at all.
+
+# -- Settings for subscription.
+# @default -- See the individual settings below.
+# @section -- Installation
 subscription:
+  # -- OLM update channel for the operator subscription.
+  # @section -- Installation
   channel: latest
+  # -- Name of the operator Subscription.
+  # @section -- Installation
   name: openshift-pipelines-operator-rh
+  # -- OLM catalog source that provides the operator.
+  # @section -- Installation
   source: redhat-operators
+  # -- Namespace containing the OLM catalog source.
+  # @section -- Installation
   sourceNamespace: openshift-marketplace
+  # -- Whether OLM installs operator upgrades automatically or waits for approval.
+  # @section -- Installation
   installPlanApproval: Automatic
 
-# Tekton Chains signing to Trusted Artifact Signer. Off until a cluster has
+# -- Tekton Chains signing to Trusted Artifact Signer. Off until a cluster has
 # an rhtas instance to sign to; the URLs have no sensible default because
 # they are that cluster's routes.
 #
@@ -39,25 +58,40 @@ subscription:
 # The signing identity is therefore the controller's own service account,
 # system:serviceaccount:openshift-pipelines:tekton-chains-controller, and
 # that is the identity to pin in any verification policy.
+# @default -- See the individual settings below.
+# @section -- Chains
 chains:
+  # -- Whether Tekton Chains is configured to sign to Trusted Artifact Signer.
+  # @section -- Chains
   enabled: false
 
   # This cluster's rhtas routes. https, because the *.apps wildcard is
   # issued by letsencrypt-prod-dns01 and every node already trusts it, and
   # because verifiers outside the cluster see the same URLs.
+
+  # -- URL of this cluster's Fulcio route (https).
+  # @section -- Chains
   fulcioURL: ""
+  # -- URL of this cluster's Rekor route (https).
+  # @section -- Chains
   rekorURL: ""
+  # -- URL of this cluster's TUF route (https).
+  # @section -- Chains
   tufURL: ""
 
-  # Must match the cluster's authentication.spec.serviceAccountIssuer, the
+  # -- Must match the cluster's authentication.spec.serviceAccountIssuer, the
   # same value charts/rhtas pins.
+  # @section -- Chains
   oidcIssuer: ""
 
-  # Where the operator mounts the projected token. Changing this means
+  # -- Where the operator mounts the projected token. Changing this means
   # patching a deployment the operator owns, so it is a value rather than a
   # constant only to keep that visible.
+  # @section -- Chains
   tokenFile: /var/run/sigstore/cosign/oidc-token
 
-  # The operator creates TektonConfig "config" itself. This chart sets only
-  # the chain fields on it, server-side, and leaves the rest to the operator.
+  # -- Namespace of the TektonConfig. The operator creates TektonConfig
+  # "config" itself; this chart sets only the chain fields on it,
+  # server-side, and leaves the rest to the operator.
+  # @section -- Chains
   targetNamespace: openshift-pipelines

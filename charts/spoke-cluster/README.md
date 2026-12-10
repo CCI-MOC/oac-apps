@@ -1,30 +1,13 @@
+<!-- Chart values documentation: docs/contributing/chart-values-documentation.md -->
+
 # Spoke Cluster
 
 Helm chart for deploying a new OpenShift spoke cluster via the Assisted Installer on a hub cluster running multicluster engine (MCE).
 
 ## Create a New Cluster
 
-1. Create a values file for the cluster (e.g. `values/oac-dev-infra/spoke-cluster-<cluster-name>.yaml`):
-
-   | Value | Description |
-   |-------|-------------|
-   | `clusterName` | Resource names, labels, and refs (e.g. `jetty`) |
-   | `namespace` | Kubernetes namespace (e.g. `clusters-jetty`) |
-   | `baseDomain` | DNS base domain for the cluster |
-   | `release.name` | ClusterImageSet name (e.g. `openshift-v4.22.14`) |
-   | `release.image` | OCP release image (e.g. `quay.io/openshift-release-dev/ocp-release:4.x.x-multi`) |
-   | `apiVIP` | Virtual IP for the API server (unused IP on the machine network) |
-   | `ingressVIP` | Virtual IP for ingress (unused IP on the machine network) |
-   | `networking.clusterNetwork.cidr` | Internal pod network CIDR (default: `10.128.0.0/14`) |
-   | `networking.clusterNetwork.hostPrefix` | Per-node pod subnet size (default: `23`) |
-   | `networking.serviceNetwork.cidr` | Internal service network CIDR (default: `172.30.0.0/16`) |
-   | `networking.machineNetwork.cidr` | Bare metal network CIDR that nodes are physically on |
-   | `provisionRequirements.controlPlaneAgents` | Number of control plane nodes (default: `3`) |
-   | `provisionRequirements.workerAgents` | Number of worker nodes (default: `0`) |
-   | `fips` | Set to `true` to enable FIPS mode (default: `false`) |
-   | `sshPublicKey` | SSH public key for node access |
-   | `pullSecret.dockerconfigjson` | Base64-encoded Red Hat pull secret |
-   | `nodes` | List of per-node network configurations (see below) |
+1. Create a values file for the cluster (e.g. `values/oac-dev-infra/spoke-cluster-<cluster-name>.yaml`).
+   See the [Values](#values) table below for every key, default, and description.
 
    Each entry in `nodes` needs:
 
@@ -99,3 +82,63 @@ Once the ArgoCD Application is synced, the resources are applied to the hub clus
    ```bash
    oc get secret -n <cluster-namespace> <cluster-name>-admin-kubeconfig -o jsonpath='{.data.kubeconfig}' | base64 -d > kubeconfig-<cluster-name>
    ```
+
+## Values
+
+### Identity
+
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| clusterName | string | `""` | Name of the spoke cluster; used in resource names, labels, and references. |
+| namespace | string | `""` | Namespace where the Assisted Installer resources for this cluster are created. |
+| baseDomain | string | `""` | Base DNS domain the cluster and its applications are served under. |
+
+### Release
+
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| release | object | See the individual settings below. | OpenShift release to install and its ClusterImageSet. |
+| release.name | string | `""` | ClusterImageSet name for the OpenShift release to install, for example openshift-v4.22.14. |
+| release.image | string | `""` | OpenShift release payload image. |
+| fips | bool | `false` | Whether to install the cluster in FIPS mode. |
+
+### Network
+
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| apiVIP | string | `""` | Virtual IP for the cluster API endpoint; must be free on the machine network. |
+| ingressVIP | string | `""` | Virtual IP for the cluster ingress endpoint; must be free on the machine network. |
+| networking | object | See the individual settings below. | Cluster, service, and machine network ranges. |
+| networking.clusterNetwork.cidr | string | `"10.128.0.0/14"` | Pod network CIDR. |
+| networking.clusterNetwork.hostPrefix | int | `23` | Per-node pod subnet prefix length. |
+| networking.serviceNetwork.cidr | string | `"172.30.0.0/16"` | Service network CIDR. |
+| networking.machineNetwork.cidr | string | `""` | Bare-metal machine network CIDR the nodes are attached to. |
+
+### Provisioning
+
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| provisionRequirements | object | See the individual settings below. | Number of control-plane and worker nodes to provision. |
+| provisionRequirements.controlPlaneAgents | int | `3` | Number of control-plane nodes to provision. |
+| provisionRequirements.workerAgents | int | `0` | Number of worker nodes to provision. |
+| sshPublicKey | string | `""` | SSH public key installed on cluster nodes. |
+| nodes | list | See the individual settings below. | Per-node network configuration for the bare-metal hosts. See the commented example above. |
+
+### Secrets
+
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| secretStore | object | See the individual settings below. | Secret store that holds the cluster pull secret. |
+| secretStore.name | string | `"kubernetes-openshift-config"` | Name of the ClusterSecretStore that holds the pull secret. |
+| secretStore.kind | string | `"ClusterSecretStore"` | Kind of the secret store that holds the pull secret. |
+
+### ACM import
+
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| import | object | See the individual settings below. | Import the cluster into ACM once it is installed, so placements can select it by label. The kubeconfig comes from AWS Secrets Manager: awsSecretKey names a secret whose whole value is the cluster's admin kubeconfig. |
+| import.enabled | bool | `false` | Whether to import the cluster into ACM after installation. |
+| import.awsSecretKey | string | `""` | Secrets Manager key whose value is the cluster admin kubeconfig. |
+| import.secretStore.name | string | `"aws-secrets-manager"` | Name of the ClusterSecretStore that holds the kubeconfig. |
+| import.secretStore.kind | string | `"ClusterSecretStore"` | Kind of the secret store that holds the kubeconfig. |
+| import.labels | object | `{}` | Labels applied to the imported ManagedCluster for placement selection. |

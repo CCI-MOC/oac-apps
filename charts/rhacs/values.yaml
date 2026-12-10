@@ -1,44 +1,73 @@
-# ACS is where HIPAA is assessed (the Compliance Operator has no HIPAA
-# profile): its compliance standards, runtime detection and network graph.
-#
-# The intended shape: Central on the hub, and a SecuredCluster in every
-# cluster, the hub included, each reporting to the hub's Central.
-#
-# Joining a SecuredCluster to Central needs an init bundle or cluster
-# registration secret. It is a credential: generate it on Central and
-# deliver it through the secret store, never through git.
+# Chart values documentation: see docs/contributing/chart-values-documentation.md.
+# Document every leaf with `# -- text`; group rows with `# @section -- Group`.
+
+# -- Namespace where the rhacs resources are created.
+# @section -- Installation
 namespace: rhacs-operator
+# -- Settings for operatorgroup.
+# @default -- See the individual settings below.
+# @section -- Installation
 operatorgroup:
-  # The operator supports AllNamespaces only: an OperatorGroup with no
+  # -- The operator supports AllNamespaces only: an OperatorGroup with no
   # target namespaces.
+  # @section -- Installation
   targetNamespaces: false
+# -- Settings for subscription.
+# @default -- See the individual settings below.
+# @section -- Installation
 subscription:
+  # -- OLM update channel for the operator subscription.
+  # @section -- Installation
   channel: stable
+  # -- Name of the operator Subscription.
+  # @section -- Installation
   name: rhacs-operator
+  # -- OLM catalog source that provides the operator.
+  # @section -- Installation
   source: redhat-operators
+  # -- Namespace containing the OLM catalog source.
+  # @section -- Installation
   sourceNamespace: openshift-marketplace
+  # -- Whether OLM installs operator upgrades automatically or waits for approval.
+  # @section -- Installation
   installPlanApproval: Automatic
 
-# Namespace for Central and SecuredCluster.
+# -- Namespace for Central and SecuredCluster.
+# @section -- Configuration
 stackroxNamespace: stackrox
 
+# -- Settings for central.
+# @default -- See the individual settings below.
+# @section -- Central
 central:
+  # -- Whether central is enabled.
+  # @section -- Central
   enabled: false
-  # Central CR spec, verbatim.
+  # -- Central CR spec, verbatim.
+  # @section -- Central
   spec: {}
 
+# -- Settings for secured cluster.
+# @default -- See the individual settings below.
+# @section -- Secured cluster
 securedCluster:
+  # -- Whether secured cluster is enabled.
+  # @section -- Secured cluster
   enabled: false
-  # Name shown in ACS; also what policy scopes match on.
+  # -- Name shown in ACS; also what policy scopes match on.
+  # @section -- Secured cluster
   clusterName: ""
-  # Central's route host:443, or central.<ns>.svc:443 when Central is local.
+  # -- Central's route host:443, or central.<ns>.svc:443 when Central is local.
+  # @section -- Secured cluster
   centralEndpoint: ""
-  # Anything else in the SecuredCluster spec, verbatim.
+  # -- Anything else in the SecuredCluster spec, verbatim.
+  # @section -- Secured cluster
   spec: {}
 
-# SecurityPolicy CRs (config.stackrox.io), synced into Central by its
+# -- SecurityPolicy CRs (config.stackrox.io), synced into Central by its
 # config-controller and locked against UI edits. Each is {name, spec}.
 # Write every scope entry with clusterLabel: {}, label: {} and
 # namespaceLabel: {}: the controller fills them in, and without them ArgoCD
 # sees a difference forever.
+# @section -- Configuration
 securityPolicies: []

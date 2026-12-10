@@ -1,46 +1,87 @@
-# NFS over TLS (RFC 9289) for Portworx-provisioned FlashBlade volumes.
-# The kernel does the TLS record layer; tlshd answers its handshake upcall.
-# Without tlshd on a node, mounts with xprtsec=tls fail there with
-# "mount.nfs: No such process". Background:
-# https://github.com/EldritchJS/oac-eldritch-things/blob/main/compliance/NFS-TLS.md
-# Adapted from https://github.com/larsks/tlshd (branch rhel9.6).
-#
-# This chart only runs tlshd. Volumes get TLS from the Portworx chart:
-# portworx.tls: true sets xprtsec=tls and the TLS export policy together
-# on its StorageClass, the one FlashBlade class a compliant cluster has.
+# Chart values documentation: see docs/contributing/chart-values-documentation.md.
+# Document every leaf with `# -- text`; group rows with `# @section -- Group`.
+
+# -- Namespace where the nfs-tls resources are created.
+# @section -- Installation
 namespace: nfs-tls
 
+# -- Settings for image.
+# @default -- See the individual settings below.
+# @section -- Image
 image:
-  # Pin by digest. The image (UBI 9 plus RHEL's ktls-utils) is built
+  # -- Pin by digest. The image (UBI 9 plus RHEL's ktls-utils) is built
   # outside this chart; pull one published, scanned image rather than
   # building per cluster.
+  # @section -- Image
   repository: ""
+  # -- Container image digest for image.
+  # @section -- Image
   digest: ""
+# -- Image pull secrets for the tlshd DaemonSet, as a list of
+# `{name: <secret>}` entries in the release namespace.
+# @section -- Configuration
 imagePullSecrets: []
 
-# Trust anchor for the storage server's TLS certificate. Exactly one of:
+# -- Trust anchor for the storage server's TLS certificate. Exactly one of:
 #   inline:            PEM text; this chart creates the ConfigMap.
 #   existingConfigMap: a ConfigMap already in the namespace (any *.crt keys).
 #   externalSecret:    pull the PEM from the secret store into a Secret.
 # The FlashBlade certificate names the data VIP, so it does not belong in a
 # public repo: prefer externalSecret.
+# @default -- See the individual settings below.
+# @section -- Ca
 ca:
+  # -- PEM-encoded CA bundle for the storage server certificate; the chart
+  # creates a ConfigMap from it. Set exactly one of `ca.inline`,
+  # `ca.existingConfigMap`, or `ca.externalSecret.remoteKey`.
+  # @section -- Ca
   inline: ""
+  # -- Name of an existing ConfigMap in the release namespace containing the CA
+  # bundle as `*.crt` keys. Set exactly one of `ca.inline`,
+  # `ca.existingConfigMap`, or `ca.externalSecret.remoteKey`.
+  # @section -- Ca
   existingConfigMap: ""
+  # -- Settings for external secret.
+  # @default -- See the individual settings below.
+  # @section -- Ca
   externalSecret:
+    # -- Secret store that holds external secret credentials.
+    # @section -- Ca
     secretStore: aws-secrets-manager
+    # -- Secrets Manager key holding the external secret value.
+    # @section -- Ca
     remoteKey: ""
+    # -- Optional field within the secret-store entry that holds the PEM
+    # bundle; omit when the value itself is the PEM. Only used with
+    # `ca.externalSecret.remoteKey`.
+    # @section -- Ca
     property: ""
 
-# tlshd idles at about 2Mi, but it forks a process per handshake. When a
+# -- tlshd idles at about 2Mi, but it forks a process per handshake. When a
 # node has several volumes waiting (at first sync, or after a reboot), the
 # kernel asks for their handshakes at once, and 256Mi was not enough: tlshd
 # was OOMKilled three times on a worker with four waiting volumes, and each
 # kill fails every pending mount on that node.
+# @default -- See the individual settings below.
+# @section -- Resources
 resources:
+  # -- Resource requests for resources.
+  # @default -- See the individual settings below.
+  # @section -- Resources
   requests:
+    # -- CPU request for resources.
+    # @section -- Resources
     cpu: 10m
+    # -- Memory request for resources.
+    # @section -- Resources
     memory: 32Mi
+  # -- Resource limits for resources.
+  # @default -- See the individual settings below.
+  # @section -- Resources
   limits:
+    # -- CPU limit for resources.
+    # @section -- Resources
     cpu: 500m
+    # -- Memory limit for resources.
+    # @section -- Resources
     memory: 1Gi

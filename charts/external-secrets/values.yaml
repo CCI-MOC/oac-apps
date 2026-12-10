@@ -1,24 +1,73 @@
+# Chart values documentation: see docs/contributing/chart-values-documentation.md.
+# Document every leaf with `# -- text`; group rows with `# @section -- Group`.
+
+# -- Namespace where the external-secrets resources are created.
+# @section -- Installation
 namespace: external-secrets
 
+# -- Settings for operatorgroup.
+# @default -- See the individual settings below.
+# @section -- Installation
 operatorgroup:
+  # -- Whether the OperatorGroup targets its own namespace or all namespaces.
+  # @section -- Installation
   targetNamespaces: false
 
+# -- Settings for subscription.
+# @default -- See the individual settings below.
+# @section -- Installation
 subscription:
+  # -- OLM update channel for the operator subscription.
+  # @section -- Installation
   channel: stable-v1
+  # -- Name of the operator Subscription.
+  # @section -- Installation
   name: openshift-external-secrets-operator
+  # -- OLM catalog source that provides the operator.
+  # @section -- Installation
   source: redhat-operators
+  # -- Namespace containing the OLM catalog source.
+  # @section -- Installation
   sourceNamespace: openshift-marketplace
+  # -- Whether OLM installs operator upgrades automatically or waits for approval.
+  # @section -- Installation
   installPlanApproval: Automatic
 
+# -- Settings for clustersecretstores.
+# @default -- See the individual settings below.
+# @section -- Clustersecretstores
 clustersecretstores:
+  # -- Settings for aws.
+  # @default -- See the individual settings below.
+  # @section -- Clustersecretstores
   aws:
+    # -- Whether aws is enabled.
+    # @section -- Clustersecretstores
     enabled: true
+    # -- AWS region used by aws.
+    # @section -- Clustersecretstores
     region: us-east-1
+    # -- IAM role ARN assumed by aws.
+    # @section -- Clustersecretstores
     roleArn: ""
+    # -- Optional ClusterSecretStore conditions that restrict which namespaces
+    # may use this store. Entries are passed through verbatim to the External
+    # Secrets Operator; empty allows all namespaces.
+    # @section -- Clustersecretstores
     conditions: []
 
+  # -- Settings for openshift config.
+  # @default -- See the individual settings below.
+  # @section -- Clustersecretstores
   openshift-config:
+    # -- Whether openshift config is enabled.
+    # @section -- Clustersecretstores
     enabled: false
 
+# -- Settings for service account.
+# @default -- See the individual settings below.
+# @section -- Service account
 serviceAccount:
+  # -- Name of service account.
+  # @section -- Service account
   name: external-secrets-sa

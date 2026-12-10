@@ -1,33 +1,77 @@
+# Chart values documentation: see docs/contributing/chart-values-documentation.md.
+# Document every leaf with `# -- text`; group rows with `# @section -- Group`.
+
+# -- Namespace where the nfd-operator resources are created.
+# @section -- Installation
 namespace: openshift-nfd
 
-# These operators ship ServiceMonitors written for platform monitoring, so
+# -- These operators ship ServiceMonitors written for platform monitoring, so
 # the platform Prometheus must be allowed to read this namespace or the
 # metrics are collected nowhere (MOC-issues #834).
+# @default -- See the individual settings below.
+# @section -- Installation
 namespaceLabels:
+  # -- Allow the platform Prometheus to read this namespace so ServiceMonitors are collected.
+  # @section -- Installation
   openshift.io/cluster-monitoring: "true"
+# -- Settings for operatorgroup.
+# @default -- See the individual settings below.
+# @section -- Installation
 operatorgroup:
+  # -- Whether the OperatorGroup targets its own namespace or all namespaces.
+  # @section -- Installation
   targetNamespaces: true
+# -- Settings for subscription.
+# @default -- See the individual settings below.
+# @section -- Installation
 subscription:
+  # -- OLM update channel for the operator subscription.
+  # @section -- Installation
   channel: stable
+  # -- Name of the operator Subscription.
+  # @section -- Installation
   name: nfd
+  # -- OLM catalog source that provides the operator.
+  # @section -- Installation
   source: redhat-operators
+  # -- Namespace containing the OLM catalog source.
+  # @section -- Installation
   sourceNamespace: openshift-marketplace
+  # -- Whether OLM installs operator upgrades automatically or waits for approval.
+  # @section -- Installation
   installPlanApproval: Automatic
-# The NodeFeatureDiscovery instance the operator reconciles into a
+# -- The NodeFeatureDiscovery instance the operator reconciles into a
 # master/worker deployment.
+# @default -- See the individual settings below.
+# @section -- Node feature discovery
 nodeFeatureDiscovery:
-  # Needs to be set for taints to take effect
+  # -- Needs to be set for taints to take effect
+  # @section -- Node feature discovery
   enableTaints: true
+  # -- How long the NFD worker waits between node feature detection runs, e.g.
+  # `60s`.
+  # @section -- Node feature discovery
   sleepInterval: 60s
+  # -- Settings for pci.
+  # @default -- See the individual settings below.
+  # @section -- Node feature discovery
   pci:
-    # 0200 = ethernet, 03 = display (GPUs), 12 = processing accelerator.
+    # -- 0200 = ethernet, 03 = display (GPUs), 12 = processing accelerator.
+    # @default -- See the individual settings below.
+    # @section -- Node feature discovery
     deviceClassWhitelist:
       - "0200"
       - "03"
       - "12"
+    # -- Settings for device label fields.
+    # @default -- See the individual settings below.
+    # @section -- Node feature discovery
     deviceLabelFields:
       - "vendor"
 
+# -- Settings for gpu devices.
+# @default -- See the individual settings below.
+# @section -- Gpu devices
 gpuDevices:
   - name: Tesla-V100-PCIE-32GB
     deviceId: "1db6"
@@ -36,6 +80,9 @@ gpuDevices:
   - name: NVIDIA-H100-80GB-HBM3
     deviceId: "2330"
 
+# -- Settings for worker tolerations.
+# @default -- See the individual settings below.
+# @section -- Worker tolerations
 workerTolerations:
   - key: nvidia.com/gpu.product
     operator: Exists

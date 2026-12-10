@@ -1,6 +1,13 @@
+# Chart values documentation: see docs/contributing/chart-values-documentation.md.
+# Document every leaf with `# -- text`; group rows with `# @section -- Group`.
+
+# -- Settings for groups.
+# @default -- See the individual settings below.
+# @section -- Groups
 groups:
   - "open-accelerator-admins"
 
-# A list of additional ClusterRoles that will
+# -- A list of additional ClusterRoles that will
 # aggregate to cluster-reader.
+# @section -- Configuration
 extraClusterRoles: []

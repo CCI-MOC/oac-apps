@@ -1,3 +1,12 @@
+# Chart values documentation: see docs/contributing/chart-values-documentation.md.
+# Document every leaf with `# -- text`; group rows with `# @section -- Group`.
+
+# -- Namespace where the acm-placements resources are created.
+# @section -- Installation
 namespace: openshift-gitops
 
+# -- Placements to create. Each entry needs a `name` and may set `matchLabels`;
+# the chart always excludes `local-cluster` and tolerates unreachable or
+# unavailable clusters.
+# @section -- Configuration
 placements: []

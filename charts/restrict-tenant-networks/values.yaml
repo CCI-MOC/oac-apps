@@ -1,5 +1,13 @@
+# Chart values documentation: see docs/contributing/chart-values-documentation.md.
+# Document every leaf with `# -- text`; group rows with `# @section -- Group`.
+
+# -- Secret key that holds the tenant key for restrict tenant networks.
+# @section -- Configuration
 tenantKey: "massopen.cloud/project"
+# -- Secret key that holds the shared service key for restrict tenant networks.
+# @section -- Configuration
 sharedServiceKey: "massopen.cloud/shared-services"
-# The tenancy-aware port on thanos-querier. 9091 exists too and shows every
+# -- The tenancy-aware port on thanos-querier. 9091 exists too and shows every
 # namespace, so this must never be widened to the whole service.
+# @section -- Configuration
 tenantMetricsPort: 9092
