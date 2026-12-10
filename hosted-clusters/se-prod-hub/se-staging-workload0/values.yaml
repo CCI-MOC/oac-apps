@@ -1,4 +1,4 @@
-clusterName: workload0-staging
+clusterName: se-staging-workload0
 release:
   channel: stable-4.22
   image: quay.io/openshift-release-dev/ocp-release:4.22.22-multi
@@ -9,12 +9,12 @@ oauth:
 
 services:
   APIServer:
-    # Becomes api-internal-workload0-staging.hcp-int.hub.se.massopen.cloud.
+    # Becomes api-internal-se-staging-workload0.hcp-int.hub.se.massopen.cloud.
     ipAddress: 10.20.33.13
 
 ingress:
   # Internal only: the guest ingress wildcard
-  # (*.apps.workload0-staging.se.massopen.cloud) points here.
+  # (*.apps.se-staging-workload0.se.massopen.cloud) points here.
   ipAddress: 10.20.36.10
   poolAddress: 10.20.36.10/32
 
@@ -27,7 +27,7 @@ nodePools:
     replicas: 2
     agentLabelSelector:
       openstack/resource-class: lenovo-sd530
-      massopen.cloud/cluster: workload0-staging
+      massopen.cloud/cluster: se-staging-workload0
     machineConfigs:
       - name: 80-storage-never-default
         files:
