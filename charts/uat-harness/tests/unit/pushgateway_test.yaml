@@ -1,0 +1,180 @@
+suite: uat-harness Pushgateway
+templates:
+  - templates/pushgateway.yaml
+  - templates/pushgateway-monitoring.yaml
+  - templates/pushgateway-networkpolicy.yaml
+
+tests:
+  - it: should create a pushgateway on each side
+    template: templates/pushgateway.yaml
+    asserts:
+      - hasDocuments:
+          count: 4
+      - containsDocument:
+          kind: Deployment
+          apiVersion: apps/v1
+          name: uat-pushgateway
+          namespace: uat-runner
+          any: true
+      - containsDocument:
+          kind: Service
+          apiVersion: v1
+          name: uat-pushgateway
+          namespace: uat-runner
+          any: true
+      - containsDocument:
+          kind: Deployment
+          apiVersion: apps/v1
+          name: uat-admin-pushgateway
+          namespace: uat-admin-runner
+          any: true
+      - containsDocument:
+          kind: Service
+          apiVersion: v1
+          name: uat-admin-pushgateway
+          namespace: uat-admin-runner
+          any: true
+
+  - it: should run each pushgateway on its own runner claim
+    template: templates/pushgateway.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.volumes[0].persistentVolumeClaim.claimName
+          value: uat-runner-storage
+        documentIndex: 0
+      - equal:
+          path: spec.template.spec.volumes[0].persistentVolumeClaim.claimName
+          value: uat-admin-runner-storage
+        documentIndex: 2
+      - equal:
+          path: spec.strategy.type
+          value: Recreate
+        documentIndex: 2
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: quay.io/prometheus/pushgateway:v1.11.1
+        documentIndex: 2
+      - equal:
+          path: spec.template.spec.containers[0].volumeMounts[0].subPath
+          value: pushgateway
+        documentIndex: 2
+
+  - it: should monitor each side
+    template: templates/pushgateway-monitoring.yaml
+    asserts:
+      - hasDocuments:
+          count: 4
+      - containsDocument:
+          kind: ServiceMonitor
+          apiVersion: monitoring.coreos.com/v1
+          name: uat-pushgateway
+          namespace: uat-runner
+          any: true
+      - containsDocument:
+          kind: PrometheusRule
+          apiVersion: monitoring.coreos.com/v1
+          name: uat-test-status
+          namespace: uat-runner
+          any: true
+      - containsDocument:
+          kind: ServiceMonitor
+          apiVersion: monitoring.coreos.com/v1
+          name: uat-admin-pushgateway
+          namespace: uat-admin-runner
+          any: true
+      - containsDocument:
+          kind: PrometheusRule
+          apiVersion: monitoring.coreos.com/v1
+          name: uat-admin-test-status
+          namespace: uat-admin-runner
+          any: true
+
+  - it: should label each rule with its scope
+    template: templates/pushgateway-monitoring.yaml
+    asserts:
+      - equal:
+          path: spec.groups[0].rules[0].labels.scope
+          value: runner
+        documentSelector:
+          path: metadata.name
+          value: uat-test-status
+      - equal:
+          path: spec.groups[0].rules[0].alert
+          value: UatTestFailed
+        documentSelector:
+          path: metadata.name
+          value: uat-test-status
+      - equal:
+          path: spec.groups[0].rules[0].expr
+          value: 'uat_test_finding{level="failure"} == 1'
+        documentSelector:
+          path: metadata.name
+          value: uat-test-status
+      - equal:
+          path: spec.groups[0].rules[0].annotations.summary
+          value: "UAT test {{ $labels.test }} failed: {{ $labels.message }}"
+        documentSelector:
+          path: metadata.name
+          value: uat-test-status
+      - equal:
+          path: spec.groups[0].rules[1].alert
+          value: UatTestWarning
+        documentSelector:
+          path: metadata.name
+          value: uat-test-status
+      - equal:
+          path: spec.groups[0].rules[1].expr
+          value: 'uat_test_finding{level="warning"} == 1'
+        documentSelector:
+          path: metadata.name
+          value: uat-test-status
+      - equal:
+          path: metadata.annotations["openshift.io/prometheus-rule-evaluation-scope"]
+          value: leaf-prometheus
+        documentSelector:
+          path: metadata.name
+          value: uat-admin-test-status
+      - equal:
+          path: spec.groups[0].rules[0].labels.scope
+          value: admin
+        documentSelector:
+          path: metadata.name
+          value: uat-admin-test-status
+
+  - it: should let the user workload prometheus scrape each pushgateway
+    template: templates/pushgateway-networkpolicy.yaml
+    asserts:
+      - hasDocuments:
+          count: 2
+      - equal:
+          path: spec.podSelector.matchLabels["app.kubernetes.io/name"]
+          value: uat-pushgateway
+        documentSelector:
+          path: metadata.namespace
+          value: uat-runner
+      - equal:
+          path: spec.podSelector.matchLabels["app.kubernetes.io/name"]
+          value: uat-admin-pushgateway
+        documentSelector:
+          path: metadata.namespace
+          value: uat-admin-runner
+      - equal:
+          path: spec.ingress[0].from[0].namespaceSelector.matchLabels["kubernetes.io/metadata.name"]
+          value: openshift-user-workload-monitoring
+        documentSelector:
+          path: metadata.namespace
+          value: uat-admin-runner
+      - equal:
+          path: spec.ingress[0].ports[0].port
+          value: 9091
+        documentSelector:
+          path: metadata.namespace
+          value: uat-runner
+
+  - it: should render nothing when disabled
+    set:
+      pushgateway:
+        enabled: false
+    asserts:
+      - hasDocuments:
+          count: 0

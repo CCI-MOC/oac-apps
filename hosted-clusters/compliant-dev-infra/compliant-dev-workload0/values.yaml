@@ -280,3 +280,4 @@ clusterLabels:
   # connectivity-link-clusters placement selects on, so without it the
   # ApplicationSet selects nothing and none of that deploys.
   massopen.cloud/feature-connectivity-link: "true"
+  massopen.cloud/feature-uat-harness: "true"
