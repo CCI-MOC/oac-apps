@@ -97,17 +97,15 @@ guardrails:
       monitoringPorts: [8443, 5010]
     egress:
       apiAndDns: true
+      # The hub's routes (cluster-proxy's tunnel, search) in the API allow's
+      # own policy, so there is no moment when Argo's way in is cut.
+      withApiAndDns:
+        - to:
+            - ipBlock: {cidr: 10.20.19.12/32}
+          ports:
+            - {protocol: TCP, port: 443}
       sameNamespace: true
     extraPolicies:
-      - name: allow-egress-hub-routes
-        spec:
-          podSelector: {}
-          policyTypes: [Egress]
-          egress:
-            - to:
-                - ipBlock: {cidr: 10.20.19.12/32}
-              ports:
-                - {protocol: TCP, port: 443}
       - name: allow-egress-prometheus
         spec:
           podSelector: {}
