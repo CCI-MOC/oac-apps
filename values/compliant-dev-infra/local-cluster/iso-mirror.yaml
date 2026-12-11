@@ -1,0 +1,19 @@
+# The discovery ISOs for the hub's image service, served from inside the hub
+# because the hub cannot reach mirror.openshift.com (see acm.yaml, cim.osImages).
+#
+# The ISOs are not in git. After the volume exists, copy each one in and check
+# it against Red Hat's sha256sum.txt:
+#   B=https://mirror.openshift.com/pub/openshift-v4/x86_64/dependencies/rhcos/4.22/4.22.8
+#   curl -LO $B/rhcos-4.22.8-x86_64-live-iso.x86_64.iso
+#   curl -s $B/sha256sum.txt | grep live-iso.x86_64.iso
+#   sha256sum rhcos-4.22.8-x86_64-live-iso.x86_64.iso
+#   POD=$(oc -n multicluster-engine get pod -l app=iso-mirror -o name)
+#   oc -n multicluster-engine exec -i $POD -- sh -c \
+#     'cat > /isos/rhcos-4.22.8-x86_64-live-iso.x86_64.iso' < rhcos-4.22.8-x86_64-live-iso.x86_64.iso
+#   oc -n multicluster-engine exec $POD -- sha256sum /isos/rhcos-4.22.8-x86_64-live-iso.x86_64.iso
+enabled: true
+
+# Must match the URLs in acm.yaml. The hub's router certificate is Let's
+# Encrypt, which the image service trusts; a certificate from the cluster's own
+# CA would fail with "unknown authority".
+host: iso-mirror.apps.compliant-dev-infra.nist.int.massopen.cloud

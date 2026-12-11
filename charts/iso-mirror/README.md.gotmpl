@@ -1,0 +1,19 @@
+<!-- Chart values documentation: docs/contributing/chart-values-documentation.md -->
+
+{{ template "chart.header" . }}
+
+{{ template "chart.description" . }}
+
+MCE 5.0's image service downloads every ISO in its list at startup and exits
+if one fails. Its default list is twelve ISOs from mirror.openshift.com. A hub
+with no route there crash-loops the service, and the MultiClusterHub stays
+`Pending`. This chart is a small nginx behind a Route that serves the ISOs the
+hub does use, and `acm`'s `cim.osImages` points the image service at it.
+
+The ISOs are not in git. Copy each one onto the volume and check it against
+Red Hat's `sha256sum.txt` (the steps are in the hub's values file). The Route's
+certificate has to chain to a public CA, because the image service checks it
+against the system roots and ignores its own CA file. Off unless the hub's
+values set `enabled`.
+
+{{ template "chart.valuesSection" . }}

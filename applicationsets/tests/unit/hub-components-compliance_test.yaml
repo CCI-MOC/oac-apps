@@ -32,7 +32,7 @@ tests:
             component: file-integrity
       - lengthEqual:
           path: spec.generators[0].matrix.generators[1].list.elements
-          count: 12
+          count: 13
       - contains:
           path: spec.generators[0].matrix.generators[1].list.elements
           content:
@@ -41,6 +41,10 @@ tests:
           path: spec.generators[0].matrix.generators[1].list.elements
           content:
             component: compliance-results-archive
+      - contains:
+          path: spec.generators[0].matrix.generators[1].list.elements
+          content:
+            component: iso-mirror
       - contains:
           path: spec.generators[0].matrix.generators[1].list.elements
           content:

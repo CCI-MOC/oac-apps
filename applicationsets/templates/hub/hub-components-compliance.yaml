@@ -43,6 +43,10 @@ spec:
                 # hub's object storage (MOC-issues #775). Off unless the
                 # hub's values set enabled.
                 - component: compliance-results-archive
+                # The discovery ISOs for a hub that cannot reach
+                # mirror.openshift.com. Off unless the hub's values set
+                # enabled.
+                - component: iso-mirror
   template:
     metadata:
       name: "hub-{{`{{component}}`}}"

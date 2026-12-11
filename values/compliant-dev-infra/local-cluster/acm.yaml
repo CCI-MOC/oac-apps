@@ -17,6 +17,19 @@ cim:
   # land on the default StorageClass: pure-fb-nfsv4, NFS over TLS on this
   # hub. Needs that default in place first (portworx.tls).
 
+  # MCE 5.0's image service downloads every ISO in its list at startup and
+  # exits if one fails. Its default list is twelve ISOs from
+  # mirror.openshift.com, which this hub cannot reach, so the service crash
+  # loops and the MultiClusterHub stays Pending. This is the one ISO the hub
+  # uses (x86_64, 4.22), served by the iso-mirror chart. The ISO is checked
+  # against Red Hat's sha256sum.txt when it is copied in. Add a 5.0 entry
+  # when the first 5.x host is added.
+  osImages:
+    - openshiftVersion: "4.22"
+      cpuArchitecture: x86_64
+      version: 9.8.20260715-1
+      url: https://iso-mirror.apps.compliant-dev-infra.nist.int.massopen.cloud/rhcos-4.22.8-x86_64-live-iso.x86_64.iso
+
 # ACM and MCE 5.0 on the hub, to host OpenShift 5 clusters: MCE 2.17.5's
 # HyperShift operator supports hosted clusters only up to 4.22. andalusia is
 # to be the first 5.x cluster (compliance/OCP5-ANDALUSIA-PLAN.md in
