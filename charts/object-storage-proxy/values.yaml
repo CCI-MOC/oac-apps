@@ -94,6 +94,13 @@ proxy:
   # -- HAProxy container image used for the proxy.
   # @section -- Proxy
   image: docker.io/haproxy:lts-alpine
+  # -- Command for the haproxy container. Empty keeps the image's own entrypoint,
+  # which is what the Docker Hub image needs. Red Hat's router image
+  # (registry.redhat.io/openshift4/ose-haproxy-router-rhel9) starts the
+  # OpenShift router by default, so it needs
+  # ["haproxy", "-f", "/usr/local/etc/haproxy/haproxy.cfg", "-db"].
+  # @section -- Proxy
+  command: []
   # -- Log requests to stdout (haproxy access logging).
   # @section -- Proxy
   access_log: true

@@ -123,6 +123,7 @@ Secondary network (`templates/nad.yaml`)
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
 | proxy | object | See the individual settings below. | HAProxy runtime settings. |
+| proxy.command | list | `[]` | Command for the haproxy container. Empty keeps the image's own entrypoint, which is what the Docker Hub image needs. Red Hat's router image (registry.redhat.io/openshift4/ose-haproxy-router-rhel9) starts the OpenShift router by default, so it needs ["haproxy", "-f", "/usr/local/etc/haproxy/haproxy.cfg", "-db"]. |
 | proxy.image | string | `"docker.io/haproxy:lts-alpine"` | HAProxy container image used for the proxy. |
 | proxy.access_log | bool | `true` | Log requests to stdout (haproxy access logging). |
 | proxy.threads | int | `2` | Number of HAProxy worker threads. Set this to match the CPU limit: HAProxy counts host CPUs, not the cgroup limit, so leaving it to auto-detect oversubscribes threads on a limited container. |
