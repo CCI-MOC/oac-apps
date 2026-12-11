@@ -1,0 +1,51 @@
+{{- if .Values.uiPlugin.logging.enabled }}
+{{- $rbacGroups := required "uiPlugin.logging.rbacGroups is required" .Values.uiPlugin.logging.rbacGroups }}
+kind: ClusterRoleBinding
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: logging-application-view
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: cluster-logging-application-view
+subjects:
+  {{- $applicationGroups := required "uiPlugin.logging.rbacGroups.application is required" .Values.uiPlugin.logging.rbacGroups.application }}
+  {{- range $group := $applicationGroups }}
+  - kind: Group
+    apiGroup: rbac.authorization.k8s.io
+    name: {{ $group }}
+  {{- end }}
+---
+kind: ClusterRoleBinding
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: logging-infrastructure-view
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: cluster-logging-infrastructure-view
+subjects:
+  {{- $infrastructureGroups := required "uiPlugin.logging.rbacGroups.infrastructure is required" .Values.uiPlugin.logging.rbacGroups.infrastructure }}
+  {{- range $group := $infrastructureGroups }}
+  - kind: Group
+    apiGroup: rbac.authorization.k8s.io
+    name: {{ $group }}
+  {{- end }}
+---
+kind: ClusterRoleBinding
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: logging-audit-view
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: cluster-logging-audit-view
+subjects:
+  {{- $auditGroups := required "uiPlugin.logging.rbacGroups.audit is required" .Values.uiPlugin.logging.rbacGroups.audit }}
+  {{- range $group := $auditGroups }}
+  - kind: Group
+    apiGroup: rbac.authorization.k8s.io
+    name: {{ $group }}
+  {{- end }}
+---
+{{- end }}
