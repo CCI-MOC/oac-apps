@@ -178,6 +178,35 @@ tests:
           value: allow-egress-api-dns
 
 
+  - it: should put withApiAndDns rules in the API and DNS policy
+    set:
+      guardrails:
+        cert-manager:
+          egress:
+            apiAndDns: true
+            withApiAndDns:
+              - to:
+                  - ipBlock: {cidr: 192.0.2.10/32}
+                ports:
+                  - {protocol: TCP, port: 443}
+    asserts:
+      - contains:
+          path: spec.egress
+          content:
+            to:
+              - ipBlock: {cidr: 192.0.2.10/32}
+            ports:
+              - {protocol: TCP, port: 443}
+        documentSelector:
+          path: metadata.name
+          value: allow-egress-api-dns
+      - equal:
+          path: metadata.annotations["argocd.argoproj.io/sync-wave"]
+          value: "-1"
+        documentSelector:
+          path: metadata.name
+          value: allow-egress-api-dns
+
   - it: should allow egress within the namespace
     set:
       guardrails:

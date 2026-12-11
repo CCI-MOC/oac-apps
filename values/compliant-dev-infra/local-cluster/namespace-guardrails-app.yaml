@@ -821,6 +821,9 @@ guardrails:
                 - namespaceSelector:
                     matchLabels:
                       kubernetes.io/metadata.name: quay
+                - namespaceSelector:
+                    matchLabels:
+                      kubernetes.io/metadata.name: openshift-compliance
               ports:
                 - {protocol: TCP, port: 8443}
                 - {protocol: TCP, port: 8080}
@@ -950,6 +953,34 @@ guardrails:
           policyTypes: [Egress]
           egress:
             - ports:
+                - {protocol: TCP, port: 443}
+      # Grafana's oauth-proxy redeems the login code at the OAuth Route.
+      - name: allow-egress-grafana-oauth
+        spec:
+          podSelector:
+            matchLabels:
+              app: multicluster-observability-grafana
+          policyTypes: [Egress]
+          egress:
+            - to:
+                - ipBlock:
+                    cidr: 10.20.19.12/32
+              ports:
+                - {protocol: TCP, port: 443}
+      # The rbac-query-proxy's oauth-proxy does the same when someone opens
+      # its Route in a browser. Token callers (Grafana's datasource) go
+      # through the API server and never need this.
+      - name: allow-egress-rbac-query-proxy-oauth
+        spec:
+          podSelector:
+            matchLabels:
+              app: rbac-query-proxy
+          policyTypes: [Egress]
+          egress:
+            - to:
+                - ipBlock:
+                    cidr: 10.20.19.12/32
+              ports:
                 - {protocol: TCP, port: 443}
     quota:
       pods: '70'

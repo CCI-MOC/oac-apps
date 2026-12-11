@@ -1,0 +1,113 @@
+{{- if .Values.enabled }}
+# A bucket on the cluster's object storage (COSI) and a secret with its S3
+# settings, built from the credentials COSI writes, as audit-logging does.
+apiVersion: objectstorage.k8s.io/v1alpha1
+kind: BucketClaim
+metadata:
+  name: {{ .Values.bucket.name }}
+  namespace: {{ .Values.namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  bucketClassName: {{ required "bucket.bucketClassName is required" .Values.bucket.bucketClassName }}
+  protocols:
+    - S3
+---
+apiVersion: objectstorage.k8s.io/v1alpha1
+kind: BucketAccess
+metadata:
+  name: {{ .Values.bucket.name }}
+  namespace: {{ .Values.namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  bucketAccessClassName: {{ required "bucket.bucketAccessClassName is required" .Values.bucket.bucketAccessClassName }}
+  bucketClaimName: {{ .Values.bucket.name }}
+  credentialsSecretName: bucketclaim-{{ .Values.bucket.name }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: results-archive-secret-reader
+  namespace: {{ .Values.namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: results-archive-secret-reader
+  namespace: {{ .Values.namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+rules:
+  - apiGroups: [""]
+    resources: ["secrets"]
+    resourceNames: ["bucketclaim-{{ .Values.bucket.name }}"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: results-archive-secret-reader
+  namespace: {{ .Values.namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: results-archive-secret-reader
+subjects:
+  - kind: ServiceAccount
+    name: results-archive-secret-reader
+    namespace: {{ .Values.namespace }}
+---
+apiVersion: external-secrets.io/v1
+kind: SecretStore
+metadata:
+  name: results-archive-bucketconverter
+  namespace: {{ .Values.namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  provider:
+    kubernetes:
+      server:
+        url: https://kubernetes.default.svc
+        caProvider:
+          type: ConfigMap
+          name: kube-root-ca.crt
+          key: ca.crt
+      auth:
+        serviceAccount:
+          name: results-archive-secret-reader
+      remoteNamespace: {{ .Values.namespace }}
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: {{ .Values.bucket.secretName }}
+  namespace: {{ .Values.namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  refreshInterval: 10m
+  secretStoreRef:
+    name: results-archive-bucketconverter
+    kind: SecretStore
+  target:
+    name: {{ .Values.bucket.secretName }}
+    template:
+      data:
+        bucket: {{ "{{ (.bucketInfo | fromJson).spec.bucketName }}" | quote }}
+        endpoint: {{ "https://{{ (.bucketInfo | fromJson).spec.secretS3.endpoint }}" | quote }}
+        access_key_id: {{ "{{ (.bucketInfo | fromJson).spec.secretS3.accessKeyID }}" | quote }}
+        access_key_secret: {{ "{{ (.bucketInfo | fromJson).spec.secretS3.accessSecretKey }}" | quote }}
+  data:
+    - secretKey: bucketInfo
+      remoteRef:
+        key: bucketclaim-{{ .Values.bucket.name }}
+        property: BucketInfo
+{{- end }}

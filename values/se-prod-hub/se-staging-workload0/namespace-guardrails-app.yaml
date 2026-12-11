@@ -81,24 +81,13 @@ guardrails:
       services: '5'
       services.nodeports: '0'
       services.loadbalancers: '0'
-  se-staging-workload0-hypervisor-upgrade:
-    ingress: {}
-    quota: *smallQuota
-  assisted-installer:
-    ingress: {}
-    egress:
-      apiAndDns: true
-    extraPolicies:
-      - name: allow-egress-hub-apps
-        spec:
-          podSelector: {}
-          policyTypes: [Egress]
-          egress:
-            - to:
-                - ipBlock: {cidr: 10.20.33.12/32}
-              ports:
-                - {port: 443, protocol: TCP}
-    quota: *smallQuota
+  # No assisted-installer or se-staging-workload0-hypervisor-upgrade entry:
+  # neither namespace exists on this cluster, and a policy for a missing
+  # namespace holds the sync at wave -1. assisted-installer exists only on
+  # a cluster the Assisted Installer built; add it when nodes join this
+  # cluster through Assisted. The hypervisor-upgrade one was made by the
+  # hosted-cluster operator on compliant-dev-workload0 but is absent here;
+  # add it back when it appears.
   container-object-storage-system:
     ingress: {}
     egress:

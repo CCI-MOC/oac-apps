@@ -1,0 +1,18 @@
+enabled: true
+cluster: compliant-dev-infra
+image: quay.io/openshift-release-dev/ocp-v4.0-art-dev@sha256:dd774d7a11bb59a6500e5f24130cb3fe8e2fa6f15c85b9a44d52e1635b015699
+rawResultClaims:
+  - nist-ocp4-cis
+  - nist-ocp4-moderate
+  - ocp4-cis
+  - ocp4-cis-node-master
+  - ocp4-cis-node-worker
+  - ocp4-high
+  - ocp4-moderate
+  - ocp4-moderate-node-master
+  - ocp4-moderate-node-worker
+  - rhcos4-moderate-master
+  - rhcos4-moderate-worker
+bucket:
+  bucketClassName: fb-bucket
+  bucketAccessClassName: fb-access-rw

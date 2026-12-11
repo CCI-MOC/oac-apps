@@ -24,6 +24,13 @@ Each file starts with a header saying what the rule is for: its title, NIST
 --headers-only rewrites the headers of the files already in the directory
 and leaves their contents alone; it reads nothing on stdin.
 
+--changes-only writes only the files that are new or whose contents differ
+from the file already there, and leaves every other file, header included,
+alone. It prints one line per file, "added <path>" or "changed <path>", on
+stdout, and nothing when there is nothing to do. Use it to find what a new
+scan adds: the cluster's rule objects carry a shorter rationale than a
+content checkout, so rewriting every header would show 40 changes for none.
+
 The master and worker scans of a node profile normally produce identical
 remediations. This script refuses to write anything if they differ, rather
 than silently picking one.
@@ -176,12 +183,23 @@ def header(d, rule, rules):
     return "".join(f"# {l}\n" for l in lines)
 
 
+def body(path):
+    """What a chart file holds besides its comment header."""
+    with open(path) as f:
+        return "".join(l for l in f if not l.startswith("#"))
+
+
+def dump_body(decoded):
+    """The text write_file puts after the header."""
+    return yaml.dump(
+        decoded, Dumper=LiteralDumper, sort_keys=True, default_flow_style=False
+    )
+
+
 def write_file(path, head, spec):
     with open(path, "w") as f:
         f.write(head)
-        yaml.dump(
-            spec, f, Dumper=LiteralDumper, sort_keys=True, default_flow_style=False
-        )
+        f.write(dump_body(spec))
 
 
 def refresh_headers(out, rules):
@@ -207,7 +225,8 @@ def main():
     args = sys.argv[1:]
     export_all = "--all" in args
     headers_only = "--headers-only" in args
-    args = [a for a in args if a not in ("--all", "--headers-only")]
+    changes_only = "--changes-only" in args
+    args = [a for a in args if a not in ("--all", "--headers-only", "--changes-only")]
     rules = None
     if "--rules" in args:
         i = args.index("--rules")
@@ -254,19 +273,36 @@ def main():
     for p in profiles:
         m, w = scans.get(f"{p}-master"), scans.get(f"{p}-worker")
         if m is not None and w is not None:
-            if m != w:
-                diff = sorted(set(m) ^ set(w)) or sorted(k for k in m if m[k] != w[k])
+            # A role whose nodes already pass a rule has no remediation for
+            # it, so one role may have fewer. That is not a difference:
+            # what both have must be identical, and the larger set is used.
+            # A rule only the smaller set has, or one whose contents differ,
+            # still stops the export.
+            common = set(m) & set(w)
+            differ = sorted(k for k in common if m[k] != w[k])
+            small, large = (m, w) if len(m) <= len(w) else (w, m)
+            if differ or not set(small) <= set(large):
+                diff = differ or sorted(set(m) ^ set(w))
                 sys.exit(f"{p}: master and worker remediations differ: {diff[:10]}")
-            sets = {p: w}
+            sets = {p: large}
         else:
             # Only one role was scanned (ocp4-moderate-node has no worker
             # remediations on 4.22): keep the role in the directory name.
             sets = {f"{p}-master": m} if m is not None else {f"{p}-worker": w}
-        for d, rules in sets.items():
+        for d, specs in sets.items():
             os.makedirs(os.path.join(out, d), exist_ok=True)
-            for rule, spec in sorted(rules.items()):
+            for rule, spec in sorted(specs.items()):
                 path = os.path.join(out, d, f"{rule}.yaml")
-                write_file(path, header(d, rule, rules), decode_contents(spec))
+                # decode_contents rewrites spec in place, so decode once.
+                decoded = decode_contents(spec)
+                if changes_only:
+                    if not os.path.exists(path):
+                        print(f"added {path}")
+                    elif body(path) != dump_body(decoded):
+                        print(f"changed {path}")
+                    else:
+                        continue
+                write_file(path, header(d, rule, rules), decoded)
                 written += 1
     print(f"wrote {written} files under {out}", file=sys.stderr)
 
