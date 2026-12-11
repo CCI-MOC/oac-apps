@@ -1,6 +1,7 @@
 # Open Telemetry is required for Pure Storage metrics collection.
 namespace: open-telemetry
 
+enabled: false
 bucketClaimName: open-telemetry
 receivers:
   otlp:
@@ -15,6 +16,9 @@ exporters:
     enabled: true
   otlp:
     enabled: true
+
+pureStorage:
+  enabled: false
 
 # Put the collector on the storage network (br-storage, which the portworx
 # chart creates on each node) with a second interface, for a FlashBlade that

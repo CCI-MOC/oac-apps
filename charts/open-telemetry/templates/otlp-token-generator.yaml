@@ -1,3 +1,4 @@
+{{- if .Values.enabled }}
 apiVersion: generators.external-secrets.io/v1alpha1
 kind: ClusterGenerator
 metadata:
@@ -16,3 +17,4 @@ spec:
       allowRepeat: true
       secretKeys:
         - token
+{{- end }}

@@ -1,3 +1,4 @@
+{{- if .Values.enabled }}
 {{- if .Values.exporters.prometheus.enabled }}
 # User workload monitoring scrapes what the collector receives, from the
 # prometheus exporter. A PodMonitor because no Service exposes 8889; the
@@ -18,4 +19,5 @@ spec:
       # health metrics are scraped more often than they change, which costs
       # little.
       interval: 30s
+{{- end }}
 {{- end }}

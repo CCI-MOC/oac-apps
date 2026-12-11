@@ -1,3 +1,5 @@
+{{- if .Values.enabled }}
+{{- if .Values.pureStorage.enabled }}
 apiVersion: opentelemetry.io/v1beta1
 kind: OpenTelemetryCollector
 metadata:
@@ -25,7 +27,6 @@ spec:
       enableMetrics: false
   config:
     extensions:
-      extensions:
       bearertokenauth/pure:
         token: "${env:PURE_OTLP_TOKEN}"
       bearertokenauth/tempo:
@@ -82,18 +83,6 @@ spec:
         - bearertokenauth/pure
         - bearertokenauth/tempo
       pipelines:
-        traces:
-          receivers:
-            {{- if .Values.receivers.otlp.enabled }}
-            - otlp
-            {{- end }}
-          processors:
-            - memory_limiter
-            - batch
-          exporters:
-            {{- if .Values.exporters.otlp.enabled }}
-            - otlp
-            {{- end }}
         {{- if and .Values.receivers.otlp.enabled .Values.exporters.prometheus.enabled }}
         metrics:
           receivers:
@@ -114,3 +103,5 @@ spec:
                     host: '0.0.0.0'
                     port: 8888
             {{- end }}
+{{- end }}
+{{- end }}
