@@ -1,0 +1,19 @@
+suite: open-telemetry
+templates:
+  - templates/purestorage-collector.yaml
+
+tests:
+
+  - it: does not include an OpenTelemetryCollector for Pure Storage
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: includes an OpenTelemetryCollector for Pure Storage
+    set:
+      enabled: true
+      pureStorage.enabled: true
+    asserts:
+      - containsDocument:
+          kind: OpenTelemetryCollector
+          apiVersion: opentelemetry.io/v1beta1
