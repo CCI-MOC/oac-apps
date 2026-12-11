@@ -39,6 +39,10 @@ spec:
                 # Gated again by enabled in the chart's values, so it
                 # renders nothing on a hub that has not asked for it.
                 - component: quay
+                # Nightly copy of the Compliance Operator's results to the
+                # hub's object storage (MOC-issues #775). Off unless the
+                # hub's values set enabled.
+                - component: compliance-results-archive
   template:
     metadata:
       name: "hub-{{`{{component}}`}}"

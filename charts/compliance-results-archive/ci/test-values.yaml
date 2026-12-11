@@ -1,3 +1,4 @@
+enabled: true
 cluster: test
 image: registry.example/cli@sha256:0000000000000000000000000000000000000000000000000000000000000000
 rawResultClaims: [nist-ocp4-moderate, nist-ocp4-cis]
