@@ -34,17 +34,6 @@ backend:
 certificate:
   dnsName: "s3.compliant-dev-workload0.hcp.nist.int.massopen.cloud"
 
-# Red Hat's HAProxy on RHEL's OpenSSL, not Docker Hub's Alpine build, whose
-# OpenSSL loads only the default provider (verify.sh T-31 to T-33). Tested
-# beside the Alpine proxy on this cluster and on the hub, 2026-12-11: same
-# S3 results through 8443 and 8080, a 1 GiB multipart transfer with matching
-# checksums, and a transfer past the 300s timeouts. This is the v4.22 tag's
-# manifest list, pinned by digest. The router image starts the OpenShift
-# router unless told to run haproxy.
-proxy:
-  image: registry.redhat.io/openshift4/ose-haproxy-router-rhel9@sha256:7c6fdf8ebe292dea8a5e92742d071b9392b94741e6d6482738c2dc459cb9921c
-  command: [haproxy, -f, /usr/local/etc/haproxy/haproxy.cfg, -db]
-
 # DHCP hands out .20-.130 (naved, 2026-11-20); .131-.250 is shared with
 # Portworx (one whereabouts pool per subnet).
 network:
