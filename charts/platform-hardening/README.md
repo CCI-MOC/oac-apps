@@ -27,7 +27,7 @@ HostedCluster.spec.configuration.image on the hub (hosted-cluster chart).
 | imageConfig.enabled | bool | `false` | Whether image config is enabled. |
 | imageConfig.allowedRegistries | list | `[]` | Registries permitted by the cluster Image config's registrySources.allowedRegistries. When non-empty, every other registry is blocked, so include all registries the cluster pulls from. |
 | imageConfig.allowedRegistriesForImport | list | `[]` | Registries permitted for ImageStream imports (spec.registrySources.allowedRegistriesForImport). Leave empty to allow the OpenShift default set. |
-| imageConfig.samplesRegistry | string | `""` | With samplesRegistry empty, the samples operator creates imagestreams only if allowedRegistries holds both registry.redhat.io and a bare quay.io; otherwise openshift-samples goes Degraded (GlobalImageStreamConfigRegistryMismatch). Naming a listed registry here passes that check without allowing all of quay.io. The operator then rewrites every sample pull spec from docker.io, registry.redhat.io, registry.access.redhat.com and quay.io to it. |
+| imageConfig.samplesRegistry | string | `""` | With samplesRegistry empty, the samples operator creates imagestreams only if allowedRegistries holds both registry.redhat.io and a bare quay.io; otherwise openshift-samples goes Degraded (GlobalImageStreamConfigRegistryMismatch). Naming a listed registry here passes that check without allowing all of quay.io. The operator then rewrites every sample pull spec from docker.io, registry.redhat.io, registry.access.redhat.com and quay.io to it. Applies whether or not this chart manages the list: a hosted cluster's list is on its HostedCluster, and its samples operator needs this too. |
 
 ### Api server audit
 

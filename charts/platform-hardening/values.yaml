@@ -25,6 +25,8 @@ imageConfig:
   # here passes that check without allowing all of quay.io. The operator
   # then rewrites every sample pull spec from docker.io, registry.redhat.io,
   # registry.access.redhat.com and quay.io to it.
+  # Applies whether or not this chart manages the list: a hosted cluster's
+  # list is on its HostedCluster, and its samples operator needs this too.
   # @section -- Image config
   samplesRegistry: ""
 

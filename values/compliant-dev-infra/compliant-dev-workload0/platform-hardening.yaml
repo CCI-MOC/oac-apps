@@ -10,6 +10,10 @@ systemUseNotice:
 # Image registries come from the hub, in the HostedCluster's image config.
 imageConfig:
   enabled: false
+  # With no bare quay.io in the HostedCluster's list, the samples operator
+  # needs a registry it can use (every sample is on registry.redhat.io or
+  # registry.access.redhat.com).
+  samplesRegistry: registry.redhat.io
 
 # OLM rewrote unchanged copied CSVs many times a minute, flooding the
 # audit log (MOC-issues #880).

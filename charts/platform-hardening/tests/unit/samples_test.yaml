@@ -12,12 +12,16 @@ tests:
       - hasDocuments:
           count: 0
 
-  - it: should render nothing when the registry list is off
+  - it: should set the samples registry when the list is managed elsewhere
     set:
-      imageConfig.samplesRegistry: quay.io/openshift
+      imageConfig:
+        enabled: false
+        samplesRegistry: registry.redhat.io
     asserts:
-      - hasDocuments:
-          count: 0
+      - equal:
+          path: spec
+          value:
+            samplesRegistry: registry.redhat.io
 
   - it: should set only the samples registry, server-side
     set:
