@@ -15,3 +15,21 @@ exporters:
     enabled: true
   otlp:
     enabled: true
+
+# Put the collector on the storage network (br-storage, which the portworx
+# chart creates on each node) with a second interface, for a FlashBlade that
+# cannot reach the cluster's ingress. Off unless address is set.
+#
+# The address is static so the FlashBlade has a fixed target, which also
+# means only one collector pod can hold it: setting it switches the
+# Deployment to Recreate.
+#
+# The FlashBlade sends to the plain OTLP receiver at <address>:4318; its
+# target needs the full path, e.g. 10.9.0.15:4318/v1/metrics.
+storageNetwork:
+  # e.g. "10.9.0.15/24". Pick one outside the storage DHCP range and the
+  # whereabouts ranges of the portworx and object-storage-proxy charts.
+  address: ""
+  # Extra routes out the storage interface, e.g. to the FlashBlade's
+  # management address if it sends from there.
+  routes: []

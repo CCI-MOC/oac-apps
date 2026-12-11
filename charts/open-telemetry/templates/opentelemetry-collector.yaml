@@ -6,6 +6,14 @@ metadata:
 spec:
   mode: deployment
   managementState: managed
+  {{- if .Values.storageNetwork.address }}
+  podAnnotations:
+    k8s.v1.cni.cncf.io/networks: storage-network
+  # The storage-network address is static: a rolling update would briefly
+  # run two pods holding it.
+  deploymentUpdateStrategy:
+    type: Recreate
+  {{- end }}
   env:
     - name: PURE_OTLP_TOKEN
       valueFrom:
@@ -51,6 +59,10 @@ spec:
       {{- if .Values.exporters.prometheus.enabled }}
       prometheus:
         endpoint: 0.0.0.0:8889
+        # The FlashBlade sends space and health metrics every 300s, which is
+        # also the 5m default here: a late push would drop the series between
+        # scrapes and leave gaps.
+        metric_expiration: 15m
         add_metric_suffixes: false
         resource_to_telemetry_conversion:
           enabled: true
@@ -82,6 +94,16 @@ spec:
             {{- if .Values.exporters.otlp.enabled }}
             - otlp
             {{- end }}
+        {{- if and .Values.receivers.otlp.enabled .Values.exporters.prometheus.enabled }}
+        metrics:
+          receivers:
+            - otlp
+          processors:
+            - memory_limiter
+            - batch
+          exporters:
+            - prometheus
+        {{- end }}
       telemetry:
         metrics:
           readers:
