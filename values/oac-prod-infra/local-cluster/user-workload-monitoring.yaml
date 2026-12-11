@@ -1,13 +1,17 @@
 # A hub scrapes its own control plane and every hosted one, roughly twice the
 # series of a workload cluster, so the 40GiB default would hold about 9 days.
+# Same on every hub: sized from the largest (3 hosted clusters) plus 30%.
 platform:
   # Temporary: keeps the 2026-11-19..12-02 data the hub Thanos never stored
   # until it is copied. Back to 15d after that.
   retention: 31d
+  retentionSize: 100GiB
+  volume:
+    size: 120Gi
+
+prometheus:
+  # Temporary, same reason as above.
+  retention: 31d
   retentionSize: 80GiB
   volume:
     size: 100Gi
-
-# Temporary, same reason as above.
-prometheus:
-  retention: 31d
