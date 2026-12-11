@@ -967,6 +967,21 @@ guardrails:
                     cidr: 10.20.19.12/32
               ports:
                 - {protocol: TCP, port: 443}
+      # The rbac-query-proxy's oauth-proxy does the same when someone opens
+      # its Route in a browser. Token callers (Grafana's datasource) go
+      # through the API server and never need this.
+      - name: allow-egress-rbac-query-proxy-oauth
+        spec:
+          podSelector:
+            matchLabels:
+              app: rbac-query-proxy
+          policyTypes: [Egress]
+          egress:
+            - to:
+                - ipBlock:
+                    cidr: 10.20.19.12/32
+              ports:
+                - {protocol: TCP, port: 443}
     quota:
       pods: '70'
       persistentvolumeclaims: '26'
