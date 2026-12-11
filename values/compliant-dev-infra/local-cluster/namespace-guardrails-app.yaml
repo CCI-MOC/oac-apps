@@ -954,6 +954,19 @@ guardrails:
           egress:
             - ports:
                 - {protocol: TCP, port: 443}
+      # Grafana's oauth-proxy redeems the login code at the OAuth Route.
+      - name: allow-egress-grafana-oauth
+        spec:
+          podSelector:
+            matchLabels:
+              app: multicluster-observability-grafana
+          policyTypes: [Egress]
+          egress:
+            - to:
+                - ipBlock:
+                    cidr: 10.20.19.12/32
+              ports:
+                - {protocol: TCP, port: 443}
     quota:
       pods: '70'
       persistentvolumeclaims: '26'
