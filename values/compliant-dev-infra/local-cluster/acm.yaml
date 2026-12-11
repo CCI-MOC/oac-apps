@@ -16,3 +16,17 @@ cim:
   # The AgentServiceConfig's volumes have no class of their own, so they
   # land on the default StorageClass: pure-fb-nfsv4, NFS over TLS on this
   # hub. Needs that default in place first (portworx.tls).
+
+# ACM and MCE 5.0 on the hub, to host OpenShift 5 clusters: MCE 2.17.5's
+# HyperShift operator supports hosted clusters only up to 4.22. andalusia is
+# to be the first 5.x cluster (compliance/OCP5-ANDALUSIA-PLAN.md in
+# EldritchJS/oac-eldritch-things).
+#
+# Manual approval, so the move starts when someone approves the install plan
+# by hand, after an etcd backup, not when this merges. ACM's operator then
+# moves the MCE subscription itself. The hub's own OpenShift stays on 4.22.
+# Put approval back to Automatic once the upgrade has settled, or the next
+# ACM patch release will also wait.
+subscription:
+  channel: release-5.0
+  installPlanApproval: Manual
