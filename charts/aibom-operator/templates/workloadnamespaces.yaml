@@ -1,0 +1,18 @@
+{{- if .Values.enabled }}
+{{- range .Values.workloadNamespaces }}
+---
+apiVersion: aibom.io/v1alpha1
+kind: AIBOMWorkloadNamespace
+metadata:
+  # The operator only acts on the name "default".
+  name: default
+  namespace: {{ required "workloadNamespaces[].name is required" .name }}
+  annotations:
+    # The CRD only exists once OLM has installed the operator (wave 0).
+    argocd.argoproj.io/sync-wave: "1"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  # On unless set to false: `default` would turn an explicit false into true.
+  vllmMetrics: {{ if hasKey . "vllmMetrics" }}{{ .vllmMetrics }}{{ else }}true{{ end }}
+{{- end }}
+{{- end }}

@@ -1,0 +1,57 @@
+suite: AIBOM operator
+templates:
+  - templates/operator.yaml
+
+tests:
+  - it: renders nothing unless the cluster opts in
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  # The values file the gpu-clusters ApplicationSet passes this cluster. No
+  # other cluster has one, so they all get the disabled default above.
+  - it: installs on oac-dev-workload0 from its values file
+    values:
+      - ../../../../values/oac-dev-infra/oac-dev-workload0/aibom-operator.yaml
+    asserts:
+      - hasDocuments:
+          count: 3
+
+  - it: renders namespace, operatorgroup and subscription when enabled
+    set:
+      enabled: true
+    asserts:
+      - hasDocuments:
+          count: 3
+
+  - it: has an all-namespaces operatorgroup in aibom-operator
+    set:
+      enabled: true
+    documentIndex: 1
+    asserts:
+      - equal:
+          path: metadata.namespace
+          value: aibom-operator
+      - equal:
+          path: spec
+          value: {}
+
+  - it: subscribes from community-operators with its env settings
+    set:
+      enabled: true
+    documentIndex: 2
+    asserts:
+      - equal:
+          path: spec.source
+          value: community-operators
+      - equal:
+          path: spec.channel
+          value: alpha
+      - equal:
+          path: spec.installPlanApproval
+          value: Automatic
+      - equal:
+          path: spec.config.env[0]
+          value:
+            name: AIBOM_REGISTRY_LABEL_LOOKUP
+            value: "false"
