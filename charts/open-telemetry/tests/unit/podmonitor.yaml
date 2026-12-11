@@ -1,0 +1,19 @@
+suite: open-telemetry
+templates:
+  - templates/podmonitor.yaml
+
+tests:
+
+  - it: does not include an PodMonitor for Pure Storage
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: includes an PodMonitor for Pure Storage
+    set:
+      enabled: true
+      pureStorage.enabled: true
+    asserts:
+      - containsDocument:
+          kind: PodMonitor
+          apiVersion: monitoring.coreos.com/v1
