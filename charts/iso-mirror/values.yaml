@@ -1,0 +1,37 @@
+# Chart values documentation: see docs/contributing/chart-values-documentation.md.
+# Document every leaf with `# -- text`; group rows with `# @section -- Group`.
+
+# -- Whether to render anything. Off by default: only a hub that cannot reach
+# mirror.openshift.com needs this.
+# @section -- Installation
+enabled: false
+
+# -- Namespace of the file server. It must be the one the image service runs
+# in, or its NetworkPolicies cannot name it.
+# @section -- Installation
+namespace: multicluster-engine
+
+# -- Host of the Route. It must match the URLs in `acm`'s `cim.osImages`. The
+# router's certificate has to chain to a public CA: the image service
+# downloads with the system roots and ignores its own CA file.
+# @section -- Installation
+host: ""
+
+# -- The web server image, by digest. A Red Hat image, so it passes the
+# registry allowlist and runs on FIPS nodes.
+# @section -- Configuration
+image: registry.redhat.io/ubi9/nginx-124@sha256:2f104052d7f322a6882431633e96c3882fd56259c6b39c0c271b44224913c679
+
+# -- Settings for the volume the ISOs live on.
+# @default -- See the individual settings below.
+# @section -- Storage
+storage:
+  # -- Size of the volume. An x86_64 ISO is about 1.4 GiB; leave room for the
+  # next release's.
+  # @section -- Storage
+  size: 5Gi
+  # -- StorageClass of the volume. It has to give ReadWriteMany, because a
+  # rollout starts the new pod before the old one stops. Empty means the
+  # cluster default.
+  # @section -- Storage
+  storageClassName: ""

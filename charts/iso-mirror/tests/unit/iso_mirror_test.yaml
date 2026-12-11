@@ -1,0 +1,74 @@
+suite: iso-mirror
+templates:
+  - templates/iso-mirror.yaml
+
+# The image service downloads every ISO it is told about at startup and
+# exits if one fails, which holds the whole MultiClusterHub at Pending. So
+# the file server has to be absent by default and wired correctly when on.
+tests:
+  - it: should render nothing by default
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: should refuse to render without a host
+    set:
+      enabled: true
+    asserts:
+      - failedTemplate:
+          errorMessage: host must be set when iso-mirror is enabled
+
+  - it: should render the volume, config, server, service and route
+    set:
+      enabled: true
+      host: isos.example.test
+    asserts:
+      - hasDocuments:
+          count: 5
+
+  - it: should serve over a Route that ends TLS and redirects plain HTTP
+    set:
+      enabled: true
+      host: isos.example.test
+    documentSelector:
+      path: kind
+      value: Route
+    asserts:
+      - equal:
+          path: spec.host
+          value: isos.example.test
+      - equal:
+          path: spec.tls.termination
+          value: edge
+      - equal:
+          path: spec.tls.insecureEdgeTerminationPolicy
+          value: Redirect
+
+  - it: should run the server non-root with every capability dropped
+    set:
+      enabled: true
+      host: isos.example.test
+    documentSelector:
+      path: kind
+      value: Deployment
+    asserts:
+      - equal:
+          path: spec.template.spec.securityContext.runAsNonRoot
+          value: true
+      - equal:
+          path: spec.template.spec.containers[0].securityContext.capabilities.drop
+          value: [ALL]
+      - equal:
+          path: spec.template.spec.containers[0].volumeMounts[0].readOnly
+          value: true
+
+  - it: should leave the storage class to the cluster unless one is set
+    set:
+      enabled: true
+      host: isos.example.test
+    documentSelector:
+      path: kind
+      value: PersistentVolumeClaim
+    asserts:
+      - notExists:
+          path: spec.storageClassName

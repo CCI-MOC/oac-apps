@@ -1,0 +1,5 @@
+apiVersion: v2
+name: iso-mirror
+description: Serve the RHCOS discovery ISOs to the hub's image service without Internet access
+version: 0.1.0
+type: application

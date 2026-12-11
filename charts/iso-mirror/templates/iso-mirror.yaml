@@ -1,0 +1,113 @@
+{{- if .Values.enabled }}
+{{- $host := required "host must be set when iso-mirror is enabled" .Values.host }}
+# The ISOs are not in git. Copy each onto the volume once and check it
+# against Red Hat's sha256sum.txt (README). The pod serves whatever is in
+# /isos, so a file that is not there is a 404 and the image service retries.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: iso-mirror
+  namespace: {{ .Values.namespace }}
+spec:
+  accessModes: [ReadWriteMany]
+  {{- with .Values.storage.storageClassName }}
+  storageClassName: {{ . }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.storage.size }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: iso-mirror
+  namespace: {{ .Values.namespace }}
+data:
+  # Plain HTTP on 8081: the Route ends TLS. 8080 is the image's own default
+  # server, which serves nothing useful here.
+  iso.conf: |
+    server {
+      listen 8081;
+      root /isos;
+      autoindex off;
+      location / { try_files $uri =404; }
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: iso-mirror
+  namespace: {{ .Values.namespace }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: iso-mirror
+  template:
+    metadata:
+      labels:
+        app: iso-mirror
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: nginx
+          image: {{ .Values.image }}
+          # The image's default command prints a usage text and exits.
+          command: [nginx, -g, "daemon off;"]
+          ports:
+            - name: http
+              containerPort: 8081
+          readinessProbe:
+            tcpSocket:
+              port: http
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: isos
+              mountPath: /isos
+              readOnly: true
+            - name: conf
+              mountPath: /opt/app-root/etc/nginx.d/iso.conf
+              subPath: iso.conf
+      volumes:
+        - name: isos
+          persistentVolumeClaim:
+            claimName: iso-mirror
+        - name: conf
+          configMap:
+            name: iso-mirror
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: iso-mirror
+  namespace: {{ .Values.namespace }}
+spec:
+  selector:
+    app: iso-mirror
+  ports:
+    - name: http
+      port: 8081
+      targetPort: http
+---
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: iso-mirror
+  namespace: {{ .Values.namespace }}
+spec:
+  host: {{ $host }}
+  to:
+    kind: Service
+    name: iso-mirror
+  port:
+    targetPort: http
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect
+{{- end }}

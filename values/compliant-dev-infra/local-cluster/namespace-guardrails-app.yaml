@@ -294,7 +294,7 @@ guardrails:
       # port: assisted-image-service and hcp-cli-download (8080),
       # assisted-service (8090), cluster-proxy-addon-anp (8091),
       # agent-registration (9091), cluster-proxy-addon-user (9092).
-      routerPorts: [8080, 8090, 8091, 9091, 9092]
+      routerPorts: [8080, 8081, 8090, 8091, 9091, 9092]
       # The API server calling in: ocm-proxyserver serves three aggregated
       # APIs on 6443, ocm-webhook on 8000, and agentinstalladmission,
       # discovery-operator and the MCE operator webhook on 9443. Observed as
@@ -372,14 +372,25 @@ guardrails:
               ports:
                 - {protocol: TCP, port: 8443}
       # assisted-service fetches release and OS image metadata.
-      # assisted-image-service has no rule: it only downloads OS images when an
-      # agent ISO is built, and this hub adds workers by the UPI path instead
-      # (NEW-HUB-RUNBOOK 13.3).
       - name: allow-egress-assisted-service-https
         spec:
           podSelector:
             matchLabels:
               app: assisted-service
+          policyTypes: [Egress]
+          egress:
+            - ports:
+                - {protocol: TCP, port: 443}
+      # assisted-image-service downloads its OS images (osImages in acm.yaml)
+      # at startup, from the iso-mirror Route in this namespace, and exits if
+      # one fails. On MCE 5.0 that holds the MultiClusterHub at Pending. Port
+      # 443 to anywhere, as for assisted-service: the Route's address is the
+      # router's, which a policy cannot name from here.
+      - name: allow-egress-assisted-image-service-https
+        spec:
+          podSelector:
+            matchLabels:
+              app: assisted-image-service
           policyTypes: [Egress]
           egress:
             - ports:

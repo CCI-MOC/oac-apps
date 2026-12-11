@@ -7,6 +7,10 @@ metadata:
     argocd.argoproj.io/sync-wave: "1"
     argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
 spec:
+  {{- with .Values.cim.osImages }}
+  osImages:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
   databaseStorage:
     accessModes:
       - ReadWriteOnce

@@ -1,0 +1,32 @@
+suite: AgentServiceConfig template
+templates:
+  - templates/agentserviceconfig.yaml
+set:
+  cim:
+    enabled: true
+
+# MCE 5.0's image service downloads every ISO in its list at startup and
+# exits if one fails. On a hub with no route to mirror.openshift.com that
+# holds the MultiClusterHub at Pending, so the list has to be settable.
+tests:
+  - it: should leave the operator's own ISO list alone by default
+    asserts:
+      - notExists:
+          path: spec.osImages
+
+  - it: should pass osImages through
+    set:
+      cim:
+        osImages:
+          - openshiftVersion: "4.22"
+            cpuArchitecture: x86_64
+            version: 9.8.20260715-1
+            url: https://isos.example.test/rhcos-4.22.8-x86_64-live-iso.x86_64.iso
+    asserts:
+      - equal:
+          path: spec.osImages
+          value:
+            - openshiftVersion: "4.22"
+              cpuArchitecture: x86_64
+              version: 9.8.20260715-1
+              url: https://isos.example.test/rhcos-4.22.8-x86_64-live-iso.x86_64.iso

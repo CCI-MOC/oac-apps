@@ -42,6 +42,7 @@ Advanced Cluster Management
 | cim.inventory_name | string | `"hardware-inventory"` | Name of the InfraEnv and the value of its `infraenvs.agent-install.openshift.io` label, used to associate discovered hosts with this inventory. |
 | cim.additionalNTPSources | list | See the individual settings below. | Settings for additional ntpsources. |
 | cim.kernelArguments | list | `[]` | Extra kernel arguments for the discovery image, e.g. [{operation: append, value: fips=1}]. |
+| cim.osImages | list | `[]` | The discovery ISOs the image service downloads at startup, as a list of `{openshiftVersion, cpuArchitecture, version, url}`. Empty keeps the operator's own list, which on MCE 5.0 is twelve ISOs from mirror.openshift.com: a hub without Internet access then crash-loops the image service and sits at `Pending`. Point the URLs at a copy the hub can reach (the `iso-mirror` chart). The image service uses the system roots to check the server's certificate. |
 
 ### Configuration
 
