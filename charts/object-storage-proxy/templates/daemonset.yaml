@@ -43,6 +43,10 @@ spec:
       containers:
         - name: haproxy
           image: {{ .Values.proxy.image }}
+          {{- with .Values.proxy.command }}
+          command:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           ports:
             - name: http
               containerPort: 8080

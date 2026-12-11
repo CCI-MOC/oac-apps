@@ -59,3 +59,25 @@ tests:
     asserts:
       - notExists:
           path: spec.template.spec.nodeSelector
+
+  # Red Hat's router image starts the OpenShift router unless told to run
+  # haproxy, while the Docker Hub image needs its own entrypoint left alone.
+  - it: should keep the image's entrypoint by default
+    template: templates/daemonset.yaml
+    asserts:
+      - notExists:
+          path: spec.template.spec.containers[0].command
+
+  - it: should run the given command in the haproxy container
+    template: templates/daemonset.yaml
+    set:
+      proxy:
+        image: registry.redhat.io/openshift4/ose-haproxy-router-rhel9@sha256:7c6fdf8ebe292dea8a5e92742d071b9392b94741e6d6482738c2dc459cb9921c
+        command: [haproxy, -f, /usr/local/etc/haproxy/haproxy.cfg, -db]
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].command
+          value: [haproxy, -f, /usr/local/etc/haproxy/haproxy.cfg, -db]
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: registry.redhat.io/openshift4/ose-haproxy-router-rhel9@sha256:7c6fdf8ebe292dea8a5e92742d071b9392b94741e6d6482738c2dc459cb9921c
