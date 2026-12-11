@@ -33,11 +33,20 @@ oauth:
 imageConfig:
   registrySources:
     allowedRegistries:
-      - quay.io
       - registry.redhat.io
       - registry.connect.redhat.com
       - registry.access.redhat.com
-      - nvcr.io
+      # The release payload (OVN, the CSI drivers and the rest of the
+      # platform), not all of quay.io. The samples operator needs
+      # samplesRegistry in each cluster's platform-hardening values to stay
+      # healthy without a bare quay.io.
+      - quay.io/openshift-release-dev
+      # patch-operator, until MOC-issues #831 replaces it.
+      - quay.io/redhat-cop
+      # The AI UAT Harness's pushgateway.
+      - quay.io/prometheus
+      # The GPU Operator, not all of nvcr.io.
+      - nvcr.io/nvidia
       # Storage, as on the hub: CSI sidecars, the Portworx CSI driver and
       # attacher, and object-storage-proxy.
       - registry.k8s.io/sig-storage
