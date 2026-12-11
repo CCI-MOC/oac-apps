@@ -110,6 +110,7 @@ logAlerts:
                   |= `"resource":"jobs"` |= `"subresource":"status"`
                   |= `"namespace":"etcd-backup"` |= `"type":"Failed"`
                   | json job="objectRef.name" [5m])) > 0
+              for: 1m
               labels:
                 severity: warning
               annotations:

@@ -307,6 +307,7 @@ tests:
                 rules:
                   - alert: A
                     expr: sum(count_over_time({log_type="infrastructure"}[5m])) > 0
+                    for: 1m
                     labels: {severity: info, source: other}
                     annotations: {summary: s, description: d}
     asserts:
@@ -336,6 +337,27 @@ tests:
       - equal:
           path: spec.groups[0].rules[0].alert
           value: EtcdBackupJobFailed
+      - isNotNullOrEmpty:
+          path: spec.groups[0].rules[*].for
+
+  # Loki's admission webhook rejects a rule without a firing period.
+  - it: should refuse a rule without for
+    template: templates/alertingrules.yaml
+    set:
+      logAlerts:
+        enabled: true
+        cluster: test-hub
+        alertingRules:
+          - name: test
+            tenantID: audit
+            groups:
+              - name: g
+                rules:
+                  - alert: NoFor
+                    expr: sum(count_over_time({log_type="audit"}[5m])) > 0
+    asserts:
+      - failedTemplate:
+          errorMessage: logAlerts rule NoFor needs a non-empty for
 
   - it: should require the cluster name for the Slack title
     template: templates/alertingrules.yaml
