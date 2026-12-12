@@ -4,9 +4,13 @@
 # that ran on jetty under oac-dev-infra; a HostedCluster cannot change hubs,
 # so this is a new cluster with the old name.
 clusterName: andalusia
+# OpenShift 5.0, the first 5.x cluster on the hub (compliance/OCP5-ANDALUSIA-PLAN.md
+# in EldritchJS/oac-eldritch-things). fast-5.0 because stable-5.0 has no
+# edge from 4.22 yet. The workers stay on RHCOS 9.8 across the upgrade. This
+# is a test cluster: a hosted cluster cannot be taken back to 4.22.
 release:
-  channel: stable-4.22
-  image: quay.io/openshift-release-dev/ocp-release:4.22.22-multi
+  channel: fast-5.0
+  image: quay.io/openshift-release-dev/ocp-release:5.0.4-multi
 
 platform:
   type: KubeVirt
