@@ -20,6 +20,10 @@ imageConfig:
     - docker.io/portworx
     - docker.io/library/haproxy
     - ghcr.io/cci-moc
+    # COSI controller, from the upstream pure-cosi manifests: a staging
+    # registry and a release-candidate build. A supply-chain gap to record
+    # until a released image replaces it.
+    - gcr.io/k8s-staging-sig-storage
   allowedRegistriesForImport:
     - domainName: registry.redhat.io
     - domainName: registry.access.redhat.com
@@ -35,3 +39,8 @@ routeAnnotations:
     clusters: [local-cluster]
   # update as hosted clusters are added
   ipAllowlists: []
+
+# OLM rewrote unchanged copied CSVs many times a minute, flooding the
+# audit log (MOC-issues #880).
+olm:
+  disableCopiedCSVs: true
