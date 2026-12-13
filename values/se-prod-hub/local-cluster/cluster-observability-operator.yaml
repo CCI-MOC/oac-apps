@@ -1,0 +1,11 @@
+# The audit-logging chart runs a LokiStack here.
+uiPlugin:
+  logging:
+    enabled: true
+    rbacGroups:
+      application:
+        - open-accelerator-admins
+      infrastructure:
+        - open-accelerator-admins
+      audit:
+        - open-accelerator-admins

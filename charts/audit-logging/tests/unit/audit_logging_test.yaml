@@ -419,13 +419,14 @@ tests:
           path: spec.rules
         template: templates/lokistack.yaml
 
-  - it: should keep log alerts off on se-prod-hub
+  - it: should turn log alerts on for se-prod-hub
     values:
       - ../../../../values/se-prod-hub/local-cluster/audit-logging.yaml
     asserts:
-      - hasDocuments:
-          count: 0
+      - equal:
+          path: spec.groups[0].rules[0].labels.cluster
+          value: se-prod-hub
         template: templates/alertingrules.yaml
-      - notExists:
+      - exists:
           path: spec.rules
         template: templates/lokistack.yaml

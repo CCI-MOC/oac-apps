@@ -1,5 +1,7 @@
 forwarder:
   hostedControlPlanes: true
+  applicationLogs: true
+  infrastructureLogs: true
 loki:
   storageClassName: pure-fb-nfsv4
   tenantLimits:
@@ -8,11 +10,23 @@ loki:
         ingestionRate: 16
         ingestionBurstSize: 32
         maxLineSize: 2097152
+      retention:
+        days: 7
+        streams:
+          - days: 90
+            priority: 1
+            selector: '{kubernetes_namespace_name=~"clusters-.+"}'
+    infrastructure:
+      retention:
+        days: 7
     audit:
       ingestion:
         ingestionRate: 16
         ingestionBurstSize: 32
         maxLineSize: 2097152
+logAlerts:
+  enabled: true
+  cluster: se-prod-hub
 # add hosted clusters as they arrive
 auditWriters:
   clusters: []

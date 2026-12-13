@@ -1,6 +1,4 @@
 # change after using disk encryption or when changing to a standard cluster config
 volumegroup:
   devices:
-    - /dev/disk/by-id/nvme-eui.000000000000000075a000cd6ee51c01
-    - /dev/disk/by-id/nvme-eui.000000000000000075a000d9ac471c01
-    - /dev/disk/by-id/nvme-eui.000000000000000075a0004614192201
+    - /dev/mapper/lvms

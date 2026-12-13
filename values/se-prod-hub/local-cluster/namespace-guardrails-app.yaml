@@ -54,6 +54,8 @@ guardrails:
       services.nodeports: '0'
       services.loadbalancers: '0'
   assisted-installer:
+    ingress: {}
+    egress: {}
     quota:
       pods: '10'
       persistentvolumeclaims: '2'
@@ -65,6 +67,19 @@ guardrails:
     ingress:
       hostNetworkPorts: [10250]
       monitoringPorts: [9402]
+    egress:
+      apiAndDns: true
+    extraPolicies:
+      - name: allow-egress-acme
+        spec:
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: controller
+          policyTypes: [Egress]
+          egress:
+            - ports:
+                - {protocol: TCP, port: 80}
+                - {protocol: TCP, port: 443}
     quota:
       pods: '10'
       persistentvolumeclaims: '2'
@@ -131,6 +146,8 @@ guardrails:
   hive:
     ingress:
       hostNetworkPorts: [9443]
+    egress:
+      apiAndDns: true
     quota:
       pods: '10'
       persistentvolumeclaims: '2'
@@ -142,6 +159,18 @@ guardrails:
     ingress:
       hostNetworkPorts: [9443]
       monitoringPorts: [9000]
+    egress:
+      apiAndDns: true
+    extraPolicies:
+      - name: allow-egress-operator-https
+        spec:
+          podSelector:
+            matchLabels:
+              app: operator
+          policyTypes: [Egress]
+          egress:
+            - ports:
+                - {protocol: TCP, port: 443}
     quota:
       pods: '10'
       persistentvolumeclaims: '2'
@@ -187,6 +216,9 @@ guardrails:
       routerPorts: [8080, 8090, 8091, 9091, 9092]
       hostNetworkPorts: [6443, 8000, 9443]
       monitoringPorts: [8080, 8090, 8443]
+    egress:
+      apiAndDns: true
+      sameNamespace: true
     extraPolicies:
       - name: allow-console-plugin
         spec:
@@ -214,6 +246,50 @@ guardrails:
                       kubernetes.io/metadata.name: openshift-gitops
               ports:
                 - {port: 9092, protocol: TCP}
+      - name: allow-egress-acm-search
+        spec:
+          podSelector: {}
+          policyTypes: [Egress]
+          egress:
+            - to:
+                - namespaceSelector:
+                    matchLabels:
+                      kubernetes.io/metadata.name: open-cluster-management
+              ports:
+                - {protocol: TCP, port: 3010}
+                - {protocol: TCP, port: 4010}
+      - name: allow-egress-observability-query
+        spec:
+          podSelector: {}
+          policyTypes: [Egress]
+          egress:
+            - to:
+                - namespaceSelector:
+                    matchLabels:
+                      kubernetes.io/metadata.name: open-cluster-management-observability
+                  podSelector:
+                    matchLabels:
+                      app: rbac-query-proxy
+              ports:
+                - {protocol: TCP, port: 8443}
+      - name: allow-egress-assisted-service-https
+        spec:
+          podSelector:
+            matchLabels:
+              app: assisted-service
+          policyTypes: [Egress]
+          egress:
+            - ports:
+                - {protocol: TCP, port: 443}
+      - name: allow-egress-clusterimageset-https
+        spec:
+          podSelector:
+            matchLabels:
+              name: cluster-image-set-controller
+          policyTypes: [Egress]
+          egress:
+            - ports:
+                - {protocol: TCP, port: 443}
     quota:
       pods: '50'
       persistentvolumeclaims: '5'
@@ -247,6 +323,9 @@ guardrails:
       routerPorts: [8443]
       hostNetworkPorts: [9442, 9443]
       monitoringPorts: [3010, 4010, 5010, 8383, 8443]
+    egress:
+      apiAndDns: true
+      sameNamespace: true
     extraPolicies:
       - name: allow-console-plugin
         spec:
@@ -278,6 +357,15 @@ guardrails:
               ports:
                 - {port: 3010, protocol: TCP}
                 - {port: 4010, protocol: TCP}
+      - name: allow-egress-insights-https
+        spec:
+          podSelector:
+            matchLabels:
+              name: insights-client
+          policyTypes: [Egress]
+          egress:
+            - ports:
+                - {protocol: TCP, port: 443}
     quota:
       pods: '50'
       persistentvolumeclaims: '2'
@@ -287,6 +375,8 @@ guardrails:
       services.loadbalancers: '0'
   open-cluster-management-agent:
     ingress: {}
+    egress:
+      apiAndDns: true
     quota:
       pods: '10'
       persistentvolumeclaims: '2'
@@ -297,6 +387,37 @@ guardrails:
   open-cluster-management-agent-addon:
     ingress:
       monitoringPorts: [8443, 8388]
+    egress:
+      apiAndDns: true
+    extraPolicies:
+      - name: allow-egress-cluster-proxy-entrypoint
+        spec:
+          podSelector:
+            matchLabels:
+              proxy.open-cluster-management.io/component-name: proxy-agent
+          policyTypes: [Egress]
+          egress:
+            - to:
+                - ipBlock:
+                    cidr: 10.20.33.12/32
+              ports:
+                - {protocol: TCP, port: 443}
+      - name: allow-egress-workmgr-prometheus
+        spec:
+          podSelector:
+            matchLabels:
+              component: work-manager
+          policyTypes: [Egress]
+          egress:
+            - to:
+                - namespaceSelector:
+                    matchLabels:
+                      kubernetes.io/metadata.name: openshift-monitoring
+                  podSelector:
+                    matchLabels:
+                      app.kubernetes.io/name: prometheus
+              ports:
+                - {protocol: TCP, port: 9091}
     quota:
       pods: '20'
       persistentvolumeclaims: '2'
@@ -317,6 +438,8 @@ guardrails:
   open-cluster-management-hub:
     ingress:
       hostNetworkPorts: [9443]
+    egress:
+      apiAndDns: true
     quota:
       pods: '40'
       persistentvolumeclaims: '2'
@@ -351,6 +474,18 @@ guardrails:
     ingress:
       hostNetworkPorts: [9443]
       monitoringPorts: [8999, 9091]
+    egress:
+      apiAndDns: true
+    extraPolicies:
+      - name: allow-egress-operator-https
+        spec:
+          podSelector:
+            matchLabels:
+              name: portworx-operator
+          policyTypes: [Egress]
+          egress:
+            - ports:
+                - {protocol: TCP, port: 443}
     quota:
       pods: '15'
       persistentvolumeclaims: '2'
@@ -370,6 +505,8 @@ guardrails:
       services.loadbalancers: '0'
   container-object-storage-system:
     ingress: {}
+    egress:
+      apiAndDns: true
     quota:
       pods: '10'
       persistentvolumeclaims: '2'
@@ -389,6 +526,7 @@ guardrails:
       services.loadbalancers: '0'
   object-storage-proxy:
     ingress: {}
+    egress: {}
     extraPolicies:
       - name: allow-ingress-object-store-clients
         spec:
@@ -419,6 +557,96 @@ guardrails:
       sameNamespace: true
       routerPorts: [8080, 8443, 9095, 9443]
       monitoringPorts: [8080, 8081, 9090, 9096, 9150, 9533, 10902]
+    egress:
+      apiAndDns: true
+      sameNamespace: true
+    extraPolicies:
+      - name: allow-egress-object-store
+        spec:
+          podSelector: {}
+          policyTypes: [Egress]
+          egress:
+            - to:
+                - namespaceSelector:
+                    matchLabels:
+                      kubernetes.io/metadata.name: object-storage-proxy
+                  podSelector:
+                    matchLabels:
+                      app.kubernetes.io/name: object-storage-proxy
+              ports:
+                - {protocol: TCP, port: 8443}
+      - name: allow-egress-collector-platform
+        spec:
+          podSelector:
+            matchLabels:
+              component: metrics-collector
+          policyTypes: [Egress]
+          egress:
+            - to:
+                - namespaceSelector:
+                    matchLabels:
+                      kubernetes.io/metadata.name: openshift-monitoring
+                  podSelector:
+                    matchLabels:
+                      app.kubernetes.io/name: prometheus
+              ports:
+                - {protocol: TCP, port: 9091}
+      - name: allow-egress-collector-uwl
+        spec:
+          podSelector:
+            matchLabels:
+              component: uwl-metrics-collector
+          policyTypes: [Egress]
+          egress:
+            - to:
+                - namespaceSelector:
+                    matchLabels:
+                      kubernetes.io/metadata.name: openshift-monitoring
+                  podSelector:
+                    matchLabels:
+                      app.kubernetes.io/name: thanos-query
+                - namespaceSelector:
+                    matchLabels:
+                      kubernetes.io/metadata.name: openshift-user-workload-monitoring
+                  podSelector:
+                    matchLabels:
+                      app.kubernetes.io/name: prometheus
+              ports:
+                - {protocol: TCP, port: 9091}
+                - {protocol: TCP, port: 9092}
+      - name: allow-egress-collector-upload
+        spec:
+          podSelector:
+            matchLabels:
+              component: metrics-collector
+          policyTypes: [Egress]
+          egress:
+            - to:
+                - ipBlock:
+                    cidr: 10.20.33.12/32
+              ports:
+                - {protocol: TCP, port: 443}
+      - name: allow-egress-uwl-collector-upload
+        spec:
+          podSelector:
+            matchLabels:
+              component: uwl-metrics-collector
+          policyTypes: [Egress]
+          egress:
+            - to:
+                - ipBlock:
+                    cidr: 10.20.33.12/32
+              ports:
+                - {protocol: TCP, port: 443}
+      - name: allow-egress-alertmanager-receivers
+        spec:
+          podSelector:
+            matchLabels:
+              alertmanager: observability
+          policyTypes: [Egress]
+          egress:
+            - ports:
+                - {protocol: TCP, port: 443}
     quota:
       pods: '70'
       persistentvolumeclaims: '26'
