@@ -337,6 +337,38 @@ tests:
           path: spec.groups[0].rules[0].alert
           value: EtcdBackupJobFailed
 
+  # Loki's admission webhook refuses a rule with no `for`; the etcd backup
+  # rule was refused on every sync until the template supplied one.
+  - it: should give every rule a for, defaulting to 0s
+    template: templates/alertingrules.yaml
+    set:
+      logAlerts: {enabled: true, cluster: test-hub}
+    asserts:
+      - equal:
+          path: spec.groups[0].rules[0].for
+          value: 0s
+
+  - it: should keep a for the rule sets itself
+    template: templates/alertingrules.yaml
+    set:
+      logAlerts:
+        enabled: true
+        cluster: test-hub
+        alertingRules:
+          - name: test
+            tenantID: audit
+            groups:
+              - name: g
+                rules:
+                  - alert: A
+                    expr: sum(count_over_time({log_type="audit"}[5m])) > 0
+                    for: 10m
+                    annotations: {summary: s, description: d}
+    asserts:
+      - equal:
+          path: spec.groups[0].rules[0].for
+          value: 10m
+
   - it: should require the cluster name for the Slack title
     template: templates/alertingrules.yaml
     set:

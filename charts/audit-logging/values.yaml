@@ -191,7 +191,9 @@ logAlerts:
   # alertingrules.yaml template. The only entry so far fires
   # EtcdBackupJobFailed when a Job in etcd-backup has its Failed status
   # write in the audit log: the job controller's Status write, whose body
-  # is logged under the WriteRequestBodies profile.
+  # is logged under the WriteRequestBodies profile. Loki's admission webhook
+  # refuses a rule with no `for`, so the template adds `for: 0s` (fire at
+  # once) to any rule that sets none.
   # @section -- Log alerts
   alertingRules:
     # The job controller's Failed status write; its body is logged under WriteRequestBodies.

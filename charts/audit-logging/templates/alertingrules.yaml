@@ -26,7 +26,8 @@ spec:
       {{- end }}
       rules:
         {{- range .rules }}
-        - {{ toYaml (merge (dict "labels" (merge (deepCopy $labels) (.labels | default dict))) (omit . "labels")) | indent 10 | trim }}
+        {{- /* Loki's admission webhook refuses a rule with no `for`; 0s fires at once. A rule's own `for` wins. */}}
+        - {{ toYaml (merge (dict "labels" (merge (deepCopy $labels) (.labels | default dict))) (omit . "labels") (dict "for" "0s")) | indent 10 | trim }}
         {{- end }}
     {{- end }}
 {{- end }}
