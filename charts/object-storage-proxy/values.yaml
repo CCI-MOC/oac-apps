@@ -101,6 +101,15 @@ proxy:
   # ["haproxy", "-f", "/usr/local/etc/haproxy/haproxy.cfg", "-db"].
   # @section -- Proxy
   command: []
+  # -- Security context for the haproxy container. Empty adds nothing, which
+  # is what the Docker Hub image needs. Red Hat's router image needs
+  # `capabilities: {drop: [ALL], add: [NET_BIND_SERVICE]}`: the haproxy binary
+  # in it carries a file capability, and under restricted-v2 (a random
+  # non-root UID with every capability dropped) the kernel refuses to exec it
+  # with "Operation not permitted". Keeping NET_BIND_SERVICE is enough, and
+  # restricted-v2 admits it.
+  # @section -- Proxy
+  securityContext: {}
   # -- Log requests to stdout (haproxy access logging).
   # @section -- Proxy
   access_log: true
