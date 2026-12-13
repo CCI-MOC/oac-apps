@@ -56,6 +56,37 @@ securesign:
   # @section -- Securesign
   name: securesign
 
+  # -- CPU and memory for the Sigstore components, as a standard `resources`
+  # block per component. Empty sets nothing and leaves the operator's
+  # defaults, which is no requests or limits at all, and fails the Compliance
+  # Operator's resource-requests-limits-in-deployment rule. Components the
+  # Securesign CR cannot size are Rekor's Redis and Trillian's MySQL: the CRD
+  # has no field for them.
+  #
+  # A limit set too low restarts a component that signs, so set them from
+  # observed use with room to spare.
+  # @default -- See the individual settings below.
+  # @section -- Securesign
+  resources:
+    # -- Certificate transparency log (ctlog).
+    # @section -- Securesign
+    ctlog: {}
+    # -- Fulcio, the certificate authority.
+    # @section -- Securesign
+    fulcio: {}
+    # -- Rekor's server.
+    # @section -- Securesign
+    rekor: {}
+    # -- Trillian's log server.
+    # @section -- Securesign
+    trillianServer: {}
+    # -- Trillian's log signer.
+    # @section -- Securesign
+    trillianSigner: {}
+    # -- The TUF server.
+    # @section -- Securesign
+    tuf: {}
+
   # -- Who Fulcio will issue signing certificates to.
   #
   # Deliberately the cluster's own service account issuer rather than a
