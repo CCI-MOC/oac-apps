@@ -80,3 +80,63 @@ tests:
           path: metadata.annotations["argocd.argoproj.io/sync-options"]
           value: Delete=false
         documentIndex: 0
+
+  # Without resources the Deployments have no requests or limits, which the
+  # Compliance Operator's resource-requests-limits-in-deployment rule fails
+  # (MOC-issues #882). Empty by default so other clusters render as before.
+  - it: should set no resources by default
+    set:
+      enabled: true
+      securesign.oidc.issuer: https://example.invalid/cluster
+    template: templates/securesign.yaml
+    documentIndex: 1
+    asserts:
+      - notExists:
+          path: spec.ctlog
+      - notExists:
+          path: spec.fulcio.resources
+      - notExists:
+          path: spec.rekor.resources
+      - notExists:
+          path: spec.trillian.server
+      - notExists:
+          path: spec.trillian.signer
+      - notExists:
+          path: spec.tuf.resources
+
+  - it: should put each component's resources where the Securesign CR takes them
+    set:
+      enabled: true
+      securesign.oidc.issuer: https://example.invalid/cluster
+      securesign.resources:
+        ctlog: {requests: {cpu: 10m, memory: 160Mi}, limits: {cpu: "1", memory: 512Mi}}
+        fulcio: {requests: {cpu: 11m, memory: 161Mi}, limits: {cpu: "1", memory: 513Mi}}
+        rekor: {requests: {cpu: 12m, memory: 162Mi}, limits: {cpu: "1", memory: 514Mi}}
+        trillianServer: {requests: {cpu: 13m, memory: 163Mi}, limits: {cpu: "1", memory: 515Mi}}
+        trillianSigner: {requests: {cpu: 14m, memory: 164Mi}, limits: {cpu: "1", memory: 516Mi}}
+        tuf: {requests: {cpu: 15m, memory: 165Mi}, limits: {cpu: 500m, memory: 517Mi}}
+    template: templates/securesign.yaml
+    documentIndex: 1
+    asserts:
+      - equal:
+          path: spec.ctlog.resources.requests.memory
+          value: 160Mi
+      - equal:
+          path: spec.fulcio.resources.requests.memory
+          value: 161Mi
+      - equal:
+          path: spec.rekor.resources.requests.memory
+          value: 162Mi
+      - equal:
+          path: spec.trillian.server.resources.requests.memory
+          value: 163Mi
+      - equal:
+          path: spec.trillian.signer.resources.requests.memory
+          value: 164Mi
+      - equal:
+          path: spec.tuf.resources.limits.cpu
+          value: 500m
+      # The storage the chart already sets is not disturbed.
+      - equal:
+          path: spec.trillian.database.pvc.name
+          value: trillian-mysql

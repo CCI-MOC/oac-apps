@@ -27,6 +27,33 @@ securesign:
   oidc:
     issuer: https://oac-clusters-oidc.s3.us-east-1.amazonaws.com/compliant-dev-workload0
 
+  # Limits for the Sigstore components, from their peaks on this cluster over
+  # the 7 days to 2026-12-12 (max working set; max 5m CPU rate): ctlog 136 MiB
+  # and 5 millicores, fulcio 142 and 4, rekor 166 and 5, trillian log server
+  # 159 and 7, log signer 205 and 92, tuf 40 and 4. That is an idle test
+  # instance, so memory limits are about 4x the peak and CPU limits a core:
+  # a limit set too low restarts a component that signs. Rekor's Redis and
+  # Trillian's MySQL cannot be sized through the Securesign CR.
+  resources:
+    ctlog:
+      requests: {cpu: 10m, memory: 160Mi}
+      limits: {cpu: "1", memory: 512Mi}
+    fulcio:
+      requests: {cpu: 10m, memory: 160Mi}
+      limits: {cpu: "1", memory: 512Mi}
+    rekor:
+      requests: {cpu: 10m, memory: 192Mi}
+      limits: {cpu: "1", memory: 768Mi}
+    trillianServer:
+      requests: {cpu: 10m, memory: 192Mi}
+      limits: {cpu: "1", memory: 768Mi}
+    trillianSigner:
+      requests: {cpu: 100m, memory: 224Mi}
+      limits: {cpu: "1", memory: 1Gi}
+    tuf:
+      requests: {cpu: 10m, memory: 64Mi}
+      limits: {cpu: 500m, memory: 256Mi}
+
 # Storage note, not a setting: the only class here is pure-fb-nfsv4, the same
 # as on the hub, so Trillian's MySQL, Rekor's log and TUF still sit on NFS.
 # Moving clusters changes nothing about that. If Trillian stalls, see

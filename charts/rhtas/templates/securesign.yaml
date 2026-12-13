@@ -60,6 +60,17 @@ spec:
         organizationName: {{ $s.organizationName | quote }}
     ingress:
       enabled: true
+    {{- with $s.resources.fulcio }}
+    resources:
+      {{- toYaml . | nindent 6 }}
+    {{- end }}
+  {{- with $s.resources.ctlog }}
+  # Named only to carry its resources: the operator defaults everything else
+  # and fills in the log it needs.
+  ctlog:
+    resources:
+      {{- toYaml . | nindent 6 }}
+  {{- end }}
   # Trillian is named explicitly so a redeploy reuses the existing volume.
   # Without a name the operator rejects the new CR once its own retained
   # PVC is still present.
@@ -74,6 +85,16 @@ spec:
         {{- with $s.storage.trillian.storageClass }}
         storageClass: {{ . | quote }}
         {{- end }}
+    {{- with $s.resources.trillianServer }}
+    server:
+      resources:
+        {{- toYaml . | nindent 8 }}
+    {{- end }}
+    {{- with $s.resources.trillianSigner }}
+    signer:
+      resources:
+        {{- toYaml . | nindent 8 }}
+    {{- end }}
   rekor:
     ingress:
       enabled: true
@@ -87,6 +108,10 @@ spec:
         {{- with $s.storage.rekor.storageClass }}
         storageClass: {{ . | quote }}
         {{- end }}
+    {{- with $s.resources.rekor }}
+    resources:
+      {{- toYaml . | nindent 6 }}
+    {{- end }}
   tuf:
     ingress:
       enabled: true
@@ -98,4 +123,8 @@ spec:
       {{- with $s.storage.tuf.storageClass }}
       storageClass: {{ . | quote }}
       {{- end }}
+    {{- with $s.resources.tuf }}
+    resources:
+      {{- toYaml . | nindent 6 }}
+    {{- end }}
 {{- end }}
