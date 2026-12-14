@@ -17,6 +17,9 @@ loki:
             priority: 1
             selector: '{kubernetes_namespace_name=~"clusters-.+"}'
     infrastructure:
+      ingestion:
+        ingestionRate: 16
+        ingestionBurstSize: 32
       retention:
         days: 7
     audit:
