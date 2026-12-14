@@ -55,19 +55,7 @@ guardrails:
       services.loadbalancers: '0'
   assisted-installer:
     ingress: {}
-    egress:
-      apiAndDns: true
-    extraPolicies:
-    - name: allow-egress-image-service-https
-      spec:
-        podSelector:
-          matchLabels:
-            app: assisted-image-service
-        policyTypes: [Egress]
-        egress:
-        - ports:
-          - protocol: TCP
-            port: 443
+    egress: {}
     quota:
       pods: '10'
       persistentvolumeclaims: '2'
@@ -298,6 +286,15 @@ guardrails:
           podSelector:
             matchLabels:
               name: cluster-image-set-controller
+          policyTypes: [Egress]
+          egress:
+            - ports:
+                - {protocol: TCP, port: 443}
+      - name: allow-egress-image-service-https
+        spec:
+          podSelector:
+            matchLabels:
+              app: assisted-image-service
           policyTypes: [Egress]
           egress:
             - ports:
