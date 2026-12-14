@@ -192,3 +192,220 @@ olm:
   # projects no longer list them under Installed Operators.
   # @section -- OLM
   disableCopiedCSVs: false
+
+  # -- Settings for roleAggregation.
+  # @default -- See the individual settings below.
+  # @section -- OLM
+  roleAggregation:
+    # -- Stop OLM aggregating every installed operator's APIs into the
+    # default admin, edit and view ClusterRoles, except the APIs in
+    # enableAPIs. Under OLMv0 the ACS operator's SecuredCluster and Central
+    # roles aggregate into edit and admin (RHSB-2026-022). From 5.0.2 the
+    # ACS operator checks that on the first reconcile of each SecuredCluster
+    # and marks it tainted (Tainted=True, UnsafeRBAC) if the default edit or
+    # admin ClusterRole can create one, so a new registration is refused
+    # until this is on and the SecuredCluster is deleted and recreated.
+    # The rhacs chart's admission policy is a second layer, not a substitute:
+    # the operator reads the ClusterRoles, not the policy.
+    # Needs an OLMConfig that declares roleAggregation: OpenShift 5.0 has it,
+    # the 4.22.22, 4.22.24 and 4.22.25 payloads do not, and on them the
+    # apply fails with "field not declared". Leave it off there.
+    # @section -- OLM
+    disable: false
+    # -- APIs that stay aggregated when disable is true, each a group and a
+    # kind. An operator installed later is not on the list, so its APIs stop
+    # reaching edit, admin and view until it is added here.
+    # @default -- Every operator API aggregated on our clusters on 2026-12-14, except platform.stackrox.io.
+    # @section -- OLM
+    enableAPIs:
+      - {group: aaq.kubevirt.io, kind: AAQ}
+      - {group: acme.cert-manager.io, kind: Challenge}
+      - {group: acme.cert-manager.io, kind: Order}
+      - {group: apiextensions.k8s.io, kind: CustomResourceDefinition}
+      - {group: argocd-image-updater.argoproj.io, kind: ImageUpdater}
+      - {group: argoproj.io, kind: AnalysisRun}
+      - {group: argoproj.io, kind: AnalysisTemplate}
+      - {group: argoproj.io, kind: AppProject}
+      - {group: argoproj.io, kind: Application}
+      - {group: argoproj.io, kind: ApplicationSet}
+      - {group: argoproj.io, kind: ArgoCD}
+      - {group: argoproj.io, kind: ClusterAnalysisTemplate}
+      - {group: argoproj.io, kind: Experiment}
+      - {group: argoproj.io, kind: NamespaceManagement}
+      - {group: argoproj.io, kind: NotificationsConfiguration}
+      - {group: argoproj.io, kind: Rollout}
+      - {group: argoproj.io, kind: RolloutManager}
+      - {group: authorino.kuadrant.io, kind: AuthConfig}
+      - {group: cdi.kubevirt.io, kind: CDI}
+      - {group: cert-manager.io, kind: Certificate}
+      - {group: cert-manager.io, kind: CertificateRequest}
+      - {group: cert-manager.io, kind: ClusterIssuer}
+      - {group: cert-manager.io, kind: Issuer}
+      - {group: compliance.openshift.io, kind: ComplianceCheckResult}
+      - {group: compliance.openshift.io, kind: ComplianceRemediation}
+      - {group: compliance.openshift.io, kind: ComplianceScan}
+      - {group: compliance.openshift.io, kind: ComplianceSuite}
+      - {group: compliance.openshift.io, kind: CustomRule}
+      - {group: compliance.openshift.io, kind: Profile}
+      - {group: compliance.openshift.io, kind: ProfileBundle}
+      - {group: compliance.openshift.io, kind: Rule}
+      - {group: compliance.openshift.io, kind: ScanSetting}
+      - {group: compliance.openshift.io, kind: ScanSettingBinding}
+      - {group: compliance.openshift.io, kind: TailoredProfile}
+      - {group: compliance.openshift.io, kind: Variable}
+      - {group: config.stackrox.io, kind: SecurityPolicy}
+      - {group: core.libopenstorage.org, kind: ComponentK8sConfig}
+      - {group: core.libopenstorage.org, kind: StorageCluster}
+      - {group: core.libopenstorage.org, kind: StorageNode}
+      - {group: devportal.kuadrant.io, kind: APIKey}
+      - {group: devportal.kuadrant.io, kind: APIKeyApproval}
+      - {group: devportal.kuadrant.io, kind: APIKeyRequest}
+      - {group: devportal.kuadrant.io, kind: APIProduct}
+      - {group: extensions.kuadrant.io, kind: OIDCPolicy}
+      - {group: extensions.kuadrant.io, kind: PlanPolicy}
+      - {group: extensions.kuadrant.io, kind: TelemetryPolicy}
+      - {group: external-secrets.io, kind: ClusterExternalSecret}
+      - {group: external-secrets.io, kind: ClusterPushSecret}
+      - {group: external-secrets.io, kind: ClusterSecretStore}
+      - {group: external-secrets.io, kind: ExternalSecret}
+      - {group: external-secrets.io, kind: PushSecret}
+      - {group: external-secrets.io, kind: SecretStore}
+      - {group: externaldns.olm.openshift.io, kind: ExternalDNS}
+      - {group: fileintegrity.openshift.io, kind: FileIntegrity}
+      - {group: fileintegrity.openshift.io, kind: FileIntegrityNodeStatus}
+      - {group: frrk8s.metallb.io, kind: FRRConfiguration}
+      - {group: frrk8s.metallb.io, kind: FRRNodeState}
+      - {group: generators.external-secrets.io, kind: ACRAccessToken}
+      - {group: generators.external-secrets.io, kind: BeyondtrustWorkloadCredentialsDynamicSecret}
+      - {group: generators.external-secrets.io, kind: CloudsmithAccessToken}
+      - {group: generators.external-secrets.io, kind: ClusterGenerator}
+      - {group: generators.external-secrets.io, kind: ECRAuthorizationToken}
+      - {group: generators.external-secrets.io, kind: GCRAccessToken}
+      - {group: generators.external-secrets.io, kind: GeneratorState}
+      - {group: generators.external-secrets.io, kind: GithubAccessToken}
+      - {group: generators.external-secrets.io, kind: GitlabDeployToken}
+      - {group: generators.external-secrets.io, kind: Grafana}
+      - {group: generators.external-secrets.io, kind: MFA}
+      - {group: generators.external-secrets.io, kind: Password}
+      - {group: generators.external-secrets.io, kind: QuayAccessToken}
+      - {group: generators.external-secrets.io, kind: SSHKey}
+      - {group: generators.external-secrets.io, kind: STSSessionToken}
+      - {group: generators.external-secrets.io, kind: UUID}
+      - {group: generators.external-secrets.io, kind: VaultDynamicSecret}
+      - {group: generators.external-secrets.io, kind: Webhook}
+      - {group: hco.kubevirt.io, kind: HyperConverged}
+      - {group: hostpathprovisioner.kubevirt.io, kind: HostPathProvisioner}
+      - {group: kuadrant.io, kind: AuthPolicy}
+      - {group: kuadrant.io, kind: DNSHealthCheckProbe}
+      - {group: kuadrant.io, kind: DNSPolicy}
+      - {group: kuadrant.io, kind: DNSRecord}
+      - {group: kuadrant.io, kind: Kuadrant}
+      - {group: kuadrant.io, kind: RateLimitPolicy}
+      - {group: kuadrant.io, kind: TLSPolicy}
+      - {group: kuadrant.io, kind: TokenRateLimitPolicy}
+      - {group: kubevirt.io, kind: KubeVirt}
+      - {group: limitador.kuadrant.io, kind: Limitador}
+      - {group: logging.openshift.io, kind: LogFileMetricExporter}
+      - {group: loki.grafana.com, kind: AlertingRule}
+      - {group: loki.grafana.com, kind: LokiStack}
+      - {group: loki.grafana.com, kind: RecordingRule}
+      - {group: loki.grafana.com, kind: RulerConfig}
+      - {group: lvm.topolvm.io, kind: LVMCluster}
+      - {group: lvm.topolvm.io, kind: LVMVolumeGroup}
+      - {group: lvm.topolvm.io, kind: LVMVolumeGroupNodeStatus}
+      - {group: metallb.io, kind: BFDProfile}
+      - {group: metallb.io, kind: BGPAdvertisement}
+      - {group: metallb.io, kind: BGPPeer}
+      - {group: metallb.io, kind: Community}
+      - {group: metallb.io, kind: ConfigurationState}
+      - {group: metallb.io, kind: IPAddressPool}
+      - {group: metallb.io, kind: L2Advertisement}
+      - {group: metallb.io, kind: MetalLB}
+      - {group: metallb.io, kind: ServiceBGPStatus}
+      - {group: metallb.io, kind: ServiceL2Status}
+      - {group: migrations.kubevirt.io, kind: MigController}
+      - {group: monitoring.rhobs, kind: Alertmanager}
+      - {group: monitoring.rhobs, kind: AlertmanagerConfig}
+      - {group: monitoring.rhobs, kind: MonitoringStack}
+      - {group: monitoring.rhobs, kind: PodMonitor}
+      - {group: monitoring.rhobs, kind: Probe}
+      - {group: monitoring.rhobs, kind: Prometheus}
+      - {group: monitoring.rhobs, kind: PrometheusAgent}
+      - {group: monitoring.rhobs, kind: PrometheusRule}
+      - {group: monitoring.rhobs, kind: ScrapeConfig}
+      - {group: monitoring.rhobs, kind: ServiceMonitor}
+      - {group: monitoring.rhobs, kind: ThanosQuerier}
+      - {group: monitoring.rhobs, kind: ThanosRuler}
+      - {group: multicluster.openshift.io, kind: MultiClusterEngine}
+      - {group: networkaddonsoperator.network.kubevirt.io, kind: NetworkAddonsConfig}
+      - {group: nfd.k8s-sigs.io, kind: NodeFeature}
+      - {group: nfd.k8s-sigs.io, kind: NodeFeatureGroup}
+      - {group: nfd.k8s-sigs.io, kind: NodeFeatureRule}
+      - {group: nfd.openshift.io, kind: NodeFeature}
+      - {group: nfd.openshift.io, kind: NodeFeatureDiscovery}
+      - {group: nfd.openshift.io, kind: NodeFeatureRule}
+      - {group: nmstate.io, kind: NMState}
+      - {group: nvidia.com, kind: ClusterPolicy}
+      - {group: nvidia.com, kind: GPUCluster}
+      - {group: nvidia.com, kind: NVIDIADriver}
+      - {group: observability.openshift.io, kind: ClusterLogForwarder}
+      - {group: observability.openshift.io, kind: ObservabilityInstaller}
+      - {group: observability.openshift.io, kind: UIPlugin}
+      - {group: operator.authorino.kuadrant.io, kind: Authorino}
+      - {group: operator.open-cluster-management.io, kind: MultiClusterHub}
+      - {group: operator.openshift.io, kind: ApproverPolicyManager}
+      - {group: operator.openshift.io, kind: CertManager}
+      - {group: operator.openshift.io, kind: ExternalSecretsConfig}
+      - {group: operator.openshift.io, kind: ExternalSecretsManager}
+      - {group: operator.openshift.io, kind: HTTP01Proxy}
+      - {group: operator.openshift.io, kind: IstioCSR}
+      - {group: operator.openshift.io, kind: TrustManager}
+      - {group: operator.tekton.dev, kind: ManualApprovalGate}
+      - {group: operator.tekton.dev, kind: OpenShiftPipelinesAsCode}
+      - {group: operator.tekton.dev, kind: SyncerService}
+      - {group: operator.tekton.dev, kind: TektonAddon}
+      - {group: operator.tekton.dev, kind: TektonChain}
+      - {group: operator.tekton.dev, kind: TektonConfig}
+      - {group: operator.tekton.dev, kind: TektonInstallerSet}
+      - {group: operator.tekton.dev, kind: TektonMulticlusterProxyAAE}
+      - {group: operator.tekton.dev, kind: TektonPipeline}
+      - {group: operator.tekton.dev, kind: TektonPruner}
+      - {group: operator.tekton.dev, kind: TektonResult}
+      - {group: operator.tekton.dev, kind: TektonScheduler}
+      - {group: operator.tekton.dev, kind: TektonTrigger}
+      - {group: packages.operators.coreos.com, kind: PackageManifest}
+      - {group: perses.dev, kind: Perses}
+      - {group: perses.dev, kind: PersesDashboard}
+      - {group: perses.dev, kind: PersesDatasource}
+      - {group: perses.dev, kind: PersesGlobalDatasource}
+      - {group: pipelines.openshift.io, kind: GitopsService}
+      - {group: policy.cert-manager.io, kind: CertificateRequestPolicy}
+      - {group: promoter.argoproj.io, kind: ArgoCDCommitStatus}
+      - {group: promoter.argoproj.io, kind: ChangeTransferPolicy}
+      - {group: promoter.argoproj.io, kind: ClusterScmProvider}
+      - {group: promoter.argoproj.io, kind: CommitStatus}
+      - {group: promoter.argoproj.io, kind: ControllerConfiguration}
+      - {group: promoter.argoproj.io, kind: GitCommitStatus}
+      - {group: promoter.argoproj.io, kind: GitRepository}
+      - {group: promoter.argoproj.io, kind: PromotionStrategy}
+      - {group: promoter.argoproj.io, kind: PullRequest}
+      - {group: promoter.argoproj.io, kind: RevertCommit}
+      - {group: promoter.argoproj.io, kind: ScheduledCommitStatus}
+      - {group: promoter.argoproj.io, kind: ScmProvider}
+      - {group: promoter.argoproj.io, kind: TimedCommitStatus}
+      - {group: promoter.argoproj.io, kind: WebRequestCommitStatus}
+      - {group: quay.redhat.com, kind: QuayRegistry}
+      - {group: redhatcop.redhat.io, kind: Patch}
+      - {group: resource.nvidia.com, kind: ComputeDomain}
+      - {group: resource.nvidia.com, kind: ComputeDomainClique}
+      - {group: rhtas.redhat.com, kind: CTlog}
+      - {group: rhtas.redhat.com, kind: Console}
+      - {group: rhtas.redhat.com, kind: Fulcio}
+      - {group: rhtas.redhat.com, kind: Rekor}
+      - {group: rhtas.redhat.com, kind: Securesign}
+      - {group: rhtas.redhat.com, kind: TimestampAuthority}
+      - {group: rhtas.redhat.com, kind: Trillian}
+      - {group: rhtas.redhat.com, kind: Tuf}
+      - {group: ssp.kubevirt.io, kind: SSP}
+      - {group: topolvm.io, kind: LogicalVolume}
+      - {group: trust.cert-manager.io, kind: Bundle}

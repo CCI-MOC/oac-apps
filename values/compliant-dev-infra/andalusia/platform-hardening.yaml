@@ -19,3 +19,10 @@ imageConfig:
 # audit log (MOC-issues #880).
 olm:
   disableCopiedCSVs: true
+  # The ACS operator taints a new SecuredCluster while the default edit or
+  # admin ClusterRole can create one (RHSB-2026-022), so a cluster that runs
+  # it stops the aggregation; the chart's default list keeps every other
+  # operator's APIs aggregated. OpenShift 5.0 only: the 4.22 clusters' OLMConfig
+  # does not declare the field yet.
+  roleAggregation:
+    disable: true

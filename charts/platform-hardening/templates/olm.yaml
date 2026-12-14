@@ -1,9 +1,9 @@
-{{- if .Values.olm.disableCopiedCSVs }}
+{{- if or .Values.olm.disableCopiedCSVs .Values.olm.roleAggregation.disable }}
 # A cluster singleton the cluster-version operator creates once
 # (create-only) and OLM fills in: server-side apply so only this feature
 # flag is owned. Delete=false because the object must outlive this
 # setting; turning it off here leaves the flag as it was, so set it back
-# by hand if copies are wanted again.
+# by hand if copies are wanted again. The same goes for roleAggregation.
 apiVersion: operators.coreos.com/v1
 kind: OLMConfig
 metadata:
@@ -12,5 +12,13 @@ metadata:
     argocd.argoproj.io/sync-options: ServerSideApply=true,Delete=false
 spec:
   features:
+    {{- if .Values.olm.disableCopiedCSVs }}
     disableCopiedCSVs: true
+    {{- end }}
+    {{- if .Values.olm.roleAggregation.disable }}
+    roleAggregation:
+      disable: true
+      enableAPIs:
+        {{- toYaml .Values.olm.roleAggregation.enableAPIs | nindent 8 }}
+    {{- end }}
 {{- end }}

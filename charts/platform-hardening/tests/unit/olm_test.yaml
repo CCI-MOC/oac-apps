@@ -24,3 +24,74 @@ tests:
       - matchRegex:
           path: metadata.annotations["argocd.argoproj.io/sync-options"]
           pattern: Delete=false
+
+  # RHSB-2026-022: the ACS operator marks a new SecuredCluster tainted while
+  # the default edit or admin ClusterRole can create one.
+  - it: should stop role aggregation and keep every API but ACS's
+    set:
+      olm:
+        roleAggregation:
+          disable: true
+    asserts:
+      - isKind:
+          of: OLMConfig
+      - equal:
+          path: spec.features.roleAggregation.disable
+          value: true
+      - notExists:
+          path: spec.features.disableCopiedCSVs
+      - contains:
+          path: spec.features.roleAggregation.enableAPIs
+          content:
+            group: cert-manager.io
+            kind: Certificate
+      - notContains:
+          path: spec.features.roleAggregation.enableAPIs
+          content:
+            group: platform.stackrox.io
+            kind: SecuredCluster
+      - notContains:
+          path: spec.features.roleAggregation.enableAPIs
+          content:
+            group: platform.stackrox.io
+            kind: Central
+      - matchRegex:
+          path: metadata.annotations["argocd.argoproj.io/sync-options"]
+          pattern: Delete=false
+
+  - it: should set both features together
+    set:
+      olm:
+        disableCopiedCSVs: true
+        roleAggregation:
+          disable: true
+    asserts:
+      - equal:
+          path: spec.features.disableCopiedCSVs
+          value: true
+      - equal:
+          path: spec.features.roleAggregation.disable
+          value: true
+
+  - it: should take another list of APIs
+    set:
+      olm:
+        roleAggregation:
+          disable: true
+          enableAPIs:
+            - group: example.com
+              kind: Widget
+    asserts:
+      - equal:
+          path: spec.features.roleAggregation.enableAPIs
+          value:
+            - group: example.com
+              kind: Widget
+
+  - it: should leave role aggregation alone by default
+    set:
+      olm:
+        disableCopiedCSVs: true
+    asserts:
+      - notExists:
+          path: spec.features.roleAggregation
