@@ -149,6 +149,16 @@ tests:
           path: data["metrics_list.yaml"]
           pattern: '- node_boot_time_seconds'
 
+  # The FlashBlade's own metrics arrive over OpenTelemetry, in user workload monitoring.
+  - it: should list the FlashBlade capacity in the uwl key
+    asserts:
+      - matchRegex:
+          path: data["uwl_metrics_list.yaml"]
+          pattern: '- storage_device_space_bytes'
+      - notMatchRegex:
+          path: data["metrics_list.yaml"]
+          pattern: 'storage_device_'
+
   # The Pure CSI driver of Portworx is scraped by user workload monitoring.
   - it: should list the Portworx CSI metrics in the uwl key
     asserts:

@@ -79,6 +79,8 @@ customAllowlist:
     - px_csi_nodeunstagevolume_latency_ms_bucket
     - px_csi_nodeunstagevolume_latency_ms_count
     - px_csi_nodeunstagevolume_latency_ms_sum
+    # Capacity and used space of the FlashBlade itself.
+    - storage_device_space_bytes
   # -- vllm names its metrics per model, so a list would go stale with the next
   # deployment.
   # @section -- Metrics
