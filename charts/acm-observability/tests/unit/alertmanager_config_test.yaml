@@ -174,3 +174,67 @@ tests:
       - matchRegex:
           path: spec.target.template.data["moc.tmpl"]
           pattern: "\n`\\}\\}\n$"
+
+  - it: should show the hub's name instead of local-cluster in Slack
+    set:
+      alertmanager.enabled: true
+      alertmanager.clusterNames:
+        local-cluster: test-hub
+    asserts:
+      - matchRegex:
+          path: spec.target.template.data["moc.tmpl"]
+          pattern: 'define "moc\.title".*if eq \$label "local-cluster" \}\}\{\{ \$name = "test-hub" \}\}.*reReplaceAll "\^local-cluster " "test-hub "'
+      - matchRegex:
+          path: spec.target.template.data["moc.tmpl"]
+          pattern: 'define "moc\.text".*reReplaceAll "[^"]*local-cluster\\\\b" "\$\{1\}test-hub"'
+
+  - it: should show a managed cluster's name instead of its ID in Slack
+    set:
+      alertmanager.enabled: true
+      alertmanager.clusterNames:
+        00000000-0000-0000-0000-000000000000: workload-a
+    asserts:
+      - matchRegex:
+          path: spec.target.template.data["moc.tmpl"]
+          pattern: 'define "moc\.title".*if eq \$label "00000000-0000-0000-0000-000000000000" \}\}\{\{ \$name = "workload-a" \}\}.*\(\{\{ \$name \}\}\)'
+      - matchRegex:
+          path: spec.target.template.data["moc.tmpl"]
+          pattern: 'define "moc\.heartbeat".*if eq \$label "00000000-0000-0000-0000-000000000000" \}\}\{\{ \$name = "workload-a" \}\}.*\(\{\{ \$name \}\}\)'
+
+  - it: should fall back to the label when no cluster names are set
+    set:
+      alertmanager.enabled: true
+    asserts:
+      - matchRegex:
+          path: spec.target.template.data["moc.tmpl"]
+          pattern: 'or \.CommonLabels\.managed_cluster \.CommonLabels\.cluster \}\}\{\{ \$name := \$label \}\}'
+      - notMatchRegex:
+          path: spec.target.template.data["moc.tmpl"]
+          pattern: 'if eq \$label'
+
+  - it: should group alerts by both cluster labels
+    set:
+      alertmanager.enabled: true
+    asserts:
+      - notMatchRegex:
+          path: spec.target.template.data["alertmanager.yaml"]
+          pattern: 'receiver: slack-alerts[124]\n( *continue: true\n)? *group_by: \[managed_cluster, [^c]'
+
+  - it: should know the hub's name on compliant-dev-infra
+    values:
+      - ../../../../values/compliant-dev-infra/local-cluster/acm-observability.yaml
+    asserts:
+      - matchRegex:
+          path: spec.target.template.data["moc.tmpl"]
+          pattern: 'if eq \$label "local-cluster" \}\}\{\{ \$name = "compliant-dev-infra" \}\}'
+
+  - it: should know the hub's name on se-prod-hub
+    values:
+      - ../../../../values/se-prod-hub/local-cluster/acm-observability.yaml
+    asserts:
+      - matchRegex:
+          path: spec.target.template.data["moc.tmpl"]
+          pattern: 'if eq \$label "local-cluster" \}\}\{\{ \$name = "se-prod-hub" \}\}'
+      - matchRegex:
+          path: spec.target.template.data["moc.tmpl"]
+          pattern: 'if eq \$label "4e9cfc11-7417-4cfe-8d18-9cfa08ff9b1a" \}\}\{\{ \$name = "se-staging-workload0" \}\}'
