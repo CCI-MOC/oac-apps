@@ -1,4 +1,8 @@
 alertmanager:
   enabled: true
+  clusterNames:
+    local-cluster: se-prod-hub
+    8691a2a0-a43c-45ed-922e-372ddaee097f: se-prod-hub
+    4e9cfc11-7417-4cfe-8d18-9cfa08ff9b1a: se-staging-workload0
 customRules:
   enabled: true

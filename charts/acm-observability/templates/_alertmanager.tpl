@@ -1,10 +1,15 @@
-{{- /*
-Slack title and text in the MOC 1.0 style. Platform alerts have no cluster
-label, so they get the managed_cluster UUID instead.
-*/}}
+{{- /* MOC 1.0 style Slack title and text; clusterNames turns IDs and local-cluster into names. */}}
+{{- define "acm-observability.alertmanagerClusterName" -}}
+{{ `{{ $label := or .CommonLabels.managed_cluster .CommonLabels.cluster }}{{ $name := $label }}` }}
+{{- range $label, $name := .Values.alertmanager.clusterNames }}
+{{- printf `{{ if eq $label %q }}{{ $name = %q }}{{ end }}` $label $name }}
+{{- end }}
+{{- end }}
 {{- define "acm-observability.alertmanagerTemplates" -}}
-{{ `{{ define "moc.title" }}{{ if eq .Status "resolved" }}RESOLVED {{ end }}{{ .CommonLabels.severity | toUpper }} {{ with .CommonAnnotations.summary }}{{ . }}{{ else }}{{ .CommonLabels.alertname }}{{ end }}{{ if not .CommonLabels.cluster }}{{ with .CommonLabels.managed_cluster }} ({{ . }}){{ end }}{{ end }}{{ end }}` }}
-{{ `{{ define "moc.text" }}{{ range .Alerts }}{{ or .Annotations.description .Annotations.message .Annotations.summary }}` }}
+{{- $clusterName := include "acm-observability.alertmanagerClusterName" . }}
+{{- $hub := get .Values.alertmanager.clusterNames "local-cluster" | default "local-cluster" }}
+{{ `{{ define "moc.title" }}` }}{{ $clusterName }}{{ printf `{{ $summary := reReplaceAll "^local-cluster " "%s " (or .CommonAnnotations.summary .CommonLabels.alertname) }}` $hub }}{{ `{{ if eq .Status "resolved" }}RESOLVED {{ end }}{{ .CommonLabels.severity | toUpper }} {{ $summary }}{{ if and $name (not (match (printf "^%s " $name) $summary)) }} ({{ $name }}){{ end }}{{ end }}` }}
+{{ `{{ define "moc.text" }}{{ range .Alerts }}` }}{{ printf `{{ reReplaceAll "(^|The |cluster |on )local-cluster\\b" "${1}%s" (or .Annotations.description .Annotations.message .Annotations.summary "") }}` $hub }}
 {{ `{{ end }}{{ end }}` }}
-{{ `{{ define "moc.heartbeat" }}OK alerting pipeline works ({{ .CommonLabels.managed_cluster }}){{ end }}` }}
+{{ `{{ define "moc.heartbeat" }}` }}{{ $clusterName }}{{ `OK alerting pipeline works ({{ $name }}){{ end }}` }}
 {{- end }}
