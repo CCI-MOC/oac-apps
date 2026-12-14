@@ -71,3 +71,23 @@ securedCluster:
 # sees a difference forever.
 # @section -- Configuration
 securityPolicies: []
+
+# -- Settings for operatorRbacPolicy.
+# @default -- See the individual settings below.
+# @section -- Operator RBAC policy
+operatorRbacPolicy:
+  # -- Whether the admission policy is created. Under OLMv0 the operator's
+  # SecuredCluster and Central roles aggregate into the namespace edit and
+  # admin roles (RHSB-2026-022), so anyone with edit in a namespace, the
+  # OpenShift Pipelines pipeline account included, could create a
+  # SecuredCluster and have the operator bind its sensor account to
+  # cluster-wide roles. The policy admits a create or update of either kind
+  # only from a caller that can already list Secrets and update Deployments
+  # cluster-wide.
+  # @section -- Operator RBAC policy
+  enabled: true
+  # -- What the binding does on a refusal. Deny and Audit refuses and records
+  # it; Audit and Warn only records it and warns the caller, for finding who
+  # would be refused before turning Deny on.
+  # @section -- Operator RBAC policy
+  validationActions: [Deny, Audit]

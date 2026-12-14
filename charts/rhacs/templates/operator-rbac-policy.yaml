@@ -1,0 +1,43 @@
+{{- if .Values.operatorRbacPolicy.enabled }}
+# RHSB-2026-022 / KB 7151037. The operator is installed for all namespaces
+# under OLMv0, which aggregates its SecuredCluster and Central roles into
+# edit and admin. A SecuredCluster makes the operator bind the sensor service
+# account to cluster-wide roles, so creating one from a namespace is a path to
+# cluster-admin. Only a caller that could already read every Secret and update
+# every Deployment may write either kind.
+#
+# The check is on the caller, so the identities that legitimately write them
+# keep working: the hub's Argo CD application controller, the application-manager
+# account Argo CD uses on the workload clusters, and the operator itself.
+# /status is a separate resource and is not matched.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: rhacs-require-cluster-privileges
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [platform.stackrox.io]
+        apiVersions: ["*"]
+        operations: [CREATE, UPDATE]
+        resources: [centrals, securedclusters]
+  variables:
+    - name: canListAllSecrets
+      expression: "authorizer.group('').resource('secrets').check('list').allowed()"
+    - name: canUpdateAllDeployments
+      expression: "authorizer.group('apps').resource('deployments').check('update').allowed()"
+  validations:
+    - expression: "variables.canListAllSecrets && variables.canUpdateAllDeployments"
+      reason: Forbidden
+      message: "Central and SecuredCluster may only be written by a caller that can list all Secrets and update all Deployments cluster-wide (RHSB-2026-022)"
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: rhacs-require-cluster-privileges
+spec:
+  policyName: rhacs-require-cluster-privileges
+  validationActions:
+    {{- toYaml .Values.operatorRbacPolicy.validationActions | nindent 4 }}
+{{- end }}
