@@ -52,3 +52,11 @@ deliver it through the secret store, never through git.
 | securedCluster.clusterName | string | `""` | Name shown in ACS; also what policy scopes match on. |
 | securedCluster.centralEndpoint | string | `""` | Central's route host:443, or central.<ns>.svc:443 when Central is local. |
 | securedCluster.spec | object | `{}` | Anything else in the SecuredCluster spec, verbatim. |
+
+### Operator RBAC policy
+
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| operatorRbacPolicy | object | See the individual settings below. | Settings for operatorRbacPolicy. |
+| operatorRbacPolicy.enabled | bool | `true` | Whether the admission policy is created. Under OLMv0 the operator's SecuredCluster and Central roles aggregate into the namespace edit and admin roles (RHSB-2026-022), so anyone with edit in a namespace, the OpenShift Pipelines pipeline account included, could create a SecuredCluster and have the operator bind its sensor account to cluster-wide roles. The policy admits a create or update of either kind only from a caller that can already list Secrets and update Deployments cluster-wide. |
+| operatorRbacPolicy.validationActions | list | `["Deny","Audit"]` | What the binding does on a refusal. Deny and Audit refuses and records it; Audit and Warn only records it and warns the caller, for finding who would be refused before turning Deny on. |

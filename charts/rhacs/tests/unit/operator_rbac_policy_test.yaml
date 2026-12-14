@@ -1,0 +1,54 @@
+suite: ACS operator RBAC policy
+templates:
+  - templates/operator-rbac-policy.yaml
+
+tests:
+  # RHSB-2026-022: a namespace edit or admin holder could create a
+  # SecuredCluster, so only a cluster-wide Secrets reader and Deployments
+  # updater may write either kind.
+  - it: should gate both kinds on a create or update
+    asserts:
+      - isKind:
+          of: ValidatingAdmissionPolicy
+        documentIndex: 0
+      - equal:
+          path: spec.matchConstraints.resourceRules[0].resources
+          value: [centrals, securedclusters]
+        documentIndex: 0
+      - equal:
+          path: spec.matchConstraints.resourceRules[0].operations
+          value: [CREATE, UPDATE]
+        documentIndex: 0
+      - equal:
+          path: spec.validations[0].expression
+          value: "variables.canListAllSecrets && variables.canUpdateAllDeployments"
+        documentIndex: 0
+
+  - it: should deny and audit by default
+    asserts:
+      - equal:
+          path: spec.validationActions
+          value: [Deny, Audit]
+        documentIndex: 1
+      - equal:
+          path: spec.policyName
+          value: rhacs-require-cluster-privileges
+        documentIndex: 1
+
+  - it: should take other validation actions
+    set:
+      operatorRbacPolicy:
+        validationActions: [Audit, Warn]
+    asserts:
+      - equal:
+          path: spec.validationActions
+          value: [Audit, Warn]
+        documentIndex: 1
+
+  - it: should create nothing when disabled
+    set:
+      operatorRbacPolicy:
+        enabled: false
+    asserts:
+      - hasDocuments:
+          count: 0
