@@ -4,4 +4,5 @@ image: quay.io/openshift-release-dev/ocp-v4.0-art-dev@sha256:dd774d7a11bb59a6500
 storage:
   storageClassName: ""
 # add hosted clusters as they arrive
-hostedClusters: []
+hostedClusters:
+  - name: se-staging-workload0
