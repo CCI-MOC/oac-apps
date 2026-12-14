@@ -29,4 +29,5 @@ logAlerts:
   cluster: se-prod-hub
 # add hosted clusters as they arrive
 auditWriters:
-  clusters: []
+  clusters:
+    - se-staging-workload0
