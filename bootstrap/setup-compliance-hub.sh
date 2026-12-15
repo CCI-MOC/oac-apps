@@ -26,12 +26,6 @@ for n in $(oc get nodes -o name); do
   done'
 done
 
-echo "=== Enable etcd encryption ==="
-oc patch apiserver cluster --type merge -p '{"spec":{"encryption":{"type":"aesgcm"}}}'
-echo "Waiting for etcd encryption (~20 min)..."
-oc wait kubeapiserver cluster --for=condition=Encrypted --timeout=30m
-oc wait openshiftapiserver cluster --for=condition=Encrypted --timeout=30m
-
 echo "=== USBGuard on masters ==="
 oc patch mcp master --type merge -p '{"spec":{"paused":true}}'
 oc apply -f "$MC/usbguard-enable-machineconfig.yaml"

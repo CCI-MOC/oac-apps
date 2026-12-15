@@ -54,8 +54,8 @@ apiServerAudit:
   profile: WriteRequestBodies
 
 # -- Encryption of Secrets, ConfigMaps, Routes and OAuth tokens in etcd
-# (800-53 SC-28): closes api-server-encryption-provider-cipher. aescbc, as
-# the hosted clusters use. Disk encryption covers a disk taken out of the
+# (800-53 SC-28): closes api-server-encryption-provider-cipher. aesgcm, as
+# the hubs already run. Disk encryption covers a disk taken out of the
 # node; this covers etcd data that leaves the node without its keys, such as
 # an etcdctl snapshot or a copy of the member directory. It does not cover
 # etcd-backup's backups, which hold the keys (static_kuberesources).
@@ -63,6 +63,11 @@ apiServerAudit:
 # a while; this shows progress:
 #   oc get openshiftapiserver cluster -o jsonpath='{.status.conditions[?(@.type=="Encrypted")].message}'
 # Turned off, they decrypt everything again.
+#
+# Do not change or disable it on a hub that is in use. Turning it off
+# decrypts etcd, and changing the type re-encrypts every resource, which
+# stalled nist-dev-infra's masters under load. Set it before the hub carries
+# anything.
 #
 # Hosted clusters: leave this off. Theirs is HostedCluster.spec.secretEncryption
 # on the hub.
@@ -72,9 +77,9 @@ apiServerEncryption:
   # -- Whether api server encryption is enabled.
   # @section -- Api server encryption
   enabled: false
-  # -- Encryption type for etcd resources; aescbc, as the hosted clusters use.
+  # -- Encryption type for etcd resources; aesgcm, as the hubs run.
   # @section -- Api server encryption
-  type: aescbc
+  type: aesgcm
 
 # -- System use notification (800-53 AC-8): closes banner-or-login-template-set
 # and openshift-motd-exists. The wording must come from the organisation's

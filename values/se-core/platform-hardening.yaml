@@ -2,3 +2,6 @@
 # registries come with the rest of the compliance work.
 apiServerEncryption:
   enabled: true
+  # Pinned to what core runs. The chart default is aesgcm, like the hubs;
+  # moving core to it is deferred.
+  type: aescbc
