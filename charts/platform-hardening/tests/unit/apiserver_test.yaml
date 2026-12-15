@@ -41,7 +41,7 @@ tests:
           path: metadata.annotations["argocd.argoproj.io/sync-options"]
           value: ServerSideApply=true
 
-  - it: should encrypt etcd with aescbc by default when on
+  - it: should encrypt etcd with aesgcm by default when on
     set:
       apiServerEncryption.enabled: true
     asserts:
@@ -49,7 +49,7 @@ tests:
           path: spec
           value:
             encryption:
-              type: aescbc
+              type: aesgcm
 
   - it: should set the audit profile and encryption together
     set:
@@ -64,17 +64,17 @@ tests:
             audit:
               profile: WriteRequestBodies
             encryption:
-              type: aescbc
+              type: aesgcm
 
-  - it: should take aesgcm from values
+  - it: should take aescbc from values
     set:
       apiServerEncryption:
         enabled: true
-        type: aesgcm
+        type: aescbc
     asserts:
       - equal:
           path: spec.encryption.type
-          value: aesgcm
+          value: aescbc
 
   # identity would decrypt etcd while looking as though it set something.
   - it: should refuse a type that does not encrypt
