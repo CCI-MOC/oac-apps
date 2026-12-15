@@ -56,6 +56,16 @@ imageConfig:
       - ghcr.io/cci-moc
       # llm-d's vLLM images, for the AI UAT Harness GPU tests.
       - ghcr.io/llm-d
+      # The AI UAT Harness's test images.
+      - docker.io/networkstatic/iperf3
+      - docker.io/library/nginx
+      - docker.io/library/golang
+      - docker.io/vllm/vllm-openai
+      - ghcr.io/vllm-project/guidellm
+      - quay.io/inference-perf/inference-perf
+      - quay.io/jschless/ml-dev-env
+      - quay.io/containerdisks/fedora
+      - quay.io/kubevirt/cirros-container-disk-demo
   # Where ImageStreams may import from (ocp4-moderate
   # ocp-allowed-registries-for-import); as on jetty.
   allowedRegistriesForImport:
