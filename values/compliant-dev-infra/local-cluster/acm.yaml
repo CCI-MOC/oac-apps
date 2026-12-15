@@ -30,16 +30,12 @@ cim:
       version: 9.8.20260715-1
       url: https://iso-mirror.apps.compliant-dev-infra.nist.int.massopen.cloud/rhcos-4.22.8-x86_64-live-iso.x86_64.iso
 
-# ACM and MCE 5.0 on the hub, to host OpenShift 5 clusters: MCE 2.17.5's
-# HyperShift operator supports hosted clusters only up to 4.22. andalusia is
-# to be the first 5.x cluster (compliance/OCP5-ANDALUSIA-PLAN.md in
-# EldritchJS/oac-eldritch-things).
-#
-# Manual approval, so the move starts when someone approves the install plan
-# by hand, after an etcd backup, not when this merges. ACM's operator then
-# moves the MCE subscription itself. The hub's own OpenShift stays on 4.22.
-# Put approval back to Automatic once the upgrade has settled, or the next
-# ACM patch release will also wait.
+# ACM and MCE 5.0 on the hub (moved up from 2.17.5 on 2026-12-12; OLM cannot
+# take it back). MCE 2.17.5's HyperShift operator supported hosted clusters
+# only up to 4.22; 5.0's lists 5.0 down to 4.14, so andalusia and the other
+# hosted clusters stay on 4.22 here. The move was by hand, after an etcd
+# backup, with Manual approval; Automatic again now that it has settled, so
+# the next 5.0 patch release is not left waiting for an approval.
 subscription:
   channel: release-5.0
-  installPlanApproval: Manual
+  installPlanApproval: Automatic
