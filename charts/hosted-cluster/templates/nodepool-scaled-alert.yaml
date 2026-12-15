@@ -1,0 +1,37 @@
+{{- $clusterName := required "clusterName is required" .Values.clusterName }}
+{{- range .Values.nodePools }}
+{{- if .scaledUpAlert }}
+---
+{{- /* A pool that git sets to zero but a person scaled up by hand, which
+handScaledNodePools in the applicationsets chart allows, holds its nodes until
+someone scales it down. For andalusia's GPU pool that is four H100s
+(MOC-issues #871). This says so after the pool's `scaledUpAlert` duration.
+
+hypershift_nodepools_size comes from the HyperShift operator, so it carries
+namespace=hypershift, and a rule in the clusters namespace would be limited to
+namespace=clusters and see nothing. The hypershift namespace is a
+platform-monitored one (openshift.io/cluster-monitoring), so the platform
+Prometheus evaluates this rule and sees the metric. */}}
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: nodepool-scaled-up-{{ $clusterName }}-{{ .name }}
+  namespace: hypershift
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  groups:
+    - name: nodepool-scaled-up
+      rules:
+        - alert: NodePoolScaledUp
+          annotations:
+            summary: {{ printf "NodePool %s-%s has had nodes for %s." $clusterName .name .scaledUpAlert | quote }}
+            description: {{ printf "Git sets this pool to zero, and it is above zero. If nobody is using it, scale it back down: oc -n %s scale nodepool %s-%s --replicas=0" $.Values.namespace $clusterName .name | quote }}
+          expr: |
+            hypershift_nodepools_size{name="{{ $clusterName }}-{{ .name }}"} > 0
+          for: {{ .scaledUpAlert }}
+          labels:
+            severity: warning
+{{- end }}
+{{- end }}

@@ -76,6 +76,9 @@ nodePools:
   # taints itself per detected card as before.
   - name: gpu
     replicas: 0
+    # `oc scale` sticks on this pool (handScaledNodePools in the applicationsets
+    # chart), so a test run needs no PR; this says so if the GPUs are forgotten.
+    scaledUpAlert: 4h
     cpu: 64
     memory: 128Gi   # as in the GPU VM benchmarks, with a 300Gi disk
     # From compliant-dev-workload0's 91-hugepages-1g. Without them the VM

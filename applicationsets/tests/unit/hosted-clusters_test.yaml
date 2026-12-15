@@ -46,3 +46,33 @@ tests:
       - equal:
           path: spec.template.spec.destination.namespace
           value: clusters
+
+  # Self-heal puts a NodePool's replicas back to what git says. A pool in
+  # handScaledNodePools keeps the live count, and only that field.
+  - it: should leave the replica count of hand-scaled pools alone
+    set:
+      hubName: compliant-dev-infra
+      handScaledNodePools: [andalusia-gpu]
+    asserts:
+      - equal:
+          path: spec.template.spec.ignoreDifferences
+          value:
+            - group: hypershift.openshift.io
+              kind: NodePool
+              name: andalusia-gpu
+              jqPathExpressions:
+                - .spec.replicas
+      - equal:
+          path: spec.template.spec.syncPolicy.syncOptions
+          value:
+            - RespectIgnoreDifferences=true
+
+  - it: should enforce every pool when none is hand-scaled
+    set:
+      hubName: oac-dev-infra
+      handScaledNodePools: []
+    asserts:
+      - notExists:
+          path: spec.template.spec.ignoreDifferences
+      - notExists:
+          path: spec.template.spec.syncPolicy.syncOptions

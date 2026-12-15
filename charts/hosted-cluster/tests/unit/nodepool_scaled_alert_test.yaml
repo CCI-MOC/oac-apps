@@ -1,0 +1,42 @@
+suite: nodepool scaled-up alert
+templates:
+  - templates/nodepool-scaled-alert.yaml
+set:
+  clusterName: andalusia
+  namespace: clusters
+
+tests:
+  - it: renders nothing for a pool without scaledUpAlert
+    set:
+      nodePools:
+        - name: gpu
+          replicas: 0
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: alerts when a pool with scaledUpAlert has nodes for that long
+    set:
+      nodePools:
+        - name: gpu
+          replicas: 0
+          scaledUpAlert: 4h
+        - name: cpu
+          replicas: 1
+    asserts:
+      - hasDocuments:
+          count: 1
+      - containsDocument:
+          kind: PrometheusRule
+          apiVersion: monitoring.coreos.com/v1
+          name: nodepool-scaled-up-andalusia-gpu
+          namespace: hypershift
+      - equal:
+          path: spec.groups[0].rules[0].for
+          value: 4h
+      - matchRegex:
+          path: spec.groups[0].rules[0].expr
+          pattern: 'hypershift_nodepools_size\{name="andalusia-gpu"\} > 0'
+      - matchRegex:
+          path: spec.groups[0].rules[0].annotations.description
+          pattern: 'scale nodepool andalusia-gpu --replicas=0'

@@ -2,3 +2,12 @@
 # per-hub by the bootstrap Application and has no safe default, so it is
 # left empty here and enforced with `required` in every template.
 hubName: ""
+
+# NodePools (by full name) whose replica count may be set by hand. Argo's
+# self-heal otherwise puts back what git says within seconds, and git says
+# zero for andalusia's GPU pool, which holds four H100s while it has a node
+# (MOC-issues #871). Ignoring the field lets `oc scale` stick for a test run;
+# the pool's `scaledUpAlert` in its cluster values says when someone forgot.
+# Only the replica count is ignored: every other field is still enforced.
+handScaledNodePools:
+  - andalusia-gpu

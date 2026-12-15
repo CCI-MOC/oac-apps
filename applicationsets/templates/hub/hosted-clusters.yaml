@@ -33,10 +33,24 @@ spec:
       destination:
         server: https://kubernetes.default.svc
         namespace: clusters
+      {{- with .Values.handScaledNodePools }}
+      ignoreDifferences:
+        {{- range . }}
+        - group: hypershift.openshift.io
+          kind: NodePool
+          name: {{ . }}
+          jqPathExpressions:
+            - .spec.replicas
+        {{- end }}
+      {{- end }}
       syncPolicy:
         automated:
           prune: true
           selfHeal: true
+        {{- if .Values.handScaledNodePools }}
+        syncOptions:
+          - RespectIgnoreDifferences=true
+        {{- end }}
         retry:
           limit: 5
           backoff:

@@ -256,6 +256,10 @@ pushSecrets:
 #                        # KubeVirt starts it again on another node. Set
 #                        # through the same annotation; changing it replaces
 #                        # the VMs.
+# A pool may set `scaledUpAlert: 4h`: an alert fires when the pool has had
+# nodes for that long, for a pool that git keeps at zero and that is listed in
+# handScaledNodePools (applicationsets chart), so someone can scale it up for
+# a test run and the GPUs it holds are not forgotten.
 # On jetty's H100s (2026-11-02), pods in a Guaranteed VM matched bare metal.
 # The hypervisor needs KubeVirt's maxHotplugRatio at 1 for VMs over 63 vCPUs:
 # at the default 4, QEMU refuses to pass GPUs to them.
