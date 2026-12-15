@@ -42,13 +42,14 @@ imageConfig:
     # The AI UAT Harness's test images.
     - docker.io/networkstatic/iperf3
     - docker.io/library/nginx
-    - docker.io/library/golang
     - docker.io/vllm/vllm-openai
+    - docker.io/pytorch/pytorch
     - ghcr.io/vllm-project/guidellm
     - quay.io/inference-perf/inference-perf
     - quay.io/jschless/ml-dev-env
     - quay.io/containerdisks/fedora
     - quay.io/kubevirt/cirros-container-disk-demo
+    - quay.io/fedora/python-312-minimal
   allowedRegistriesForImport:
     - domainName: registry.redhat.io
     - domainName: registry.access.redhat.com
