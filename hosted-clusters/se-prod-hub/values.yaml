@@ -34,3 +34,8 @@ imageConfig:
     - {domainName: quay.io, insecure: false}
     - {domainName: registry.access.redhat.com, insecure: false}
     - {domainName: registry.redhat.io, insecure: false}
+
+# Alert on use of a hosted cluster's admin credentials, which cannot be
+# revoked (MOC-issues #945, #947), from its API server's audit log.
+auditAlerts:
+  enabled: true

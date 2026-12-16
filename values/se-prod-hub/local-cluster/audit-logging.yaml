@@ -26,6 +26,9 @@ loki:
         maxLineSize: 2097152
 logAlerts:
   enabled: true
+  # Hosted control planes whose auditAlerts rules the ruler reads.
+  ruleNamespaces:
+    - clusters-se-staging-workload0
   cluster: se-prod-hub
 # add hosted clusters as they arrive
 auditWriters:
