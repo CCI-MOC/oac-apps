@@ -31,8 +31,6 @@ Firewall configuration is currently not tracked in any repository, and requires 
    * create `allow`rules on the inside interface permitting connections to the external endpoints (to allow OpenShift ingress canary checks to pass)
    * configure HAProxy to expose ingress/API IPs to the public internet (if needed)
 
-Routes on ESI networks are configured within the [`oac-infra` repository]() in [`infra/networks.tf`](https://github.com/CCI-MOC/oac-infra/blob/main/infra/networks.tf).
-
 ## Public IPs
 
 Public IPs are tracked in the [`documentation` repository](https://github.com/CCI-MOC/documentation) within the [Public Neu (VLAN 127) subsection of the Kaizen networks document](https://github.com/CCI-MOC/documentation/blob/master/docs/source/networking/kaizen-networks.md#public-neu-vlan-127). To reserve a public IP, simply add it to the documented list with a relevant description.
