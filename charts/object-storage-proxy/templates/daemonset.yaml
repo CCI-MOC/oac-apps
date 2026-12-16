@@ -21,6 +21,22 @@ spec:
       nodeSelector:
         {{- toYaml . | nindent 8 }}
       {{- end }}
+      {{- if .Values.network.vlan }}
+      # Only the nodes that get br-s3. On any other node the bridge CNI would
+      # create an empty br-s3 with no uplink, and the pod would join the
+      # Service without being able to reach the backend (MOC-issues #842).
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values:
+                      {{- range .Values.network.nodes }}
+                      - {{ .name }}
+                      {{- end }}
+      {{- end }}
       {{- with .Values.tolerations }}
       tolerations:
         {{- toYaml . | nindent 8 }}

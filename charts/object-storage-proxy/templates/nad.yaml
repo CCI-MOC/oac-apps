@@ -1,6 +1,12 @@
 {{- $cidr := required "network.cidr is required" .Values.network.cidr }}
 {{- $rangeStart := required "network.range.start is required" .Values.network.range.start }}
 {{- $rangeEnd := required "network.range.end is required" .Values.network.range.end }}
+{{- /* br-storage is portworx's bridge on the realm's NFS network. br-s3 is
+this chart's own bridge on the realm's dedicated S3 VLAN (templates/nncp.yaml). */}}
+{{- $bridge := "br-storage" }}
+{{- if .Values.network.vlan }}
+{{- $bridge = "br-s3" }}
+{{- end }}
 apiVersion: k8s.cni.cncf.io/v1
 kind: NetworkAttachmentDefinition
 metadata:
@@ -10,9 +16,9 @@ spec:
   config: |-
     {
       "cniVersion": "0.3.1",
-      "name": "br-storage",
+      "name": "{{ $bridge }}",
       "type": "bridge",
-      "bridge": "br-storage",
+      "bridge": "{{ $bridge }}",
       "ipam": {
         "type": "whereabouts",
         "range": "{{ $cidr }}",

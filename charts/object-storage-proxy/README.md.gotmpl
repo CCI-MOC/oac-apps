@@ -58,9 +58,24 @@ Backend routing (`templates/configmap.yaml`)
   supplied in `backend.cacert`; otherwise verification is disabled.
 
 Secondary network (`templates/nad.yaml`)
-: A NetworkAttachmentDefinition creates a bridge network (`br-storage`)
-  with whereabouts IPAM. The proxy pods attach to it so they can reach the
-  backend object storage server, which lives on a separate L2 network.
+: A NetworkAttachmentDefinition creates a bridge network with whereabouts
+  IPAM. The proxy pods attach to it so they can reach the backend object
+  storage server, which lives on a separate L2 network. By default it uses
+  `br-storage`, the bridge the portworx chart creates on the FlashBlade
+  realm's NFS network.
+
+Dedicated S3 network (`templates/nncp.yaml`)
+: A realm can have a dedicated S3 network: a second VLAN and subnet, set
+  with the `s3_network` block in everpure-moc, whose S3 server does not
+  serve NFS. Set `network.vlan` and `network.nodes` to use it. The chart
+  then creates, per node, a NodeNetworkConfigurationPolicy with a
+  `vlan<id>` interface on the node's storage NIC and a `br-s3` bridge on
+  top of it, neither with an address. The NetworkAttachmentDefinition
+  switches to `br-s3`, and the proxy runs only on the listed nodes: on any
+  other node the bridge CNI would create an empty `br-s3` with no uplink,
+  and the proxy there would fail its share of every client's requests.
+  `network.cidr` and `network.range` are then the S3 subnet, and
+  `backend.address` is the realm's S3 interface address.
 
 ## Operational notes
 

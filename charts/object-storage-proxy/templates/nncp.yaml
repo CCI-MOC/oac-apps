@@ -1,0 +1,52 @@
+{{- if .Values.network.vlan }}
+{{- if not .Values.network.nodes }}
+{{- fail "network.nodes is required when network.vlan is set" }}
+{{- end }}
+{{- /* The realm's dedicated S3 network, a VLAN tagged on the same storage NIC
+that portworx's br-storage bridges untagged. The VLAN interface sits on the
+NIC rather than on br-storage: the kernel hands tagged frames to it before
+br-storage sees them, so S3 traffic never crosses br-storage.
+
+The VLAN interface is named vlan<id> rather than <nic>.<id>, which could pass
+the kernel's 15-character limit on interface names with a longer NIC name.
+Neither the node nor br-s3 gets an address: only the proxy pods use it. */}}
+{{- range .Values.network.nodes }}
+apiVersion: nmstate.io/v1
+kind: NodeNetworkConfigurationPolicy
+metadata:
+  name: br-s3-{{ .name }}
+  annotations:
+    # Before the DaemonSet. A pod that starts first would have the bridge CNI
+    # create an empty br-s3 with no uplink.
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  nodeSelector:
+    kubernetes.io/hostname: {{ .name }}
+  desiredState:
+    interfaces:
+    - name: vlan{{ $.Values.network.vlan }}
+      type: vlan
+      state: up
+      vlan:
+        base-iface: {{ .interface }}
+        id: {{ $.Values.network.vlan }}
+      ipv4:
+        enabled: false
+      ipv6:
+        enabled: false
+    - name: br-s3
+      type: linux-bridge
+      state: up
+      bridge:
+        options:
+          stp:
+            enabled: false
+        port:
+        - name: vlan{{ $.Values.network.vlan }}
+      ipv4:
+        enabled: false
+      ipv6:
+        enabled: false
+---
+{{- end }}
+{{- end }}

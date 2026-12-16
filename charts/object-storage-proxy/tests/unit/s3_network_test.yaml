@@ -1,0 +1,125 @@
+suite: dedicated S3 network
+templates:
+  - templates/nncp.yaml
+  - templates/nad.yaml
+  - templates/daemonset.yaml
+  - templates/configmap.yaml
+values:
+  - ../../ci/test-values.yaml
+
+tests:
+  # Clusters without network.vlan must render exactly what they did before.
+  - it: should create no bridge without a VLAN
+    template: templates/nncp.yaml
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: should attach to portworx's br-storage without a VLAN
+    template: templates/nad.yaml
+    asserts:
+      - matchRegex:
+          path: spec.config
+          pattern: '"bridge": "br-storage"'
+
+  - it: should create br-s3 on a VLAN of each node's storage NIC
+    template: templates/nncp.yaml
+    set:
+      network:
+        vlan: 2327
+        nodes:
+          - name: node-a
+            interface: ens5f1np1
+          - name: node-b
+            interface: ens6f1np1
+    asserts:
+      - hasDocuments:
+          count: 2
+      - equal:
+          path: metadata.name
+          value: br-s3-node-b
+        documentIndex: 1
+      - equal:
+          path: spec.nodeSelector["kubernetes.io/hostname"]
+          value: node-b
+        documentIndex: 1
+      # vlan<id>, not <nic>.<id>: interface names are capped at 15 characters.
+      - equal:
+          path: spec.desiredState.interfaces[0]
+          value:
+            name: vlan2327
+            type: vlan
+            state: up
+            vlan:
+              base-iface: ens6f1np1
+              id: 2327
+            ipv4:
+              enabled: false
+            ipv6:
+              enabled: false
+        documentIndex: 1
+      - equal:
+          path: spec.desiredState.interfaces[1].name
+          value: br-s3
+        documentIndex: 1
+      - equal:
+          path: spec.desiredState.interfaces[1].bridge.port
+          value:
+            - name: vlan2327
+        documentIndex: 1
+      - equal:
+          path: spec.desiredState.interfaces[1].ipv4.enabled
+          value: false
+        documentIndex: 1
+
+  - it: should attach to br-s3 with a VLAN
+    template: templates/nad.yaml
+    set:
+      network:
+        vlan: 2327
+        nodes:
+          - name: node-a
+            interface: ens5f1np1
+    asserts:
+      - matchRegex:
+          path: spec.config
+          pattern: '"bridge": "br-s3"'
+      - notMatchRegex:
+          path: spec.config
+          pattern: 'br-storage'
+
+  - it: should require the nodes when a VLAN is set
+    template: templates/nncp.yaml
+    set:
+      network:
+        vlan: 2327
+    asserts:
+      - failedTemplate:
+          errorMessage: network.nodes is required when network.vlan is set
+
+  - it: should not restrict nodes without a VLAN
+    template: templates/daemonset.yaml
+    asserts:
+      - notExists:
+          path: spec.template.spec.affinity
+
+  # Elsewhere the bridge CNI would make an empty br-s3 with no uplink, and
+  # that proxy would fail its share of every client's requests (#842).
+  - it: should run the proxy only on the nodes that get br-s3
+    template: templates/daemonset.yaml
+    set:
+      network:
+        vlan: 2327
+        nodes:
+          - name: node-a
+            interface: ens5f1np1
+          - name: node-b
+            interface: ens5f1np1
+    asserts:
+      - equal:
+          path: spec.template.spec.affinity.nodeAffinity.requiredDuringSchedulingIgnoredDuringExecution.nodeSelectorTerms
+          value:
+            - matchExpressions:
+                - key: kubernetes.io/hostname
+                  operator: In
+                  values: [node-a, node-b]
