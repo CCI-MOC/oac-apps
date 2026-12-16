@@ -49,3 +49,19 @@ projects:
     quota:
       hard:
         requests.nvidia.com/gpu: "4"
+
+  - name: maas
+    requester: asanaull@redhat.com
+    description: "Namespaced Model as a Service deployment in the prod cluster."
+    groups:
+      - name: project-uat
+        role: edit
+    quota:
+      hard:
+        requests.nvidia.com/gpu: "4"
+        requests.cpu: "128"
+        limits.cpu: "128"
+        requests.memory: "1.5Ti"
+        limits.memory: "1.5Ti"
+        requests.storage: "1Ti"
+        pods: "50"
