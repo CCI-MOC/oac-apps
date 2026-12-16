@@ -48,3 +48,13 @@ prometheus that reads this very object.
 | retentionAlerts | object | See the individual settings below. | The stock volume alert fires below 3 percent free, too late to save a retention window. The day threshold is derived from each retention above, so it follows a cluster that sets something other than 15d. |
 | retentionAlerts.enabled | bool | `true` | Whether retention alerts is enabled. |
 | retentionAlerts.volumeFullRatio | float | `0.85` | Fraction of a Prometheus volume in use that triggers the volume-filling alert, e.g. `0.85` for 85%. |
+
+### Hub alerts
+
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| hubAlertmanager | object | See the individual settings below. | Workload alerts to the hub; MCO only does this for the platform prometheus. |
+| hubAlertmanager.enabled | bool | `false` | Whether to send workload alerts to the hub Alertmanager. |
+| hubAlertmanager.mode | string | `""` | How the hub takes alerts, as MCO does for the platform: `route` (ACM 2.17, the Alertmanager route and its router CA) or `mtls` (ACM 5.0, observatorium-api with a client certificate). Follows the hub's ACM version. |
+| hubAlertmanager.host | string | `""` | route: `alertmanager-open-cluster-management-observability.apps.<hub domain>`; mtls: `observatorium-api-open-cluster-management-observability.apps.<hub domain>` |
+| hubAlertmanager.secretSuffix | string | `""` | Suffix of MCO's secrets, the start of the hub's cluster ID; changes only when the hub is reinstalled. |

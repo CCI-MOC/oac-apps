@@ -84,16 +84,21 @@ retentionAlerts:
 
 # -- Workload alerts to the hub; MCO only does this for the platform prometheus.
 # @default -- See the individual settings below.
+# @section -- Hub alerts
 hubAlertmanager:
   # -- Whether to send workload alerts to the hub Alertmanager.
+  # @section -- Hub alerts
   enabled: false
   # -- How the hub takes alerts, as MCO does for the platform: `route` (ACM
   # 2.17, the Alertmanager route and its router CA) or `mtls` (ACM 5.0,
   # observatorium-api with a client certificate). Follows the hub's ACM version.
+  # @section -- Hub alerts
   mode: ""
-  # -- route: alertmanager-open-cluster-management-observability.apps.<hub domain>;
-  # mtls: observatorium-api-open-cluster-management-observability.apps.<hub domain>
+  # -- route: `alertmanager-open-cluster-management-observability.apps.<hub domain>`;
+  # mtls: `observatorium-api-open-cluster-management-observability.apps.<hub domain>`
+  # @section -- Hub alerts
   host: ""
   # -- Suffix of MCO's secrets, the start of the hub's cluster ID; changes
   # only when the hub is reinstalled.
+  # @section -- Hub alerts
   secretSuffix: ""
