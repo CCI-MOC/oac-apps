@@ -292,6 +292,32 @@ tests:
             selector:
               matchLabels: {openshift.io/log-alerting: "true"}
 
+  # An AlertingRule outside the logging namespace is accepted but not
+  # rendered unless the ruler is told to read its namespace.
+  - it: should read only the logging namespace unless told otherwise
+    template: templates/lokistack.yaml
+    set:
+      logAlerts: {enabled: true, cluster: test-hub}
+    asserts:
+      - notExists:
+          path: spec.rules.namespaceSelector
+
+  - it: should add the namespaces whose rules the ruler reads
+    template: templates/lokistack.yaml
+    set:
+      logAlerts:
+        enabled: true
+        cluster: test-hub
+        ruleNamespaces: [clusters-a, clusters-b]
+    asserts:
+      - equal:
+          path: spec.rules.namespaceSelector
+          value:
+            matchExpressions:
+              - key: kubernetes.io/metadata.name
+                operator: In
+                values: [openshift-logging, clusters-a, clusters-b]
+
   # The Slack route matches on source; a rule's own labels must not drop it.
   - it: should label every rule for the ruler, the Slack route and the hub
     template: templates/alertingrules.yaml

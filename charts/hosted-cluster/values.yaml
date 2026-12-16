@@ -179,6 +179,25 @@ oauth:
 # @section -- Configuration
 externalSecrets: []
 
+# -- Settings for audit alerts.
+# @default -- See the individual settings below.
+# @section -- Audit alerts
+auditAlerts:
+  # -- Alert on use of the hosted cluster's admin credentials, from its API
+  # server's audit log in the hub's LokiStack (the application tenant). The
+  # shared admin kubeconfig cannot be revoked, so its use is what can be
+  # noticed. Needs the Loki operator and a collector forwarding the
+  # `audit-logs` containers of `clusters-*`; skipped where there is no
+  # AlertingRule API.
+  # @section -- Audit alerts
+  enabled: false
+  # -- Source addresses that are the cluster's own components, as a regular
+  # expression matched against the whole address: the hub's pod network,
+  # and the API server's own loopback. A system:admin request from any other
+  # address is a person. The default is OpenShift's 10.128.0.0/14.
+  # @section -- Audit alerts
+  internalSources: '10\.(12[89]|13[01])\..+|::1|127\.0\.0\.1'
+
 # -- Settings for push secrets.
 # @default -- See the individual settings below.
 # @section -- Push secrets

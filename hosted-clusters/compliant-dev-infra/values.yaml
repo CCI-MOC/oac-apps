@@ -67,3 +67,8 @@ imageConfig:
 # on each worker's second disk (values/compliant-dev-infra/local-cluster/
 # lvmcluster.yaml). nist-dev-infra put it on the FlashBlade over NFS, which
 # Red Hat does not support for etcd.
+
+# Alert on use of a hosted cluster's admin credentials, which cannot be
+# revoked (MOC-issues #945, #947), from its API server's audit log.
+auditAlerts:
+  enabled: true

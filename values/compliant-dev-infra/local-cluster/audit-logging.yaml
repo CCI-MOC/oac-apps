@@ -44,6 +44,10 @@ loki:
         maxLineSize: 2097152
 logAlerts:
   enabled: true
+  # Hosted control planes whose auditAlerts rules the ruler reads.
+  ruleNamespaces:
+    - clusters-andalusia
+    - clusters-compliant-dev-workload0
   cluster: compliant-dev-infra
 # Hosted clusters that forward their node audit logs here
 # (hosted-clusters/audit-logging.yaml).
