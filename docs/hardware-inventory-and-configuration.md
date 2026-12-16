@@ -2,32 +2,24 @@
 
 ## Hardware Inventory
 
-The MOC is currently in a transitional state when it comes to its hardware inventory. Previously, the bulk of the hardware was inventoried in ESI. ESI is now in the process of being decommissioned - *without* a new hardware inventory in place. As a result, there is a segment of OAC hardware that is essentially non-inventoried. OAC uses a combination of this non-inventoried hardware and ESI nodes.
+The MOC is currently in a transitional state when it comes to its hardware inventory. Previously, the bulk of the hardware was inventoried in ESI. ESI is now in the process of being decommissioned - *without* a new hardware inventory in place. As a temporary workaround, we manually maintain an [inventory file of hardware  in `oac-infra`](https://github.com/CCI-MOC/oac-infra/blob/main/docs/hardware-and-network-configuration.md). The current recommendation is to avoid the use of ESI nodes.
 
 |    Inventory    |  Resource Class  |                                                               |
 | --------------- | ---------------- | ------------------------------------------------------------- |
-| Non-Inventoried | `R4PAC10` Nodes  | `FC430s` and `FC830s` taken out of ESI                        |
-| Non-Inventoried | `R440s`          | new hardware currently unused due to initial misconfiguration |
-| ESI             | `H100s`          |                                                               |
+| Manual          | `R4PAC10` Nodes  | `FC430s` and `FC830s` taken out of ESI                        |
+| Manual          | `R440s`          | new hardware currently unused due to initial misconfiguration |
+| Manual          | `H100s`          |                                                               |
 | ESI             | `A100s`          |                                                               |
 | ESI             | `FC430s`         | used by OAC dev environment                                   |
 | ESI             | `FC830s`         | used by OAC dev environment                                   |
 
-In the future, we would like to unify our hardware inventory within a new RHOSO18 environment. This RHOSO18 inventory would feed into an Netbox instance.
-
-## Hardware Configuration
-
-The steps required to perform hardware configuration varies, due to the mix of non-inventoried and ESI hardware.
+## Hardware Configuration (non-ESI nodes)
 
 ### Network Configuration
 
 This section assumes that a [network has already been reserved](network-inventory-and-configuration.md#network-inventory).
 
-Currently network configuration is accomplished through a combination of ESI APIs, `CCI-MOC` repositories (which record configurations and applies them through playbooks), and direct sysadmin requests. The `CCI-MOC` repositories used are:
-
-#### Non-Inventoried
-
-Nodes on a Dell switch have their switchports inventoried in the [`ansible-switches`](https://github.com/CCI-MOC/ansible-switches/) repository. Configure the networking for these node ports by modifying the appropriate interface within [`host_vars`](https://github.com/CCI-MOC/ansible-switches/tree/main/host_vars) (since these nodes are currently un-inventoried, the easiest way locate an interface for a node is to search the [ESI manifests](https://github.com/CCI-MOC/esi-pilot/tree/main/nodes)). For example [`MOC-R4PAC10-SW-TORS-A/interfaces.yaml`](https://github.com/CCI-MOC/ansible-switches/blob/main/host_vars/MOC-R4PAC10-SW-TORS-A/interfaces.yaml) has the following entry:
+Currently network configuration is accomplished through a combination of `CCI-MOC` repositories (which record configurations and applies them through playbooks) and direct sysadmin requests. The `CCI-MOC` repository used is  [`ansible-switches`](https://github.com/CCI-MOC/ansible-switches/) repository. Configure the networking for node ports by modifying the appropriate interface within [`host_vars`](https://github.com/CCI-MOC/ansible-switches/tree/main/host_vars). For example [`MOC-R4PAC10-SW-TORS-A/interfaces.yaml`](https://github.com/CCI-MOC/ansible-switches/blob/main/host_vars/MOC-R4PAC10-SW-TORS-A/interfaces.yaml) has the following entry:
 
 ```
   twentyFiveGigE 1/6/4:
@@ -43,29 +35,9 @@ Nodes on a Dell switch have their switchports inventoried in the [`ansible-switc
 
 Once changes are merged to the `ansible-switches` repository, a sysadmin runs a playbook to apply these changes.
 
-Nodes that are not on a Dell switch - essentially, all GPU nodes - do not maintain their networks through `ansible-switches`. You must contact a sysadmin to configure the networking for these nodes.
-
-#### ESI
-
-Nodes managed through ESI should have their networking configured through ESI as well. The first step is to create a network corresponding to your VLAN:
-
-```
-  $ openstack network create --provider-network-type vlan --provider-segment 216 --mtu 1500 --share prod-workload0
-```
-
-Afterwards, you can use ESI CLI commands to configure networking:
-
-```
-  $ openstack esi node network attach --network prod-workload0 MOC-R4PAC21U03-S3   # attach network prod-workload0 to node MOC-R4PAC21U03-S3
-  $ openstack esi node network list --node MOC-R4PAC21U03-S3                       # view current network configuration for node MOC-R4PAC21U03-S3
-  $ openstack esi node network detach --all MOC-R4PAC21U03-S3                      # detach all networks from node MOC-R4PAC21U03-S3
-```
-
-Note that `A100` nodes in ESI only show one NIC. A second NIC has been made available for `A100s` used by OAC; however this second NIC can only be configured by contacting a sysadmin.
-
 ### Boot Configuration
 
-We currently boot the bulk of our hardware through the [`boot-image.yaml`](https://github.com/CCI-MOC/open-accelerator-infra/blob/main/infra/boot-image.yaml) playbook in the [`open-acclerator-infra` repository](https://github.com/CCI-MOC/open-accelerator-infra). This playbook uses the virtual media support of the BMC to attach an http-hosted disk image as a virtual CD-ROM device, and configures the node to perform a one-time boot on that device. Running this playbook requires your hardware to be added to [`inventory/00hosts.yaml`](https://github.com/CCI-MOC/open-accelerator-infra/blob/main/infra/inventory/00hosts.yaml) in the [open-accelerator-infra](https://github.com/CCI-MOC/open-accelerator-infra) repository; the entry for the `prod-workload0` cluster is as follows:
+We currently boot our hardware through the [`boot-image.yaml`](https://github.com/CCI-MOC/open-accelerator-infra/blob/main/infra/boot-image.yaml) playbook in the [`open-acclerator-infra` repository](https://github.com/CCI-MOC/open-accelerator-infra). This playbook uses the virtual media support of the BMC to attach an http-hosted disk image as a virtual CD-ROM device, and configures the node to perform a one-time boot on that device. Running this playbook requires your hardware to be added to [`inventory/00hosts.yaml`](https://github.com/CCI-MOC/open-accelerator-infra/blob/main/infra/inventory/00hosts.yaml) in the [open-accelerator-infra](https://github.com/CCI-MOC/open-accelerator-infra) repository; the entry for the `prod-workload0` cluster is as follows:
 
 ```
         oac_prod_workload0:
@@ -110,14 +82,8 @@ We currently boot the bulk of our hardware through the [`boot-image.yaml`](https
                   bmc_addr: 10.2.20.111
 ```
 
-Note that nodes managed via direct BMC access (`bm_management: bmc`) have different attributes than those managed with `OpenStack` (`bm_management: openstack`).
-
 Afterwards, you can boot the desired nodes. For example, the following command boots nodes in the `oac_prod_workload0_gpu` group:
 
 ```
   $ ansible-playbook boot-image.yaml -l oac_prod_workload0_gpu
 ```
-
-Due to various quirks, `A100s` currently cannot be booted in this manner, and should be [deployed through ESI](https://esi.readthedocs.io/en/latest/usage/openshift.html#deploy) instead. If this hardware class proves to be part of OAC's future plans, we will do work to integrate them with the `boot-image.yaml` playbook.
-
-We plan to unify our hardware configuration around RHOSO18 and the OpenStack Ironic and Neutron APIs.
