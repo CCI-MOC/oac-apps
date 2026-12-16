@@ -1,39 +1,53 @@
-# Nightly copy of this cluster's Compliance Operator results to a bucket on its
-# object storage (800-53 AU-11, MOC-issues #775). The operator itself keeps the
-# last few raw results per suite on the cluster; this puts a copy outside the
-# operator's namespace, and enforces a stated retention period.
-#
-# What is copied each night, under <cluster>/<UTC date>/ in the bucket:
-#   results.tar.gz   ComplianceCheckResults, ComplianceScans, ComplianceSuites
-#                    and ComplianceRemediations as JSON
-#   raw-<pvc>.tar.gz the raw ARF results of each PVC in rawResultClaims
-# Objects whose date is older than retentionDays are deleted after the copy.
-# Off unless a hub's values turn it on: the hub-components-compliance list
-# applies this chart to every compliant hub, and one without a bucket class
-# and a cli image has nothing to render.
+# Chart values documentation: see docs/contributing/chart-values-documentation.md.
+# Document every leaf with `# -- text`; group rows with `# @section -- Group`.
+
+# -- Whether the nightly copy of the results to the bucket runs.
+# @section -- Installation
 enabled: false
 
+# -- Namespace where the results-archive resources are created.
+# @section -- Installation
 namespace: openshift-compliance
 
-# The cluster's name, the first path segment in the bucket.
+# -- The cluster's name, the first path segment in the bucket.
+# @section -- Configuration
 cluster: ""
 
-# Retention period in days, chosen 2026-12-10 (MOC-issues #775).
+# -- Retention period in days, chosen 2026-12-10 (MOC-issues #775).
+# @section -- Configuration
 retentionDays: 13
 
-# 02:30 UTC: after the 01:00 scans have finished.
+# -- 02:30 UTC: after the 01:00 scans have finished.
+# @section -- Configuration
 schedule: "30 2 * * *"
 
-# The release payload's cli image, by digest (oc adm release info --image-for=cli);
-# it supplies oc, curl (with --aws-sigv4), tar and coreutils.
+# -- The release payload's cli image, by digest; it supplies oc, curl
+# (with --aws-sigv4), tar and coreutils. Found with
+# oc adm release info --image-for=cli.
+# @section -- Configuration
 image: ""
 
-# The PVCs the Compliance Operator keeps raw results in, one per suite scan
+# -- The PVCs the Compliance Operator keeps raw results in, one per suite scan
 # (oc get pvc -n openshift-compliance). They are mounted read-only.
+# @section -- Configuration
 rawResultClaims: []
 
+# -- A bucket on the cluster's object storage (COSI) and a secret with its S3
+# settings, built from the credentials COSI writes.
+# @default -- See the individual settings below.
+# @section -- Bucket
 bucket:
+  # -- Name of the BucketClaim and BucketAccess that create the bucket; the
+  # credentials COSI writes for them land in bucketclaim-<name>.
+  # @section -- Bucket
   name: compliance-results
+  # -- BucketClass the BucketClaim asks for; required when enabled.
+  # @section -- Bucket
   bucketClassName: ""
+  # -- BucketAccessClass the BucketAccess asks for; required when enabled.
+  # @section -- Bucket
   bucketAccessClassName: ""
+  # -- Name of the Secret, converted from the COSI credentials, that the
+  # CronJob reads the bucket's S3 settings from.
+  # @section -- Bucket
   secretName: compliance-results-s3
