@@ -63,7 +63,7 @@ imageConfig:
       - docker.io/pytorch/pytorch
       - ghcr.io/vllm-project/guidellm
       - quay.io/inference-perf/inference-perf
-      - quay.io/jschless/ml-dev-env
+      - ghcr.io/cci-moc/ai-uat-harness-notebook
       - quay.io/containerdisks/fedora
       - quay.io/kubevirt/cirros-container-disk-demo
       - quay.io/fedora/python-312-minimal
