@@ -6,3 +6,4 @@ storage:
 # add hosted clusters as they arrive
 hostedClusters:
   - name: se-staging-workload0
+  - name: se-prod-workload0

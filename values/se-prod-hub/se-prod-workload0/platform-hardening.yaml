@@ -1,0 +1,12 @@
+systemUseNotice:
+  enabled: true
+  banner: "SE-PROD-WORKLOAD0: authorized use only."
+  motd: |
+    SE-PROD-WORKLOAD0
+    This is a production workload cluster on se-prod-hub. Use is
+    limited to authorized users.
+imageConfig:
+  enabled: false
+
+olm:
+  disableCopiedCSVs: true

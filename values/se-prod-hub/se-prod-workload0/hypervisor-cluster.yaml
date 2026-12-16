@@ -1,0 +1,4 @@
+# KubeVirt hosted clusters whose worker VMs run on this cluster.
+# Each also needs this cluster under hypervisorClusters in the hub's
+# hcp-config.
+hostedClusters: []

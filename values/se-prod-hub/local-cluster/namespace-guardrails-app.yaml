@@ -697,5 +697,26 @@ guardrails:
       services: '5'
       services.nodeports: '0'
       services.loadbalancers: '0'
+  klusterlet-se-prod-workload0:
+    ingress: {}
+    egress:
+      apiAndDns: true
+    quota:
+      pods: '10'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '5'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  se-prod-workload0:
+    ingress: {}
+    egress: {}
+    quota:
+      pods: '10'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '5'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
   # add klusterlet-<cluster>, <cluster>, and clusters-<cluster>
   # entries as hosted clusters are created

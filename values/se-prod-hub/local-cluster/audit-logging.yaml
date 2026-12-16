@@ -32,11 +32,13 @@ logAlerts:
   # Hosted control planes whose auditAlerts rules the ruler reads.
   ruleNamespaces:
     - clusters-se-staging-workload0
+    - clusters-se-prod-workload0
   cluster: se-prod-hub
 # add hosted clusters as they arrive
 auditWriters:
   clusters:
     - se-staging-workload0
+    - se-prod-workload0
 
 # Restarts, dropped events and silent tenants (MOC-issues #895).
 pipelineAlerts:

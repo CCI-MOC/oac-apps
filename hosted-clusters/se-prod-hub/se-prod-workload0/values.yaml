@@ -1,0 +1,94 @@
+clusterName: se-prod-workload0
+release:
+  channel: stable-4.22
+  image: quay.io/openshift-release-dev/ocp-release:4.22.22-multi
+
+oauth:
+  mocsso:
+    enabled: true
+
+services:
+  APIServer:
+    # Becomes api-internal-se-prod-workload0.hcp-int.hub.se.massopen.cloud.
+    ipAddress: 10.20.33.14
+
+ingress:
+  # Internal only: the guest ingress wildcard
+  # (*.apps.se-prod-workload0.se.massopen.cloud) points here. The cluster
+  # network is VLAN 229, 10.20.38.0/23 (ansible-switches#172).
+  ipAddress: 10.20.38.10
+  poolAddress: 10.20.38.10/32
+
+dns:
+  enabled: true
+  autoGenerate: true
+  records:
+    - name: api
+      hostname: api.se-prod-workload0.se.massopen.cloud
+      target: "10.20.33.14"
+    - name: api-int
+      hostname: api-int.se-prod-workload0.se.massopen.cloud
+      target: "10.20.33.14"
+
+nodePools:
+  - name: worker
+    replicas: 2
+    # Only agents carrying BOTH labels are eligible. The cluster label is
+    # what keeps this NodePool off the hub's own SD530 workers and off
+    # se-staging-workload0's, which share this resource class and live in
+    # the same InfraEnv. update-agents.yaml applies both.
+    agentLabelSelector:
+      openstack/resource-class: lenovo-sd530
+      massopen.cloud/cluster: se-prod-workload0
+    machineConfigs:
+      # Both nodes report their storage NIC as ens5f1np1 (10.9.20.0/24) and
+      # their cluster NIC as ens5f0np0 (10.20.38.0/23), read from the
+      # discovery agents. ens6f1np1 is kept because the slot differs on some
+      # SD530s and an unused profile is harmless; whichever exists is used.
+      - name: 80-storage-never-default
+        files:
+          - path: /etc/NetworkManager/system-connections/ens5f1np1.nmconnection
+            mode: 0600
+            contents: |
+              [connection]
+              id=ens5f1np1
+              type=ethernet
+              interface-name=ens5f1np1
+              autoconnect-priority=10
+
+              [ipv4]
+              method=auto
+              never-default=true
+              ignore-auto-dns=true
+
+              [ipv6]
+              method=auto
+              never-default=true
+              ignore-auto-dns=true
+          - path: /etc/NetworkManager/system-connections/ens6f1np1.nmconnection
+            mode: 0600
+            contents: |
+              [connection]
+              id=ens6f1np1
+              type=ethernet
+              interface-name=ens6f1np1
+              autoconnect-priority=10
+
+              [ipv4]
+              method=auto
+              never-default=true
+              ignore-auto-dns=true
+
+              [ipv6]
+              method=auto
+              never-default=true
+              ignore-auto-dns=true
+    kubeletConfig:
+      podPidsLimit: 65536
+
+clusterLabels:
+  massopen.cloud/feature-metallb: "true"
+  massopen.cloud/feature-virtualization: "true"
+  massopen.cloud/feature-hypervisor: "true"
+  massopen.cloud/feature-portworx: "true"
+  massopen.cloud/feature-connectivity-link: "true"

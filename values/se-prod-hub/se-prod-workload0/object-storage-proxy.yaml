@@ -1,0 +1,43 @@
+# se-prod-workload0's S3 endpoint, in front of its FlashBlade realm.
+#
+# The realm has a dedicated S3 network (everpure-moc#46): VLAN 2327 and
+# 10.9.21.0/24, served by its own s3-server with no file system exports,
+# separate from the NFS network portworx bridges untagged on VLAN 2326.
+# network.vlan puts the proxy on its own br-s3 bridge there, so
+# backend.address is the realm's S3 interface, not its NFS data VIP.
+#
+# TODO: add backend.cacert once the realm has been created and its S3
+# certificate issued (the s3-cert, not the NFS realm-cert). It MUST be
+# CA-marked: the realm playbook's default cert is CA:FALSE, and with that
+# S3 returns 503 and NFS handshakes fail. Until it is set, verify: true
+# leaves HAProxy checking the backend against the system trust store,
+# which a self-signed realm cert fails.
+backend:
+  address: 10.9.21.10
+  verify: true
+
+certificate:
+  dnsName: "s3.se-prod-workload0.se.massopen.cloud"
+
+network:
+  vlan: 2327
+  # The storage NIC, as in portworx.yaml: the vlan2327 interface sits on the
+  # NIC itself, not on portworx's br-storage, so tagged S3 frames never
+  # cross the NFS bridge. ansible-switches#172 carries 2327 tagged
+  # alongside 2326 untagged on both worker ports.
+  nodes:
+    - name: moc-r4pcc06u15-n01
+      interface: ens5f1np1
+    - name: moc-r4pcc06u17-n01
+      interface: ens5f1np1
+  cidr: "10.9.21.0/24"
+  range:
+    start: "10.9.21.131"
+    end: "10.9.21.250"
+  # The FlashBlade management address, as on every other cluster.
+  # TODO: confirm the S3 VLAN's gateway routes to it; if it does not, drop
+  # this route -- HAProxy itself only talks to backend.address, which is
+  # on-link in the S3 subnet.
+  routes:
+    - dst: 10.3.11.50/32
+      gw: 10.9.21.1
