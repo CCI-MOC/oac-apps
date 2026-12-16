@@ -29,6 +29,10 @@ imageConfig:
     - quay.io/community-operator-pipeline-prod
     # CSI sidecars (Portworx, snapshots, COSI).
     - registry.k8s.io/sig-storage
+    # The AI UAT Harness's pushgateway, which receives its test results
+    # and feeds UatTestFailed (the hosted clusters allow quay.io/prometheus
+    # for the same pod).
+    - quay.io/prometheus/pushgateway
     # Portworx CSI driver and attacher.
     - docker.io/portworx
     # object-storage-proxy (docker.io/haproxy).
