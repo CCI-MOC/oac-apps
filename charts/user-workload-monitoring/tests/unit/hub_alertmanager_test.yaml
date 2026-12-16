@@ -13,10 +13,11 @@ tests:
           pattern: thanosRuler
 
   # User namespace rules run in the Thanos Ruler, so both need it.
-  - it: points the workload prometheus and the thanos ruler at the hub
+  - it: points the workload prometheus and the thanos ruler at the hub route
     set:
       hubAlertmanager:
         enabled: true
+        mode: route
         host: alertmanager.apps.hub.example
         secretSuffix: abc123
     asserts:
@@ -40,6 +41,7 @@ tests:
     set:
       hubAlertmanager:
         enabled: true
+        mode: route
         host: alertmanager.apps.hub.example
         secretSuffix: abc123
     asserts:
@@ -51,6 +53,7 @@ tests:
     set:
       hubAlertmanager:
         enabled: true
+        mode: route
         secretSuffix: abc123
     asserts:
       - failedTemplate:
@@ -60,7 +63,62 @@ tests:
     set:
       hubAlertmanager:
         enabled: true
+        mode: route
         host: alertmanager.apps.hub.example
     asserts:
       - failedTemplate:
           errorPattern: hubAlertmanager.secretSuffix is required
+
+  # ACM 5.0 sends the platform alerts through observatorium-api with mTLS
+  # and no longer creates the router CA secret.
+  - it: uses observatorium-api with mTLS in mtls mode
+    set:
+      hubAlertmanager:
+        enabled: true
+        mode: mtls
+        host: observatorium-api.apps.hub.example
+        secretSuffix: abc123
+    asserts:
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: '(?s)(pathPrefix: /api/alertmanager/v2/default.*){2}'
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: '(?s)(staticConfigs:\n *- observatorium-api\.apps\.hub\.example.*){2}'
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: '(?s)(name: observability-alertmanager-accessor-abc123.*){2}'
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: '(?s)(ca:\n *key: ca\.crt\n *name: obs-alertmanager-mtls-ca-abc123.*){2}'
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: '(?s)(cert:\n *key: tls\.crt\n *name: obs-alertmanager-mtls-cert-abc123.*){2}'
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: '(?s)(key:\n *key: tls\.key\n *name: obs-alertmanager-mtls-cert-abc123.*){2}'
+      - notMatchRegex:
+          path: data["config.yaml"]
+          pattern: router-ca
+
+  - it: has no path prefix in route mode
+    set:
+      hubAlertmanager:
+        enabled: true
+        mode: route
+        host: alertmanager.apps.hub.example
+        secretSuffix: abc123
+    asserts:
+      - notMatchRegex:
+          path: data["config.yaml"]
+          pattern: 'pathPrefix|mtls'
+
+  - it: fails without a mode
+    set:
+      hubAlertmanager:
+        enabled: true
+        host: alertmanager.apps.hub.example
+        secretSuffix: abc123
+    asserts:
+      - failedTemplate:
+          errorPattern: hubAlertmanager.mode must be route or mtls
