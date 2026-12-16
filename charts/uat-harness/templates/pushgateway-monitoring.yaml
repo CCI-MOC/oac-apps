@@ -1,0 +1,53 @@
+{{- if .Values.pushgateway.enabled }}
+{{- $gateways := list
+  (dict "ns" "uat-runner" "name" "uat-pushgateway" "rule" "uat-test-status" "scope" "runner")
+  (dict "ns" "uat-admin-runner" "name" "uat-admin-pushgateway" "rule" "uat-admin-test-status" "scope" "admin") }}
+{{- range $g := $gateways }}
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: {{ $g.name }}
+  namespace: {{ $g.ns }}
+  labels:
+    app.kubernetes.io/name: {{ $g.name }}
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ $g.name }}
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 30s
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: {{ $g.rule }}
+  namespace: {{ $g.ns }}
+  annotations:
+    openshift.io/prometheus-rule-evaluation-scope: leaf-prometheus
+spec:
+  groups:
+    - name: {{ $g.rule }}
+      rules:
+        - alert: UatTestFailed
+          expr: uat_test_finding{level="failure"} == 1
+          for: 5m
+          labels:
+            severity: critical
+            scope: {{ $g.scope }}
+          annotations:
+            summary: "UAT test {{ `{{ $labels.test }}` }} failed: {{ `{{ $labels.message }}` }}"
+            description: "node {{ `{{ $labels.node }}` }}, run {{ `{{ $labels.run }}` }} on {{ `{{ $labels.cluster }}` }}"
+        - alert: UatTestWarning
+          expr: uat_test_finding{level="warning"} == 1
+          for: 5m
+          labels:
+            severity: warning
+            scope: {{ $g.scope }}
+          annotations:
+            summary: "UAT test {{ `{{ $labels.test }}` }} warned: {{ `{{ $labels.message }}` }}"
+            description: "node {{ `{{ $labels.node }}` }}, run {{ `{{ $labels.run }}` }} on {{ `{{ $labels.cluster }}` }}"
+---
+{{- end }}
+{{- end }}
