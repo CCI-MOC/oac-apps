@@ -58,9 +58,24 @@ Backend routing (`templates/configmap.yaml`)
   supplied in `backend.cacert`; otherwise verification is disabled.
 
 Secondary network (`templates/nad.yaml`)
-: A NetworkAttachmentDefinition creates a bridge network (`br-storage`)
-  with whereabouts IPAM. The proxy pods attach to it so they can reach the
-  backend object storage server, which lives on a separate L2 network.
+: A NetworkAttachmentDefinition creates a bridge network with whereabouts
+  IPAM. The proxy pods attach to it so they can reach the backend object
+  storage server, which lives on a separate L2 network. By default it uses
+  `br-storage`, the bridge the portworx chart creates on the FlashBlade
+  realm's NFS network.
+
+Dedicated S3 network (`templates/nncp.yaml`)
+: A realm can have a dedicated S3 network: a second VLAN and subnet, set
+  with the `s3_network` block in everpure-moc, whose S3 server does not
+  serve NFS. Set `network.vlan` and `network.nodes` to use it. The chart
+  then creates, per node, a NodeNetworkConfigurationPolicy with a
+  `vlan<id>` interface on the node's storage NIC and a `br-s3` bridge on
+  top of it, neither with an address. The NetworkAttachmentDefinition
+  switches to `br-s3`, and the proxy runs only on the listed nodes: on any
+  other node the bridge CNI would create an empty `br-s3` with no uplink,
+  and the proxy there would fail its share of every client's requests.
+  `network.cidr` and `network.range` are then the S3 subnet, and
+  `backend.address` is the realm's S3 interface address.
 
 ## Operational notes
 
@@ -117,15 +132,17 @@ Secondary network (`templates/nad.yaml`)
 |-----|------|---------|-------------|
 | network | object | See the individual settings below. | Secondary Multus network used to reach object storage. |
 | network.name | string | `"storage-network"` | Name of the secondary Multus network the proxy pods attach to. |
+| network.vlan | string | unset (use br-storage) | VLAN of the FlashBlade realm's dedicated S3 network (its s3_network block in everpure-moc). When set, the chart creates a br-s3 bridge on that VLAN on each node in network.nodes, attaches the proxy to br-s3 instead of portworx's br-storage, and runs the proxy only on those nodes. Unset keeps the proxy on br-storage, the realm's NFS network. |
+| network.nodes | list | `[]` | Nodes that get br-s3, each with `name` (the node name) and `interface` (its storage NIC, as in the portworx chart's nodes). Only used, and then required, when network.vlan is set. |
 
 ### Proxy
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
 | proxy | object | See the individual settings below. | HAProxy runtime settings. |
+| proxy.image | string | `"docker.io/haproxy:lts-alpine"` | HAProxy container image used for the proxy. |
 | proxy.command | list | `[]` | Command for the haproxy container. Empty keeps the image's own entrypoint, which is what the Docker Hub image needs. Red Hat's router image (registry.redhat.io/openshift4/ose-haproxy-router-rhel9) starts the OpenShift router by default, so it needs ["haproxy", "-f", "/usr/local/etc/haproxy/haproxy.cfg", "-db"]. |
 | proxy.securityContext | object | `{}` | Security context for the haproxy container. Empty adds nothing, which is what the Docker Hub image needs. Red Hat's router image needs `capabilities: {drop: [ALL], add: [NET_BIND_SERVICE]}`: the haproxy binary in it carries a file capability, and under restricted-v2 (a random non-root UID with every capability dropped) the kernel refuses to exec it with "Operation not permitted". Keeping NET_BIND_SERVICE is enough, and restricted-v2 admits it. |
-| proxy.image | string | `"docker.io/haproxy:lts-alpine"` | HAProxy container image used for the proxy. |
 | proxy.access_log | bool | `true` | Log requests to stdout (haproxy access logging). |
 | proxy.threads | int | `2` | Number of HAProxy worker threads. Set this to match the CPU limit: HAProxy counts host CPUs, not the cgroup limit, so leaving it to auto-detect oversubscribes threads on a limited container. |
 | proxy.maxconn | int | `2000` | Maximum concurrent connections, applied globally and per backend server. Memory scales roughly with maxconn, so raise the memory limit if you increase this. |

@@ -86,6 +86,19 @@ network:
   # -- Name of the secondary Multus network the proxy pods attach to.
   # @section -- Network
   name: storage-network
+  # -- VLAN of the FlashBlade realm's dedicated S3 network (its s3_network
+  # block in everpure-moc). When set, the chart creates a br-s3 bridge on
+  # that VLAN on each node in network.nodes, attaches the proxy to br-s3
+  # instead of portworx's br-storage, and runs the proxy only on those nodes.
+  # Unset keeps the proxy on br-storage, the realm's NFS network.
+  # @default -- unset (use br-storage)
+  # @section -- Network
+  vlan: null
+  # -- Nodes that get br-s3, each with `name` (the node name) and `interface`
+  # (its storage NIC, as in the portworx chart's nodes). Only used, and then
+  # required, when network.vlan is set.
+  # @section -- Network
+  nodes: []
 
 # -- HAProxy runtime settings.
 # @default -- See the individual settings below.
