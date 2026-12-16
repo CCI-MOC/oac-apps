@@ -176,8 +176,12 @@ double braces in command examples, for example:
 
 ## Regenerating
 
-The script needs helm-docs 1.15 or newer; older versions do not have the
-`-r` (`--sort-sections-order`) flag. On macOS: `brew install helm-docs`.
+The script needs helm-docs 1.15.1, the version pinned in
+`.github/workflows/chart-docs.yaml`. Older versions do not have the `-r`
+(`--sort-sections-order`) flag, and 1.15.0 renders some list defaults, such
+as `logAlerts.alertingRules` in charts/audit-logging, with single backticks
+where the committed READMEs have double. On macOS: `brew install helm-docs`,
+then check `helm-docs --version`.
 
 Run the chart documentation script after changing `values.yaml`, a gotmpl, or
 `Chart.yaml`. With no arguments it regenerates every chart:
@@ -200,8 +204,8 @@ scripts/chart-docs.sh --check
 
 `--check` regenerates the README files, then lists the ones that differ from
 what is committed and exits non-zero if there are any. It takes chart
-directories too. Commit the generated `README.md` with the values, gotmpl, or
-`Chart.yaml` change.
+directories too. CI runs it on every pull request. Commit the generated
+`README.md` with the values, gotmpl, or `Chart.yaml` change.
 
 The script runs helm-docs with `-s file -r file`; set `HELM_DOCS` if the binary
 is not on `PATH`. Charts with no `values.yaml` are skipped. helm-docs exits

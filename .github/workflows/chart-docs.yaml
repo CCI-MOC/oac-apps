@@ -1,0 +1,26 @@
+name: chart-docs
+
+on:
+  pull_request:
+
+env:
+  # helm-docs that generated the committed READMEs. Bump the sha256 together
+  # with the version; other versions generate different output.
+  HELM_DOCS_VERSION: 1.15.1
+  HELM_DOCS_SHA256: cf91a800baa3da3443ffb0842317b0f9d2ecffb2deb598ddefd2bc53cd634b88
+
+jobs:
+  chart-docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install helm-docs
+        run: |
+          tarball="helm-docs_${HELM_DOCS_VERSION}_Linux_x86_64.tar.gz"
+          curl -fsSLO "https://github.com/norwoodj/helm-docs/releases/download/v${HELM_DOCS_VERSION}/${tarball}"
+          echo "${HELM_DOCS_SHA256}  ${tarball}" | sha256sum --check
+          mkdir -p "${RUNNER_TEMP}/helm-docs"
+          tar -xzf "${tarball}" -C "${RUNNER_TEMP}/helm-docs" helm-docs
+          echo "${RUNNER_TEMP}/helm-docs" >> "${GITHUB_PATH}"
+      - name: Check the generated chart READMEs
+        run: scripts/chart-docs.sh --check
