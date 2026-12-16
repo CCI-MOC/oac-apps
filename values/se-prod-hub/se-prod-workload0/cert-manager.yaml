@@ -1,0 +1,10 @@
+# DNS-01 in se.massopen.cloud, for this cluster's names only.
+# TODO: the role must exist first -- add cert-manager-se-prod-workload0 in
+# moc-aws (cert-manager-policies.tf) and merge before this cluster syncs.
+aws:
+  region: us-east-1
+  roleArn: "arn:aws:iam::574733721584:role/cert-manager-se-prod-workload0"
+letsencrypt:
+  email: contact@massopen.cloud
+  cluster_issuers:
+    enabled: true

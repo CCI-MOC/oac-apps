@@ -36,10 +36,10 @@ apiServerAudit:
 routeAnnotations:
   enabled: true
   rateLimit:
-    clusters: [local-cluster, se-staging-workload0]
+    clusters: [local-cluster, se-staging-workload0, se-prod-workload0]
   ipAllowlists:
     vpn:
-      clusters: [se-staging-workload0]
+      clusters: [se-staging-workload0, se-prod-workload0]
       cidrs: 10.20.0.0/16 10.208.0.0/23 10.132.0.0/14
 
 # OLM rewrote unchanged copied CSVs many times a minute, flooding the
