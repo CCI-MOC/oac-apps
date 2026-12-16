@@ -330,15 +330,57 @@ tests:
       logAlerts: {enabled: true, cluster: test-hub}
     asserts:
       - hasDocuments:
-          count: 1
+          count: 3
       - equal:
           path: spec.tenantID
           value: audit
+        documentIndex: 0
       - equal:
           path: spec.groups[0].rules[0].alert
           value: EtcdBackupJobFailed
+        documentIndex: 0
       - isNotNullOrEmpty:
           path: spec.groups[0].rules[*].for
+        documentIndex: 0
+
+  # The hosted clusters' admin kubeconfig cannot be revoked, so reads of
+  # their namespaces and break-glass requests are the detection.
+  - it: should ship the hosted cluster credential rules on the audit tenant
+    template: templates/alertingrules.yaml
+    set:
+      logAlerts: {enabled: true, cluster: test-hub}
+    asserts:
+      - equal:
+          path: spec.tenantID
+          value: audit
+        documentIndex: 1
+      - equal:
+          path: spec.groups[0].rules[0].alert
+          value: HostedClusterSecretsRead
+        documentIndex: 1
+      - matchRegex:
+          path: spec.groups[0].rules[0].expr
+          pattern: 'user !~ `system:node'
+        documentIndex: 1
+      - notMatchRegex:
+          path: spec.groups[0].rules[0].expr
+          pattern: 'system:admin'
+        documentIndex: 1
+      - equal:
+          path: spec.tenantID
+          value: audit
+        documentIndex: 2
+      - equal:
+          path: spec.groups[0].rules[0].alert
+          value: BreakGlassCertificateRequested
+        documentIndex: 2
+      - equal:
+          path: spec.groups[0].rules[1].alert
+          value: BreakGlassCertificatesRevoked
+        documentIndex: 2
+      - isNotNullOrEmpty:
+          path: spec.groups[0].rules[*].for
+        documentIndex: 2
 
   # Loki's admission webhook rejects a rule without a firing period.
   - it: should refuse a rule without for

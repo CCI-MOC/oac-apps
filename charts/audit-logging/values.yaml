@@ -188,10 +188,14 @@ logAlerts:
   # AlertingRule's name, `tenantID` the tenant its rules may read (the
   # rules go to the logging namespace, so only audit and infrastructure),
   # and `groups` holds the rules, with the LogQL under `expr`; see the
-  # alertingrules.yaml template. The only entry so far fires
-  # EtcdBackupJobFailed when a Job in etcd-backup has its Failed status
-  # write in the audit log: the job controller's Status write, whose body
-  # is logged under the WriteRequestBodies profile.
+  # alertingrules.yaml template. EtcdBackupJobFailed fires when a Job in
+  # etcd-backup has its Failed status write in the audit log: the job
+  # controller's Status write, whose body is logged under the
+  # WriteRequestBodies profile. The other two watch the hosted clusters'
+  # admin credentials, which live in `clusters` and `clusters-<name>` on the
+  # hub: HostedClusterSecretsRead (a read by anyone outside the readers
+  # measured on compliant-dev-infra, 2026-12-16) and the break-glass
+  # certificate requests and revocations.
   # @section -- Log alerts
   alertingRules:
     # The job controller's Failed status write; its body is logged under WriteRequestBodies.
@@ -214,6 +218,77 @@ logAlerts:
                 description: >-
                   Job {{ $labels.job }} in etcd-backup gave up without a
                   backup. Its pod logs say why.
+    # The hosted clusters' shared admin kubeconfig and signing keys sit in
+    # `clusters` and `clusters-<name>` and cannot be revoked, so a read is
+    # the only trace of someone taking one. The allowed readers are the
+    # ones seen reading these namespaces: node kubelets, the HyperShift
+    # operators and each control plane's own service accounts, external-secrets
+    # (it pushes the kubeconfig to Secrets Manager), ACM's hypershift addon,
+    # prometheus-operator, the openshift-apiserver and the garbage collector.
+    # `system:admin` is deliberately not listed: it is a person with the
+    # shared hub kubeconfig. A list or watch carries no secret name, so the
+    # rule covers every secret in those namespaces, not only the four.
+    - name: hosted-cluster-secrets
+      tenantID: audit
+      groups:
+        - name: hosted-cluster-secrets
+          rules:
+            - alert: HostedClusterSecretsRead
+              expr: |
+                sum by (user, ns) (count_over_time({log_type="audit"}
+                  |= `"resource":"secrets"` |~ `"verb":"(get|list|watch)"`
+                  |~ `"namespace":"clusters(-[a-z0-9-]+)?"`
+                  | json user="user.username", ns="objectRef.namespace", stage="stage"
+                  | stage="ResponseComplete"
+                  | user !~ `system:node:.+|system:kube-controller-manager|system:apiserver|system:serviceaccount:clusters(-[a-z0-9-]+)?:.+|system:serviceaccount:(external-secrets:external-secrets|openshift-user-workload-monitoring:prometheus-operator|openshift-apiserver:openshift-apiserver-sa|kube-system:generic-garbage-collector|hypershift:operator|open-cluster-management-agent-addon:.+)|system:open-cluster-management:cluster:.+:addon:hypershift-addon:agent:.+`
+                  [5m])) > 0
+              for: 1m
+              labels:
+                severity: warning
+              annotations:
+                summary: Secrets read in a hosted cluster's namespace
+                description: >-
+                  {{ $labels.user }} read secrets in {{ $labels.ns }}, where
+                  the hosted cluster's admin kubeconfig and signing keys
+                  live. Expected only when someone follows the break-glass
+                  runbook with an issue open.
+    # A break-glass certificate is issued by a CSR to the customer or SRE
+    # break-glass signer, so the request is the audit event.
+    - name: break-glass
+      tenantID: audit
+      groups:
+        - name: break-glass
+          rules:
+            - alert: BreakGlassCertificateRequested
+              expr: |
+                sum by (user) (count_over_time({log_type="audit"}
+                  |= `"resource":"certificatesigningrequests"` |= `"verb":"create"`
+                  |= `break-glass`
+                  | json user="user.username", stage="stage"
+                  | stage="ResponseComplete" [5m])) > 0
+              for: 1m
+              labels:
+                severity: warning
+              annotations:
+                summary: A break-glass certificate was requested
+                description: >-
+                  {{ $labels.user }} created a CertificateSigningRequest for
+                  a break-glass signer. There should be an issue naming who
+                  acts and why.
+            - alert: BreakGlassCertificatesRevoked
+              expr: |
+                sum by (user) (count_over_time({log_type="audit"}
+                  |= `"resource":"certificaterevocationrequests"` |= `"verb":"create"`
+                  | json user="user.username", stage="stage"
+                  | stage="ResponseComplete" [5m])) > 0
+              for: 1m
+              labels:
+                severity: info
+              annotations:
+                summary: Break-glass certificates were revoked
+                description: >-
+                  {{ $labels.user }} created a CertificateRevocationRequest,
+                  which ends every certificate from that break-glass signer.
 
 # -- Hub side: the managed clusters that forward to this LokiStack. Each gets
 # a service account here that may write only the audit tenant. An ACM
