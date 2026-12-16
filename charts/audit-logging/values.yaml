@@ -184,6 +184,14 @@ logAlerts:
     # -- Slack channel the alerts land in.
     # @section -- Log alerts
     channel: "#moc_2_0_test_alerts1"
+  # -- Namespaces besides the logging namespace whose AlertingRules the
+  # ruler reads. Without this it reads only the logging namespace, and a
+  # rule in a hosted cluster's `clusters-<name>` namespace (the
+  # hosted-cluster chart's auditAlerts, which reads the application
+  # tenant) is accepted but never rendered. Add each hosted control plane
+  # namespace as it arrives.
+  # @section -- Log alerts
+  ruleNamespaces: []
   # -- AlertingRules for the Loki ruler, one per item: `name` is the
   # AlertingRule's name, `tenantID` the tenant its rules may read (the
   # rules go to the logging namespace, so only audit and infrastructure),

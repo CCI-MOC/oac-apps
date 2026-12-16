@@ -1,0 +1,85 @@
+suite: audit alerts template
+templates:
+  - templates/auditalerts.yaml
+set:
+  clusterName: test-cluster
+  baseDomain: apps.infra.oac.int.massopen.cloud
+  managementCluster: test-hub
+
+tests:
+  - it: should render nothing by default
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  # The rule reads the application tenant, which a rule may do only for the
+  # logs of its own namespace: the hosted control plane's.
+  - it: should put the rule in the hosted control plane namespace
+    set:
+      auditAlerts: {enabled: true}
+    asserts:
+      - isKind:
+          of: AlertingRule
+      - equal:
+          path: metadata.name
+          value: test-cluster-admin-use
+      - equal:
+          path: metadata.namespace
+          value: clusters-test-cluster
+      - equal:
+          path: spec.tenantID
+          value: application
+      - equal:
+          path: metadata.labels
+          value: {openshift.io/log-alerting: "true"}
+
+  - it: should follow the namespace value for the control plane namespace
+    set:
+      namespace: other
+      auditAlerts: {enabled: true}
+    asserts:
+      - equal:
+          path: metadata.namespace
+          value: other-test-cluster
+
+  # The Slack route matches on source; Loki rejects a rule without for.
+  - it: should label both alerts for the loki route and give each a period
+    set:
+      auditAlerts: {enabled: true}
+    asserts:
+      - equal:
+          path: spec.groups[0].rules[0].alert
+          value: HostedClusterAdminFromOutside
+      - equal:
+          path: spec.groups[0].rules[1].alert
+          value: HostedClusterBreakGlassUsed
+      - equal:
+          path: spec.groups[0].rules[0].labels
+          value:
+            severity: warning
+            source: loki
+            cluster: test-hub
+            hostedCluster: test-cluster
+      - isNotNullOrEmpty:
+          path: spec.groups[0].rules[*].for
+
+  - it: should keep the cluster's own components out of the outside rule
+    set:
+      auditAlerts: {enabled: true}
+    asserts:
+      - matchRegex:
+          path: spec.groups[0].rules[0].expr
+          pattern: 'ip !~ `10'
+      - matchRegex:
+          path: spec.groups[0].rules[0].expr
+          pattern: 'kubernetes_namespace_name="clusters-test-cluster"'
+
+  - it: should take the internal sources from values
+    set:
+      auditAlerts:
+        enabled: true
+        internalSources: '192\.0\.2\..+'
+    asserts:
+      - matchRegex:
+          path: spec.groups[0].rules[0].expr
+          pattern: 'ip !~ `192'

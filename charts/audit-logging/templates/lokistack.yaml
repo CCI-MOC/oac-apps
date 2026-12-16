@@ -37,5 +37,16 @@ spec:
     selector:
       matchLabels:
         openshift.io/log-alerting: "true"
+    {{- with .Values.logAlerts.ruleNamespaces }}
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: In
+          values:
+            - {{ $.Values.logging.namespace }}
+            {{- range . }}
+            - {{ . }}
+            {{- end }}
+    {{- end }}
   {{- end }}
 {{- end }}

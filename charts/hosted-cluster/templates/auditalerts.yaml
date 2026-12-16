@@ -1,0 +1,68 @@
+{{- if .Values.auditAlerts.enabled }}
+{{- $clusterName := required "clusterName is required" .Values.clusterName }}
+{{- $managementCluster := include "hosted-cluster.managementCluster" . }}
+{{- $hcpNamespace := printf "%s-%s" .Values.namespace $clusterName }}
+{{- /*
+  Rules in a hosted control plane's namespace read only that namespace's
+  logs, in the application tenant: the API server's audit-logs container.
+  The envelope's message field holds the audit event, so each query unwraps
+  it. The labels route the alert as the audit-logging chart's rules do.
+*/}}
+apiVersion: loki.grafana.com/v1
+kind: AlertingRule
+metadata:
+  name: {{ $clusterName }}-admin-use
+  namespace: {{ $hcpNamespace }}
+  labels:
+    openshift.io/log-alerting: "true"
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  tenantID: application
+  groups:
+    - name: {{ $clusterName }}-admin-use
+      rules:
+        - alert: HostedClusterAdminFromOutside
+          expr: |
+            sum by (user, ip) (count_over_time({kubernetes_namespace_name="{{ $hcpNamespace }}"}
+              |~ `system:admin|break-glass`
+              | json | line_format `{{ "{{" }}.message{{ "}}" }}`
+              | json user="user.username", ip="sourceIPs[0]", stage="stage"
+              | stage="ResponseComplete"
+              | user=~`system:admin|system:(customer|sre)-break-glass:.+`
+              | ip !~ `{{ .Values.auditAlerts.internalSources }}` [5m])) > 0
+          for: 1m
+          labels:
+            severity: warning
+            source: loki
+            cluster: {{ $managementCluster }}
+            hostedCluster: {{ $clusterName }}
+          annotations:
+            summary: The admin credential of {{ $clusterName }} was used from outside the cluster
+            description: >-
+              {{ `{{ $labels.user }}` }} called the {{ $clusterName }} API server
+              from {{ `{{ $labels.ip }}` }}, which is not one of its own
+              components. Expected only when someone follows the break-glass
+              runbook with an issue open.
+        - alert: HostedClusterBreakGlassUsed
+          expr: |
+            sum by (user, ip) (count_over_time({kubernetes_namespace_name="{{ $hcpNamespace }}"}
+              |= `break-glass`
+              | json | line_format `{{ "{{" }}.message{{ "}}" }}`
+              | json user="user.username", ip="sourceIPs[0]", stage="stage"
+              | stage="ResponseComplete"
+              | user=~`system:(customer|sre)-break-glass:.+` [5m])) > 0
+          for: 1m
+          labels:
+            severity: warning
+            source: loki
+            cluster: {{ $managementCluster }}
+            hostedCluster: {{ $clusterName }}
+          annotations:
+            summary: A break-glass certificate was used on {{ $clusterName }}
+            description: >-
+              {{ `{{ $labels.user }}` }} used a break-glass certificate on the
+              {{ $clusterName }} API server, from {{ `{{ $labels.ip }}` }}.
+              There should be an issue naming who acts and why.
+{{- end }}
