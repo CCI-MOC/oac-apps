@@ -1,5 +1,8 @@
-# etcd encryption only for now. The audit profile, login banner and allowed
+# etcd encryption and the audit profile for now. The login banner and allowed
 # registries come with the rest of the compliance work.
+apiServerAudit:
+  enabled: true
+
 apiServerEncryption:
   enabled: true
   # Pinned to what core runs. The chart default is aesgcm, like the hubs;
