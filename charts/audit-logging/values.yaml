@@ -171,8 +171,8 @@ pipelineAlerts:
   # Prometheus evaluates it and the alerts go the platform route.
   # @section -- Pipeline alerts
   enabled: false
-  # -- How long a tenant may get no lines before it alerts. Only rendered
-  # with loki.enabled.
+  # -- How long the collectors may send nothing, or a tenant get no lines,
+  # before it alerts.
   # @section -- Pipeline alerts
   noIngestFor: 15m
 
