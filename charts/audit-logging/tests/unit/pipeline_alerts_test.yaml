@@ -1,0 +1,109 @@
+suite: pipeline alerts
+templates:
+  - templates/pipeline-alerts.yaml
+set:
+  loki:
+    storageClassName: test-class
+
+tests:
+  - it: renders nothing by default
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  # A collector that exits 0 and restarts at once never reaches the stock
+  # CollectorNodeDown or KubePodCrashLooping (MOC-issues #880).
+  - it: alerts on any collector restart
+    set:
+      pipelineAlerts.enabled: true
+    asserts:
+      - equal:
+          path: spec.groups[0].rules[0].alert
+          value: LogCollectorRestarted
+      - matchRegex:
+          path: spec.groups[0].rules[0].expr
+          pattern: 'kube_pod_container_status_restarts_total\{namespace="openshift-logging", container="collector"\}\[1h\]\) > 0'
+
+  # Vector expires an idle counter after 60s, so the rule asks whether a
+  # series existed, not whether it grew.
+  - it: alerts on dropped events by series presence
+    set:
+      pipelineAlerts.enabled: true
+    asserts:
+      - equal:
+          path: spec.groups[0].rules[1].alert
+          value: LogCollectorDroppedEvents
+      - matchRegex:
+          path: spec.groups[0].rules[1].expr
+          pattern: 'count_over_time\(vector_component_discarded_events_total\{namespace="openshift-logging", component_kind=~"sink\|transform", intentional="false"\}\[1h\]\)'
+      - matchRegex:
+          path: spec.groups[0].rules[1].expr
+          pattern: 'count_over_time\(vector_buffer_discarded_events_total'
+      - notMatchRegex:
+          path: spec.groups[0].rules[1].expr
+          pattern: 'increase\('
+
+  # The audit tenant is always fed; the others only with their switch.
+  - it: watches only the audit tenant by default
+    set:
+      pipelineAlerts.enabled: true
+    asserts:
+      - lengthEqual:
+          path: spec.groups[0].rules
+          count: 3
+      - equal:
+          path: spec.groups[0].rules[2].labels.tenant
+          value: audit
+
+  - it: watches every tenant the forwarder feeds
+    set:
+      pipelineAlerts.enabled: true
+      forwarder.applicationLogs: true
+      forwarder.infrastructureLogs: true
+    asserts:
+      - lengthEqual:
+          path: spec.groups[0].rules
+          count: 5
+      - equal:
+          path: spec.groups[0].rules[3].labels.tenant
+          value: application
+      - equal:
+          path: spec.groups[0].rules[4].labels.tenant
+          value: infrastructure
+
+  # The hosted API audit lands in the application tenant.
+  - it: watches the application tenant for hosted control planes
+    set:
+      pipelineAlerts.enabled: true
+      forwarder.hostedControlPlanes: true
+    asserts:
+      - equal:
+          path: spec.groups[0].rules[3].labels.tenant
+          value: application
+
+  - it: catches a tenant that stopped and one that never started
+    set:
+      pipelineAlerts.enabled: true
+      pipelineAlerts.noIngestFor: 30m
+    asserts:
+      - matchRegex:
+          path: spec.groups[0].rules[2].expr
+          pattern: 'rate\(loki_distributor_lines_received_total\{namespace="openshift-logging", tenant="audit"\}\[30m\]\)\) == 0'
+      - matchRegex:
+          path: spec.groups[0].rules[2].expr
+          pattern: 'absent\(loki_distributor_lines_received_total'
+      - equal:
+          path: spec.groups[0].rules[2].for
+          value: 30m
+
+  # A forwarding-only cluster has no LokiStack to watch, but its collectors
+  # still restart and drop.
+  - it: keeps the collector rules without a local LokiStack
+    set:
+      pipelineAlerts.enabled: true
+      loki.enabled: false
+      forwarder.remote.url: https://hub.example/api/logs/v1/audit
+    asserts:
+      - lengthEqual:
+          path: spec.groups[0].rules
+          count: 2

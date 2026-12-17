@@ -11,3 +11,7 @@ forwarder:
     url: https://logging-loki-openshift-logging.apps.hub.se.massopen.cloud/api/logs/v1/audit
     # The hub's apps certificate is from Let's Encrypt.
     hubIngressCA: false
+
+# Restarts, dropped events and silent tenants (MOC-issues #895).
+pipelineAlerts:
+  enabled: true

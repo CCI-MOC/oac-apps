@@ -161,6 +161,21 @@ forwarder:
     # @section -- Forwarder
     hubIngressCA: true
 
+# -- Settings for pipelineAlerts.
+# @default -- See the individual settings below.
+# @section -- Pipeline alerts
+pipelineAlerts:
+  # -- PrometheusRule in the logging namespace that warns when the log
+  # pipeline itself breaks: collectors restart, collectors drop events, or
+  # a tenant of this cluster's LokiStack gets nothing. The platform
+  # Prometheus evaluates it and the alerts go the platform route.
+  # @section -- Pipeline alerts
+  enabled: false
+  # -- How long a tenant may get no lines before it alerts. Only rendered
+  # with loki.enabled.
+  # @section -- Pipeline alerts
+  noIngestFor: 15m
+
 # -- Settings for logAlerts.
 # @default -- See the individual settings below.
 # @section -- Log alerts

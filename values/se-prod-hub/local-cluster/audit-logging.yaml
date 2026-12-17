@@ -37,3 +37,7 @@ logAlerts:
 auditWriters:
   clusters:
     - se-staging-workload0
+
+# Restarts, dropped events and silent tenants (MOC-issues #895).
+pipelineAlerts:
+  enabled: true

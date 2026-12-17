@@ -1,0 +1,68 @@
+{{- $p := .Values.pipelineAlerts }}
+{{- if $p.enabled }}
+{{- $ns := .Values.logging.namespace }}
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: log-pipeline
+  namespace: {{ $ns }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  groups:
+    - name: log-pipeline
+      rules:
+        # The stock CollectorNodeDown needs 10 minutes down, and
+        # KubePodCrashLooping a back-off. Vector exits 0 and restarts at
+        # once, so neither fired on the 256 restarts in MOC-issues #880.
+        - alert: LogCollectorRestarted
+          annotations:
+            summary: A log collector restarted, events in flight may be lost.
+            description: "{{ `{{ $labels.pod }}` }} in {{ $ns }} restarted {{ `{{ $value }}` }} times in the last hour."
+          expr: |
+            increase(kube_pod_container_status_restarts_total{namespace="{{ $ns }}", container="collector"}[1h]) > 0
+          labels:
+            severity: warning
+
+        # Vector drops a counter 60s after its last change
+        # (expire_metrics_secs), so increase() misses most drops. A series
+        # that exists at all means events were dropped.
+        - alert: LogCollectorDroppedEvents
+          annotations:
+            summary: A log collector dropped events it could not send.
+            description: "{{ `{{ $labels.pod }}` }} dropped events in {{ `{{ $labels.component_id }}` }} in the last hour."
+          expr: |
+            sum by (pod, component_id) (
+              count_over_time(vector_component_discarded_events_total{namespace="{{ $ns }}", component_kind=~"sink|transform", intentional="false"}[1h])
+            ) > 0
+            or
+            sum by (pod, component_id) (
+              count_over_time(vector_buffer_discarded_events_total{namespace="{{ $ns }}"}[1h])
+            ) > 0
+          labels:
+            severity: warning
+        {{- if .Values.loki.enabled }}
+        {{- $tenants := list "audit" }}
+        {{- if or .Values.forwarder.applicationLogs .Values.forwarder.hostedControlPlanes }}
+        {{- $tenants = append $tenants "application" }}
+        {{- end }}
+        {{- if .Values.forwarder.infrastructureLogs }}
+        {{- $tenants = append $tenants "infrastructure" }}
+        {{- end }}
+        {{- range $tenants }}
+
+        - alert: LokiTenantNoIngest
+          annotations:
+            summary: The {{ . }} tenant gets no log lines.
+            description: "The LokiStack in {{ $ns }} received no lines for the {{ . }} tenant in the last {{ $p.noIngestFor }}."
+          expr: |
+            sum(rate(loki_distributor_lines_received_total{namespace="{{ $ns }}", tenant="{{ . }}"}[{{ $p.noIngestFor }}])) == 0
+            or
+            absent(loki_distributor_lines_received_total{namespace="{{ $ns }}", tenant="{{ . }}"})
+          for: {{ $p.noIngestFor }}
+          labels:
+            severity: warning
+            tenant: {{ . }}
+        {{- end }}
+        {{- end }}
+{{- end }}
