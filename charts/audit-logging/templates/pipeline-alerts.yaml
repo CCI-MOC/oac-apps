@@ -41,6 +41,20 @@ spec:
             ) > 0
           labels:
             severity: warning
+
+        # Loki labels carry no cluster, so the hub cannot tell which
+        # cluster went quiet. Each cluster watches its own collectors.
+        - alert: LogCollectorNotSending
+          annotations:
+            summary: The log collectors send nothing to Loki.
+            description: "No collector in {{ $ns }} sent events to Loki in the last {{ $p.noIngestFor }}."
+          expr: |
+            sum(rate(vector_component_sent_events_total{namespace="{{ $ns }}", component_kind="sink", component_id=~"output_loki.*"}[{{ $p.noIngestFor }}])) == 0
+            or
+            absent(vector_component_sent_events_total{namespace="{{ $ns }}", component_kind="sink", component_id=~"output_loki.*"})
+          for: {{ $p.noIngestFor }}
+          labels:
+            severity: warning
         {{- if .Values.loki.enabled }}
         {{- $tenants := list "audit" }}
         {{- if or .Values.forwarder.applicationLogs .Values.forwarder.hostedControlPlanes }}

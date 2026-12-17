@@ -50,9 +50,9 @@ tests:
     asserts:
       - lengthEqual:
           path: spec.groups[0].rules
-          count: 3
+          count: 4
       - equal:
-          path: spec.groups[0].rules[2].labels.tenant
+          path: spec.groups[0].rules[3].labels.tenant
           value: audit
 
   - it: watches every tenant the forwarder feeds
@@ -63,12 +63,12 @@ tests:
     asserts:
       - lengthEqual:
           path: spec.groups[0].rules
-          count: 5
-      - equal:
-          path: spec.groups[0].rules[3].labels.tenant
-          value: application
+          count: 6
       - equal:
           path: spec.groups[0].rules[4].labels.tenant
+          value: application
+      - equal:
+          path: spec.groups[0].rules[5].labels.tenant
           value: infrastructure
 
   # The hosted API audit lands in the application tenant.
@@ -78,7 +78,7 @@ tests:
       forwarder.hostedControlPlanes: true
     asserts:
       - equal:
-          path: spec.groups[0].rules[3].labels.tenant
+          path: spec.groups[0].rules[4].labels.tenant
           value: application
 
   - it: catches a tenant that stopped and one that never started
@@ -87,13 +87,13 @@ tests:
       pipelineAlerts.noIngestFor: 30m
     asserts:
       - matchRegex:
-          path: spec.groups[0].rules[2].expr
+          path: spec.groups[0].rules[3].expr
           pattern: 'rate\(loki_distributor_lines_received_total\{namespace="openshift-logging", tenant="audit"\}\[30m\]\)\) == 0'
       - matchRegex:
-          path: spec.groups[0].rules[2].expr
+          path: spec.groups[0].rules[3].expr
           pattern: 'absent\(loki_distributor_lines_received_total'
       - equal:
-          path: spec.groups[0].rules[2].for
+          path: spec.groups[0].rules[3].for
           value: 30m
 
   # A forwarding-only cluster has no LokiStack to watch, but its collectors
@@ -106,4 +106,33 @@ tests:
     asserts:
       - lengthEqual:
           path: spec.groups[0].rules
-          count: 2
+          count: 3
+
+  # Loki knows no cluster, so each cluster watches its own collectors: a
+  # collector that is up but sends nothing to Loki.
+  - it: alerts when the collectors send nothing to Loki
+    set:
+      pipelineAlerts.enabled: true
+    asserts:
+      - equal:
+          path: spec.groups[0].rules[2].alert
+          value: LogCollectorNotSending
+      - matchRegex:
+          path: spec.groups[0].rules[2].expr
+          pattern: 'sum\(rate\(vector_component_sent_events_total\{namespace="openshift-logging", component_kind="sink", component_id=~"output_loki.\*"\}\[15m\]\)\) == 0'
+      - matchRegex:
+          path: spec.groups[0].rules[2].expr
+          pattern: 'absent\(vector_component_sent_events_total\{namespace="openshift-logging", component_kind="sink", component_id=~"output_loki.\*"\}\)'
+      - equal:
+          path: spec.groups[0].rules[2].for
+          value: 15m
+
+  - it: watches the sending on a forwarding-only cluster too
+    set:
+      pipelineAlerts.enabled: true
+      loki.enabled: false
+      forwarder.remote.url: https://hub.example/api/logs/v1/audit
+    asserts:
+      - equal:
+          path: spec.groups[0].rules[2].alert
+          value: LogCollectorNotSending

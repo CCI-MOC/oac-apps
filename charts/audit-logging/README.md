@@ -65,7 +65,7 @@ Keep API audit logs off the masters, in a LokiStack on S3 (NIST 800-53 AU-4, AU-
 |-----|------|---------|-------------|
 | pipelineAlerts | object | See the individual settings below. | Settings for pipelineAlerts. |
 | pipelineAlerts.enabled | bool | `false` | PrometheusRule in the logging namespace that warns when the log pipeline itself breaks: collectors restart, collectors drop events, or a tenant of this cluster's LokiStack gets nothing. The platform Prometheus evaluates it and the alerts go the platform route. |
-| pipelineAlerts.noIngestFor | string | `"15m"` | How long a tenant may get no lines before it alerts. Only rendered with loki.enabled. |
+| pipelineAlerts.noIngestFor | string | `"15m"` | How long the collectors may send nothing, or a tenant get no lines, before it alerts. |
 
 ### Log alerts
 
