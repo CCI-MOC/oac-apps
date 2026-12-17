@@ -174,3 +174,39 @@ spec:
         key: cluster/{{ $managementCluster }}/hostedcluster/{{ $clusterName }}/keycloak-oidc
         property: client_secret
 {{- end -}}
+
+{{/*
+A pool's machineConfigs as a JSON list: its own entries, plus the root disk
+encryption entry when `rootDiskEncryption.clevis` is set, the platform is
+Agent, and the pool neither opts out (`rootDiskEncryption: false`) nor already
+defines an entry named 98-root-luks-tang. Called with (dict "root" $ "pool" $pool).
+It is appended last, where hand-written pools keep it, so a pool that moves
+from its own entry to this one renders the same ConfigMap and NodePool config.
+*/}}
+{{- define "hosted-cluster.poolMachineConfigs" -}}
+{{- $root := .root }}
+{{- $pool := .pool }}
+{{- $mcs := $pool.machineConfigs | default list }}
+{{- $enc := $root.Values.rootDiskEncryption | default dict }}
+{{- $platformType := $root.Values.platform.type | default "Agent" }}
+{{- $has := false }}
+{{- range $mcs }}
+{{- if eq .name "98-root-luks-tang" }}{{ $has = true }}{{ end }}
+{{- end }}
+{{- $optedOut := and (hasKey $pool "rootDiskEncryption") (eq (toString $pool.rootDiskEncryption) "false") }}
+{{- if and $enc.clevis (eq $platformType "Agent") (not $optedOut) (not $has) }}
+{{- $luks := dict
+      "name" "root"
+      "device" "/dev/disk/by-partlabel/root"
+      "label" "luks-root"
+      "wipeVolume" true
+      "options" (list "--cipher" "aes-xts-plain64" "--pbkdf" "pbkdf2")
+      "clevis" $enc.clevis }}
+{{- $mcs = append $mcs (dict
+      "name" "98-root-luks-tang"
+      "kernelArguments" (list "rd.neednet=1")
+      "luks" (list $luks)
+      "filesystems" (list (dict "device" "/dev/mapper/root" "format" "xfs" "label" "root" "wipeFilesystem" true))) }}
+{{- end }}
+{{- toJson $mcs }}
+{{- end -}}

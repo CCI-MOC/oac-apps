@@ -122,3 +122,132 @@ tests:
       - matchRegex:
           path: data.config
           pattern: "files: \\[\\]"
+
+  # rootDiskEncryption: the chart writes the 98-root-luks-tang entry itself.
+  - it: should add the root disk encryption entry to an Agent pool when rootDiskEncryption is set
+    set:
+      rootDiskEncryption:
+        clevis:
+          tang:
+            - url: http://tang.example:80
+              thumbprint: abc
+      nodePools:
+        - name: compute
+          replicas: 1
+          agentLabelSelector: {role: worker}
+    asserts:
+      - hasDocuments:
+          count: 1
+      - equal:
+          path: metadata.name
+          value: test-cluster-compute-98-root-luks-tang
+      - matchRegex:
+          path: data.config
+          pattern: "url: http://tang.example:80"
+      - matchRegex:
+          path: data.config
+          pattern: "device: /dev/disk/by-partlabel/root"
+      - matchRegex:
+          path: data.config
+          pattern: "- aes-xts-plain64"
+      - matchRegex:
+          path: data.config
+          pattern: "device: /dev/mapper/root"
+      - matchRegex:
+          path: data.config
+          pattern: "- rd.neednet=1"
+
+  - it: should pass a multi-server clevis stanza through, threshold included
+    set:
+      rootDiskEncryption:
+        clevis:
+          tang:
+            - {url: "http://tang1.example:80", thumbprint: a}
+            - {url: "http://tang2.example:80", thumbprint: b}
+          threshold: 1
+      nodePools:
+        - name: worker
+          replicas: 1
+          agentLabelSelector: {role: worker}
+    asserts:
+      - matchRegex:
+          path: data.config
+          pattern: "tang2.example"
+      - matchRegex:
+          path: data.config
+          pattern: "threshold: 1"
+
+  - it: should add it to every Agent pool
+    set:
+      rootDiskEncryption:
+        clevis: {tang: [{url: "http://tang.example:80", thumbprint: abc}]}
+      nodePools:
+        - name: a
+          replicas: 1
+          agentLabelSelector: {role: worker}
+        - name: b
+          replicas: 1
+          agentLabelSelector: {role: worker}
+    asserts:
+      - hasDocuments:
+          count: 2
+
+  - it: should skip a pool that sets rootDiskEncryption false
+    set:
+      rootDiskEncryption:
+        clevis: {tang: [{url: "http://tang.example:80", thumbprint: abc}]}
+      nodePools:
+        - name: a
+          replicas: 1
+          agentLabelSelector: {role: worker}
+          rootDiskEncryption: false
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: should keep a pool's own 98-root-luks-tang entry and not add a second
+    set:
+      rootDiskEncryption:
+        clevis: {tang: [{url: "http://chart-default.example:80", thumbprint: abc}]}
+      nodePools:
+        - name: a
+          replicas: 1
+          agentLabelSelector: {role: worker}
+          machineConfigs:
+            - name: 98-root-luks-tang
+              luks:
+                - name: root
+                  device: /dev/disk/by-partlabel/root
+                  clevis: {tang: [{url: "http://pool-own.example:80", thumbprint: xyz}]}
+    asserts:
+      - hasDocuments:
+          count: 1
+      - matchRegex:
+          path: data.config
+          pattern: "pool-own.example"
+      - notMatchRegex:
+          path: data.config
+          pattern: "chart-default.example"
+
+  - it: should render nothing extra when rootDiskEncryption is unset
+    set:
+      nodePools:
+        - name: a
+          replicas: 1
+          agentLabelSelector: {role: worker}
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: should ignore rootDiskEncryption on a KubeVirt platform
+    set:
+      platform:
+        type: KubeVirt
+      rootDiskEncryption:
+        clevis: {tang: [{url: "http://tang.example:80", thumbprint: abc}]}
+      nodePools:
+        - name: a
+          replicas: 1
+    asserts:
+      - hasDocuments:
+          count: 0

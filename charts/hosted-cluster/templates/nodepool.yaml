@@ -48,7 +48,7 @@ spec:
   {{- /* A pool's own entries may be names or HyperShift's {name: ...} form. */}}
   {{- $config := $.Values.nodePoolConfig }}
   {{- $pool := . }}
-  {{- range .machineConfigs | default list }}
+  {{- range (include "hosted-cluster.poolMachineConfigs" (dict "root" $ "pool" $pool) | fromJsonArray) }}
   {{- $config = append $config (printf "%s-%s-%s" $clusterName $pool.name .name) }}
   {{- end }}
   {{- if .kubeletConfig }}

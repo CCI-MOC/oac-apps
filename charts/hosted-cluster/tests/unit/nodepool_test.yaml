@@ -184,3 +184,21 @@ tests:
       - notExists:
           path: spec.nodeLabels
         documentIndex: 1
+
+  - it: should list the chart-added root disk encryption config after the pool's own machineConfigs
+    set:
+      rootDiskEncryption:
+        clevis: {tang: [{url: "http://tang.example:80", thumbprint: abc}]}
+      nodePools:
+        - name: compute
+          replicas: 1
+          agentLabelSelector: {role: worker}
+          machineConfigs:
+            - name: 80-example
+              kernelArguments: [nosmt]
+    asserts:
+      - equal:
+          path: spec.config
+          value:
+            - name: test-cluster-compute-80-example
+            - name: test-cluster-compute-98-root-luks-tang
