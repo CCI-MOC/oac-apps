@@ -90,28 +90,6 @@ nodePools:
       # 2026-11-24, which a reboot undoes.
       - name: 91-hugepages-1g
         kernelArguments: [hugepagesz=1G, hugepages=136]
-      # Root disk encryption (800-171 3.13.16), as on the hub: LUKS2 over
-      # RHCOS's root partition, unlocked at boot through Tang (naved's
-      # server; this network reaches it since 2026-11-20, #810). By name
-      # (moc-dns #41), so a move only copies the keys. pbkdf2:
-      # argon2 is not allowed in FIPS mode. Applies at first boot only.
-      - name: 98-root-luks-tang
-        kernelArguments: [rd.neednet=1]
-        luks:
-          - name: root
-            device: /dev/disk/by-partlabel/root
-            label: luks-root
-            wipeVolume: true
-            options: [--cipher, aes-xts-plain64, --pbkdf, pbkdf2]
-            clevis:
-              tang:
-                - url: http://tang.massopen.cloud:80
-                  thumbprint: bE20pSI2fW6K6DjHtBwjFosH9XgBV0VsA11247u-qfI
-        filesystems:
-          - device: /dev/mapper/root
-            format: xfs
-            label: root
-            wipeFilesystem: true
     # A pod may run 4096 processes by default. These nodes have 512 CPUs,
     # and each Go CNI plugin multus runs starts a thread per CPU: after a
     # reboot about 70 pods ask for a network at once and multus passes the
@@ -234,32 +212,13 @@ nodePools:
                     method=auto
                     never-default=true
                     ignore-auto-dns=true
-      # Root disk encryption (800-171 3.13.16), as on the hub and the
-      # hypervisor pool: LUKS2 over RHCOS's root partition, unlocked at boot
-      # through Tang (naved's server, by name per moc-dns #41). pbkdf2:
-      # argon2 is not allowed in FIPS mode. Applies at first boot only.
+      # Root disk encryption comes from rootDiskEncryption in the hub values
+      # (hosted-clusters/compliant-dev-infra/values.yaml).
       #
       # One disk, not a mirror across the two SSDs (MOC-issues #857). LUKS
       # over Tang is proven on this cluster and a RAID1 underneath it is
       # not, and this node's job is scheduling headroom rather than holding
       # data. Decided 2026-12-04, and not changeable without a reinstall.
-      - name: 98-root-luks-tang
-        kernelArguments: [rd.neednet=1]
-        luks:
-          - name: root
-            device: /dev/disk/by-partlabel/root
-            label: luks-root
-            wipeVolume: true
-            options: [--cipher, aes-xts-plain64, --pbkdf, pbkdf2]
-            clevis:
-              tang:
-                - url: http://tang.massopen.cloud:80
-                  thumbprint: bE20pSI2fW6K6DjHtBwjFosH9XgBV0VsA11247u-qfI
-        filesystems:
-          - device: /dev/mapper/root
-            format: xfs
-            label: root
-            wipeFilesystem: true
 
 # GPU passthrough (MOC-issues #787): the module above, and KubeVirt's
 # permitted devices in values/compliant-dev-infra/compliant-dev-workload0/

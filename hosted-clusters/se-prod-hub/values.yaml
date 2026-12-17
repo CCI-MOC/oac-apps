@@ -39,3 +39,17 @@ imageConfig:
 # revoked (MOC-issues #945, #947), from its API server's audit log.
 auditAlerts:
   enabled: true
+
+# Root disk encryption (800-171 3.13.16): LUKS2 over RHCOS's root partition,
+# unlocked at boot through any one of the three Tang servers. Every Agent
+# pool gets it; applies at first boot only.
+rootDiskEncryption:
+  clevis:
+    tang:
+      - url: "http://tang1.se.massopen.cloud:80"
+        thumbprint: "_2pJC8ZsGUbk4zWEpIzlWAMLsADGNQuoeE0STcE0xMw"
+      - url: "http://tang2.se.massopen.cloud:80"
+        thumbprint: "Jn4FQfqC2ZQGz2MIku_PPwq0_ijCz2Nxo-r8VPk7ePw"
+      - url: "http://tang3.se.massopen.cloud:80"
+        thumbprint: "JV_-Olpko5huWFUPddWLw5ZD0GQA0Gf-GwRYdLGAo-0"
+    threshold: 1

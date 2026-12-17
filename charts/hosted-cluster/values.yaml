@@ -225,6 +225,24 @@ pushSecrets:
     # @section -- Push secrets
     enabled: true
 
+# -- Root disk encryption for Agent pools (800-171 3.13.16): LUKS2 over RHCOS's
+# root partition, unlocked at boot through Tang. Set `clevis` to Ignition's
+# clevis stanza, verbatim, and every Agent pool gets a 98-root-luks-tang
+# MachineConfig with it, as if each pool had written the block out itself.
+# Set it where the Tang servers are known, in the hub-level values file. A pool
+# opts out with `rootDiskEncryption: false`, and a pool that defines its own
+# entry named 98-root-luks-tang keeps that one. Other platforms ignore it.
+# It applies only at a node's first boot, like the entry it replaces, and
+# changes to it roll a pool's nodes like any machineConfigs change.
+#   rootDiskEncryption:
+#     clevis:
+#       tang:
+#         - url: http://tang.example:80
+#           thumbprint: ...
+#       threshold: 1   # with several servers
+# @default -- Off.
+rootDiskEncryption: {}
+
 # -- A pool's `machineConfigs` are files for that pool's nodes only, for what
 # depends on its hardware (NIC names, for example). Each entry becomes a
 # MachineConfig in a ConfigMap named <cluster>-<pool>-<name>, added to the

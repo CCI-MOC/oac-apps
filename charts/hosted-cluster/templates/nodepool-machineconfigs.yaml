@@ -1,6 +1,6 @@
 {{- $clusterName := required "clusterName is required" .Values.clusterName }}
 {{- range $pool := .Values.nodePools }}
-{{- range .machineConfigs | default list }}
+{{- range (include "hosted-cluster.poolMachineConfigs" (dict "root" $ "pool" $pool) | fromJsonArray) }}
 {{- $files := list }}
 {{- range .files }}
 {{- $files = append $files (dict
