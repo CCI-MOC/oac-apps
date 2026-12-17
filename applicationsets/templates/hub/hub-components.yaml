@@ -49,6 +49,10 @@ spec:
           valueFiles:
             - "/values/{{ $hub }}/{{`{{component}}`}}.yaml"
             - "/values/{{ $hub }}/local-cluster/{{`{{component}}`}}.yaml"
+          # The hub's name, not local-cluster, so Slack can tell the hubs apart.
+          parameters:
+            - name: clusterName
+              value: {{ $hub | quote }}
       destination:
         server: https://kubernetes.default.svc
       # Same reason as in all-managed-clusters.yaml: the ACM observability

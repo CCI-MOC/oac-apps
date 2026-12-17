@@ -1,0 +1,15 @@
+{{- with .Values.clusterName }}
+apiVersion: monitoring.openshift.io/v1
+kind: AlertRelabelConfig
+metadata:
+  name: cluster-name
+  namespace: openshift-monitoring
+spec:
+  configs:
+    - sourceLabels: [cluster]
+      # Only where unset: our Thanos Ruler alerts already carry cluster.
+      regex: "^$"
+      targetLabel: cluster
+      replacement: {{ . | quote }}
+      action: Replace
+{{- end }}

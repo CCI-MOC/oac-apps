@@ -109,7 +109,7 @@ alertmanager:
   # -- Whether to configure Slack receivers in the ACM Alertmanager; the default receiver drops alerts.
   # @section -- Alerting
   enabled: false
-  # -- Slack names for cluster IDs and `local-cluster`; a rebuilt cluster gets a new ID.
+  # -- Slack names for `cluster` or `managed_cluster` values, mainly `local-cluster`.
   # @section -- Alerting
   clusterNames: {}
   alerts1:

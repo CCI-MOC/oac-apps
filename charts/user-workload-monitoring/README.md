@@ -17,6 +17,7 @@ prometheus that reads this very object.
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
 | enable | bool | `true` | Whether user workload monitoring is enabled. |
+| clusterName | string | `""` | ManagedCluster name from the ApplicationSets; set as `cluster` on platform alerts that lack it. |
 
 ### Platform
 

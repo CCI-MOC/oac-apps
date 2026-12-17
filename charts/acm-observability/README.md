@@ -35,7 +35,7 @@ ACM Observability metrics for hosted clusters
 |-----|------|---------|-------------|
 | alertmanager | object | See the individual settings below. | Slack receivers for the ACM Alertmanager. Opt-in: default receiver drops all alerts. alerts1 = broad, alerts2 = filtered subset, to compare routing during test phase. alerts4 = catch-all for alerts that match no route. |
 | alertmanager.enabled | bool | `false` | Whether to configure Slack receivers in the ACM Alertmanager; the default receiver drops alerts. |
-| alertmanager.clusterNames | object | `{}` | Slack names for cluster IDs and `local-cluster`; a rebuilt cluster gets a new ID. |
+| alertmanager.clusterNames | object | `{}` | Slack names for `cluster` or `managed_cluster` values, mainly `local-cluster`. |
 | alertmanager.alerts1.awsKey | string | `"cluster/common/alertmanager/slack-test-alerts1"` | Secrets Manager key holding the Slack webhook for the broad alerts1 receiver. |
 | alertmanager.alerts1.channel | string | `"#moc_2_0_test_alerts1"` | Slack channel for the broad alerts1 receiver. |
 | alertmanager.alerts2.awsKey | string | `"cluster/common/alertmanager/slack-test-alerts2"` | Secrets Manager key holding the Slack webhook for the filtered alerts2 test receiver. |

@@ -2,8 +2,5 @@ alertmanager:
   enabled: true
   clusterNames:
     local-cluster: compliant-dev-infra
-    9b47869c-5e28-426c-90f9-e7fa33a6cbe3: compliant-dev-infra
-    4cfe0e2d-47c9-4e64-838b-d31bdfab6525: compliant-dev-workload0
-    53a6f7f7-0efa-4353-abd9-c1718e83699d: andalusia
 customRules:
   enabled: true
