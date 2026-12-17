@@ -1,8 +1,5 @@
 # se-prod-workload0: FlashBlade realm se-prod-workload0
-# (VLAN 2326, ansible-switches#172).
-# TODO: create the realm in everpure-moc (ansible/group_vars/all/realms.yaml).
-# The subnet below is already allocated and carried by the switches; only the
-# realm itself is outstanding.
+# (VLAN 2326, ansible-switches#172, everpure-moc#46).
 portworx:
   snapshot_directory: "false"
   tls: true
@@ -11,17 +8,6 @@ externalSecret:
   secretStore: aws-secrets-manager
   remoteKey: "cluster/se-prod-workload0/portworx"
 
-# Node names are the lowercased node_name values from oac-infra
-# infra/inventory/00hosts.yaml (se_prod_workload0_compute).
-#
-# Interfaces are read from the discovery agents rather than assumed: both
-# nodes report ens5f0np0 on the cluster network (10.20.38.0/23) and
-# ens5f1np1 on the storage network (10.9.20.0/24). The slot is consistent
-# across this pair, which is not guaranteed on SD530s -- re-read it with
-# the following if a node is ever replaced:
-#   oc get nns <node> -o json | jq -r '.status.currentState.interfaces[]
-#     | select(.type=="ethernet")
-#     | "\(.name) \(.state) \([.ipv4.address[]?.ip] | join(","))"'
 nodes:
   - name: moc-r4pcc06u15-n01
     interface: ens5f1np1

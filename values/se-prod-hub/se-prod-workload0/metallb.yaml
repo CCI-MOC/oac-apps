@@ -1,5 +1,6 @@
 # The top of the cluster network, VLAN 229, 10.20.38.0/23
-# (ansible-switches#172). The two workers hold 10.20.38.20 and 10.20.38.21.
+# (ansible-switches#172). The workers take DHCP addresses low in the range
+# (currently 10.20.38.21 and 10.20.38.22) and the router holds 10.20.38.10.
 addressPools:
   - name: default
     addresses:
