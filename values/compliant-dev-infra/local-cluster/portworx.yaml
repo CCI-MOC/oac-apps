@@ -8,6 +8,12 @@ portworx:
   # realm's TLS export policy.
   tls: true
 
+# The certified catalog lists portworx-operator v26.5.1, whose image is not in
+# registry.connect.redhat.com (newest tag 26.5.0). An automatic upgrade leaves
+# the operator unable to start, so approve upgrades by hand until it is there.
+subscription:
+  installPlanApproval: Manual
+
 externalSecret:
   secretStore: aws-secrets-manager
   remoteKey: "cluster/compliant-dev-infra/portworx"
