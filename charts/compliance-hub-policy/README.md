@@ -27,6 +27,7 @@ Make a compliant hub refuse HostedClusters and NodePools that are not compliant
 |-----|------|---------|-------------|
 | nodePool | object | See the individual settings below. | Settings for node pool. |
 | nodePool.requiredConfig | list | See the individual settings below. | ConfigMaps every NodePool must list in spec.config. The node hardening one comes from the compliance-node-hardening chart (nodePool.enabled). |
+| nodePool.requiredAgentConfig | list | See the individual settings below. | Name endings of ConfigMaps that every Agent NodePool (bare metal workers) must list in spec.config. Not asked of other platforms: a KubeVirt pool such as andalusia's has no disk of its own to encrypt, the FlashBlade encrypts at rest. `98-root-luks-tang` is the root disk's LUKS and Tang unlock; the hosted-cluster chart names the ConfigMap `<pool>-98-root-luks-tang`. Admission does not touch pools that already exist, but any later edit of one without it is refused. |
 
 ### Storage
 

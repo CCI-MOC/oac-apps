@@ -7,13 +7,32 @@ tests:
     asserts:
       - lengthEqual:
           path: spec.validations
-          count: 4
+          count: 5
       - matchRegex:
           path: spec.validations[1].expression
           pattern: "in \\['WriteRequestBodies','AllRequestBodies'\\]"
       - matchRegex:
           path: spec.validations[3].expression
           pattern: "c.name == 'compliance-node-hardening'"
+      - matchRegex:
+          path: spec.validations[4].expression
+          pattern: "object.spec.platform.type != 'Agent' \\|\\|"
+      - matchRegex:
+          path: spec.validations[4].expression
+          pattern: "c.name.endsWith\\('-98-root-luks-tang'\\)"
+      - matchRegex:
+          path: spec.validations[4].message
+          pattern: "An Agent NodePool must list"
+
+  - it: should not ask the LUKS config of every pool when the Agent list is empty
+    documentIndex: 0
+    set:
+      nodePool:
+        requiredAgentConfig: []
+    asserts:
+      - lengthEqual:
+          path: spec.validations
+          count: 4
 
   - it: should leave out checks that are switched off
     documentIndex: 0
@@ -25,7 +44,7 @@ tests:
     asserts:
       - lengthEqual:
           path: spec.validations
-          count: 1
+          count: 2
 
   - it: should refuse to render with every check off
     set:
@@ -35,6 +54,7 @@ tests:
         requireSecretEncryption: false
       nodePool:
         requiredConfig: []
+        requiredAgentConfig: []
       storage:
         requireNfsTls: false
     asserts:
@@ -58,6 +78,7 @@ tests:
         requireSecretEncryption: false
       nodePool:
         requiredConfig: []
+        requiredAgentConfig: []
     asserts:
       - hasDocuments:
           count: 0

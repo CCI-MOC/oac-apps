@@ -43,6 +43,16 @@ nodePool:
   # @default -- See the individual settings below.
   # @section -- Node pool
   requiredConfig: [compliance-node-hardening]
+  # -- Name endings of ConfigMaps that every Agent NodePool (bare metal
+  # workers) must list in spec.config. Not asked of other platforms: a
+  # KubeVirt pool such as andalusia's has no disk of its own to encrypt, the
+  # FlashBlade encrypts at rest. `98-root-luks-tang` is the root disk's LUKS
+  # and Tang unlock; the hosted-cluster chart names the ConfigMap
+  # `<pool>-98-root-luks-tang`. Admission does not touch pools that already
+  # exist, but any later edit of one without it is refused.
+  # @default -- See the individual settings below.
+  # @section -- Node pool
+  requiredAgentConfig: [98-root-luks-tang]
 
 # -- Settings for storage.
 # @default -- See the individual settings below.
