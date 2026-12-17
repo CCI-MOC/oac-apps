@@ -188,7 +188,7 @@ tests:
           path: spec.target.template.data["moc.tmpl"]
           pattern: 'define "moc\.text".*reReplaceAll "[^"]*local-cluster\\\\b" "\$\{1\}test-hub"'
 
-  - it: should show a managed cluster's name instead of its ID in Slack
+  - it: should still map a cluster ID to a name
     set:
       alertmanager.enabled: true
       alertmanager.clusterNames:
@@ -201,13 +201,16 @@ tests:
           path: spec.target.template.data["moc.tmpl"]
           pattern: 'define "moc\.heartbeat".*if eq \$label "00000000-0000-0000-0000-000000000000" \}\}\{\{ \$name = "workload-a" \}\}.*\(\{\{ \$name \}\}\)'
 
-  - it: should fall back to the label when no cluster names are set
+  - it: should name the cluster by its cluster label, the ID only as fallback
     set:
       alertmanager.enabled: true
     asserts:
       - matchRegex:
           path: spec.target.template.data["moc.tmpl"]
-          pattern: 'or \.CommonLabels\.managed_cluster \.CommonLabels\.cluster \}\}\{\{ \$name := \$label \}\}'
+          pattern: 'define "moc\.title" \}\}\{\{ \$label := or \.CommonLabels\.cluster \.CommonLabels\.managed_cluster \}\}\{\{ \$name := \$label \}\}'
+      - matchRegex:
+          path: spec.target.template.data["moc.tmpl"]
+          pattern: 'define "moc\.heartbeat" \}\}\{\{ \$label := or \.CommonLabels\.cluster \.CommonLabels\.managed_cluster \}\}'
       - notMatchRegex:
           path: spec.target.template.data["moc.tmpl"]
           pattern: 'if eq \$label'
@@ -235,6 +238,6 @@ tests:
       - matchRegex:
           path: spec.target.template.data["moc.tmpl"]
           pattern: 'if eq \$label "local-cluster" \}\}\{\{ \$name = "se-prod-hub" \}\}'
-      - matchRegex:
+      - notMatchRegex:
           path: spec.target.template.data["moc.tmpl"]
-          pattern: 'if eq \$label "4e9cfc11-7417-4cfe-8d18-9cfa08ff9b1a" \}\}\{\{ \$name = "se-staging-workload0" \}\}'
+          pattern: 'if eq \$label "[0-9a-f]{8}-'

@@ -95,3 +95,13 @@ tests:
       - equal:
           path: spec.template.spec.source.helm.releaseName
           value: "{{component}}"
+
+  - it: should pass the ManagedCluster name to the charts as clusterName
+    set:
+      hubName: compliant-dev-infra
+    asserts:
+      - contains:
+          path: spec.template.spec.source.helm.parameters
+          content:
+            name: clusterName
+            value: "{{name}}"

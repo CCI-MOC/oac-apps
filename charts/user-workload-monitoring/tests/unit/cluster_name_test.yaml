@@ -1,0 +1,27 @@
+suite: cluster name on platform alerts
+templates:
+  - templates/cluster-name.yaml
+
+tests:
+  - it: renders nothing without a cluster name
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: sets cluster on platform alerts that have none
+    set:
+      clusterName: workload-a
+    asserts:
+      - containsDocument:
+          kind: AlertRelabelConfig
+          apiVersion: monitoring.openshift.io/v1
+          name: cluster-name
+          namespace: openshift-monitoring
+      - equal:
+          path: spec.configs[0]
+          value:
+            sourceLabels: [cluster]
+            regex: "^$"
+            targetLabel: cluster
+            replacement: workload-a
+            action: Replace

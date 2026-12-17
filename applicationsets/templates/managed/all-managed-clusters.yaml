@@ -48,6 +48,9 @@ spec:
           valueFiles:
             - "/values/{{ $hub }}/{{`{{component}}`}}.yaml"
             - "/values/{{ $hub }}/{{`{{name}}`}}/{{`{{component}}`}}.yaml"
+          parameters:
+            - name: clusterName
+              value: "{{`{{name}}`}}"
       destination:
         server: "{{`{{server}}`}}"
       # The ACM observability addon also writes cluster-monitoring-config and

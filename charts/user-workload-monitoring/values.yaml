@@ -5,6 +5,10 @@
 # @section -- Configuration
 enable: true
 
+# -- ManagedCluster name from the ApplicationSets; set as `cluster` on platform alerts that lack it.
+# @section -- Configuration
+clusterName: ""
+
 # -- Tuning for the platform prometheus, the one in openshift-monitoring. On by
 # default: the install mounts emptyDir there, so without this a cluster that
 # has no values file keeps its history only as long as the pod lives, and Argo

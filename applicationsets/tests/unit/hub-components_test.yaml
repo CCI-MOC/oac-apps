@@ -94,3 +94,13 @@ tests:
       - contains:
           path: spec.template.spec.syncPolicy.syncOptions
           content: RespectIgnoreDifferences=true
+
+  - it: should pass the hub's name to the charts as clusterName
+    set:
+      hubName: oac-dev-infra
+    asserts:
+      - contains:
+          path: spec.template.spec.source.helm.parameters
+          content:
+            name: clusterName
+            value: oac-dev-infra
