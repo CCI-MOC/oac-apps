@@ -72,3 +72,14 @@ imageConfig:
 # revoked (MOC-issues #945, #947), from its API server's audit log.
 auditAlerts:
   enabled: true
+
+# Root disk encryption (800-171 3.13.16), as on the hub: LUKS2 over RHCOS's
+# root partition, unlocked at boot through Tang (naved's server; this network
+# reaches it since 2026-11-20, #810). By name (moc-dns #41), so a move only
+# copies the keys. pbkdf2: argon2 is not allowed in FIPS mode. Every Agent
+# pool gets it; applies at first boot only.
+rootDiskEncryption:
+  clevis:
+    tang:
+      - url: http://tang.massopen.cloud:80
+        thumbprint: bE20pSI2fW6K6DjHtBwjFosH9XgBV0VsA11247u-qfI
