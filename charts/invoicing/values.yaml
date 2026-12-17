@@ -9,6 +9,8 @@ namespace: invoicing
 #   - name: daily-check        # required; appended to "invoicing-" for the CronJob name
 #     uploadToS3: false        # required boolean; sets the UPLOAD_TO_S3 environment variable
 #     schedule: "0 7 * * *"   # required cron schedule, interpreted in timeZone below
+#     currentMonth: true       # optional boolean, default false: process the month the job
+#                              # runs in instead of the invoicing app's default, the previous month
 #   - name: ...
 # @section -- Configuration
 invoiceProcessors: []
