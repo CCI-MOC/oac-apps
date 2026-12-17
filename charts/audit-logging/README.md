@@ -59,6 +59,14 @@ Keep API audit logs off the masters, in a LokiStack on S3 (NIST 800-53 AU-4, AU-
 | forwarder.remote.url | string | `""` | The hub LokiStack gateway's audit tenant, e.g. https://logging-loki-openshift-logging.apps.<hub domain>/api/logs/v1/audit |
 | forwarder.remote.hubIngressCA | bool | `true` | Trust only the hub's ingress CA, as the audit-writers policy copies it. Right for a hub with the ingress operator's self-signed certificate. Turn it off once the hub's apps certificate is publicly trusted: the copy is then the chain without its root, which the collector cannot verify, and system trust already covers it. |
 
+### Pipeline alerts
+
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| pipelineAlerts | object | See the individual settings below. | Settings for pipelineAlerts. |
+| pipelineAlerts.enabled | bool | `false` | PrometheusRule in the logging namespace that warns when the log pipeline itself breaks: collectors restart, collectors drop events, or a tenant of this cluster's LokiStack gets nothing. The platform Prometheus evaluates it and the alerts go the platform route. |
+| pipelineAlerts.noIngestFor | string | `"15m"` | How long a tenant may get no lines before it alerts. Only rendered with loki.enabled. |
+
 ### Log alerts
 
 | Key | Type | Default | Description |
