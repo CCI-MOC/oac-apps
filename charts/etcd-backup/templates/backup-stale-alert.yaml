@@ -52,18 +52,20 @@ spec:
           # but does not exist here: kube-state-metrics has the *_created
           # metrics as opt-in and OpenShift does not enable them. Checked on
           # compliant-dev-infra 2026-11-27, no series on any namespace.
+          #
+          # managed_cluster, the hub's ID from MCO, is what Slack shows here.
           expr: |
             (
-              time() - max by (cronjob) (kube_cronjob_status_last_successful_time{namespace="{{ .Values.namespace }}"})
+              time() - max by (managed_cluster, cronjob) (kube_cronjob_status_last_successful_time{namespace="{{ .Values.namespace }}"})
                 > {{ mul .Values.staleAlert.hours 3600 }}
             )
             or
             (
-              max by (cronjob) (kube_cronjob_status_last_schedule_time{namespace="{{ .Values.namespace }}"})
-              unless max by (cronjob) (kube_cronjob_status_last_successful_time{namespace="{{ .Values.namespace }}"})
+              max by (managed_cluster, cronjob) (kube_cronjob_status_last_schedule_time{namespace="{{ .Values.namespace }}"})
+              unless max by (managed_cluster, cronjob) (kube_cronjob_status_last_successful_time{namespace="{{ .Values.namespace }}"})
             )
-            unless on (cronjob)
-              max by (cronjob) (kube_cronjob_spec_suspend{namespace="{{ .Values.namespace }}"} == 1)
+            unless on (managed_cluster, cronjob)
+              max by (managed_cluster, cronjob) (kube_cronjob_spec_suspend{namespace="{{ .Values.namespace }}"} == 1)
           for: 30m
           labels:
             severity: warning

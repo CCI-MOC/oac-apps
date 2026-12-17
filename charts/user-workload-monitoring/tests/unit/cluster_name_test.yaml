@@ -1,14 +1,17 @@
 suite: cluster name on platform alerts
 templates:
   - templates/cluster-name.yaml
+  - templates/tuning.yaml
 
 tests:
   - it: renders nothing without a cluster name
+    template: templates/cluster-name.yaml
     asserts:
       - hasDocuments:
           count: 0
 
   - it: sets cluster on platform alerts that have none
+    template: templates/cluster-name.yaml
     set:
       clusterName: workload-a
     asserts:
@@ -25,3 +28,38 @@ tests:
             targetLabel: cluster
             replacement: workload-a
             action: Replace
+
+  # Thanos Ruler has no external labels; its alerts keep cluster from the
+  # series it queries, which carry those of the workload prometheus.
+  - it: sets cluster as external label on the workload prometheus
+    template: templates/tuning.yaml
+    set:
+      clusterName: workload-a
+    asserts:
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: '(?s)^prometheus:.*\n  externalLabels:\n    cluster: "workload-a"\n'
+
+  - it: keeps the external label next to the hub target
+    template: templates/tuning.yaml
+    set:
+      clusterName: workload-a
+      hubAlertmanager:
+        enabled: true
+        mode: route
+        host: alertmanager.apps.hub.example
+        secretSuffix: abc123
+    asserts:
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: '(?s)^prometheus:.*externalLabels:\n    cluster: "workload-a"\n  additionalAlertmanagerConfigs:.*thanosRuler:'
+      - notMatchRegex:
+          path: data["config.yaml"]
+          pattern: '(?s)thanosRuler:.*externalLabels'
+
+  - it: sets no external label without a cluster name
+    template: templates/tuning.yaml
+    asserts:
+      - notMatchRegex:
+          path: data["config.yaml"]
+          pattern: externalLabels

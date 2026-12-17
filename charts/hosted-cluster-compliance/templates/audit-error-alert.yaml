@@ -24,8 +24,9 @@ spec:
           # The error counter has no series until the first error, so
           # rate() would see one sample and miss it. The raw counter catches
           # it and keeps firing until the API server pod restarts.
+          # cluster is the hub, from the external label of user workload monitoring.
           expr: |
-            sum by (job, pod) (apiserver_audit_error_total{job=~".+-apiserver"}) > 0
+            sum by (cluster, job, pod) (apiserver_audit_error_total{job=~".+-apiserver"}) > 0
           for: 1m
           labels:
             severity: warning
