@@ -1,5 +1,5 @@
 {{- $hc := .Values.hostedCluster }}
-{{- $hcOn := or $hc.requireFips $hc.auditProfiles $hc.requireSecretEncryption .Values.nodePool.requiredConfig }}
+{{- $hcOn := or $hc.requireFips $hc.auditProfiles $hc.requireSecretEncryption .Values.nodePool.requiredConfig .Values.nodePool.requiredAgentConfig }}
 {{- if not (or $hcOn .Values.storage.requireNfsTls) }}
 {{- fail "compliance-hub-policy: every check is switched off; leave the chart out instead" }}
 {{- end }}
@@ -45,6 +45,15 @@ spec:
         request.resource.resource != 'nodepools' ||
         (has(object.spec.config) && object.spec.config.exists(c, c.name == '{{ . }}'))
       message: "NodePool must list ConfigMap {{ . }} in spec.config on this hub"
+    {{- end }}
+    {{- range .Values.nodePool.requiredAgentConfig }}
+    {{- /* The hosted-cluster chart prefixes the ConfigMap with the pool's
+      name, so match the end of the name. */}}
+    - expression: >-
+        request.resource.resource != 'nodepools' ||
+        object.spec.platform.type != 'Agent' ||
+        (has(object.spec.config) && object.spec.config.exists(c, c.name.endsWith('-{{ . }}')))
+      message: "An Agent NodePool must list a ConfigMap ending in -{{ . }} in spec.config on this hub"
     {{- end }}
 ---
 apiVersion: admissionregistration.k8s.io/v1
