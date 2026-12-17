@@ -115,7 +115,7 @@ nodePools:
   # podPidsLimit, since that was for 512 CPUs and this machine has 96. FIPS
   # comes from the HostedCluster, not from a pool.
   - name: general
-    replicas: 3
+    replicas: 2
     # What makes these nodes the cluster's general-purpose capacity, and the
     # thing the rest of the plan hangs on: projects on this cluster default
     # to openshift.io/node-selector massopen.cloud/general-purpose=true
