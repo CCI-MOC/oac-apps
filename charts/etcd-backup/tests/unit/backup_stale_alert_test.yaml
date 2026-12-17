@@ -1,0 +1,29 @@
+suite: etcd backup stale alert
+templates:
+  - templates/backup-stale-alert.yaml
+
+tests:
+  - it: should render nothing when disabled
+    set:
+      staleAlert:
+        enabled: false
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  # Thanos Ruler alerts get no cluster of their own; without managed_cluster
+  # Slack shows no cluster at all.
+  - it: should keep managed_cluster through every aggregation
+    asserts:
+      - equal:
+          path: spec.groups[0].rules[0].alert
+          value: EtcdBackupStale
+      - notMatchRegex:
+          path: spec.groups[0].rules[0].expr
+          pattern: 'by \(cronjob\)|on \(cronjob\)'
+      - matchRegex:
+          path: spec.groups[0].rules[0].expr
+          pattern: '(?s)(max by \(managed_cluster, cronjob\).*){4}'
+      - matchRegex:
+          path: spec.groups[0].rules[0].expr
+          pattern: 'unless on \(managed_cluster, cronjob\)'
