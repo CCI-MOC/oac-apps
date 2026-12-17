@@ -6,15 +6,41 @@
 # network.vlan puts the proxy on its own br-s3 bridge there, so
 # backend.address is the realm's S3 interface, not its NFS data VIP.
 #
-# TODO: add backend.cacert once the realm has been created and its S3
-# certificate issued (the s3-cert, not the NFS realm-cert). It MUST be
-# CA-marked: the realm playbook's default cert is CA:FALSE, and with that
-# S3 returns 503 and NFS handshakes fail. Until it is set, verify: true
-# leaves HAProxy checking the backend against the system trust store,
-# which a self-signed realm cert fails.
+# backend.cacert is the realm's s3-cert, CN=10.9.21.10 with CA:TRUE --
+# the FlashBlade's own generated cert is a CA:FALSE leaf, which OpenSSL
+# will not accept as a trust anchor, so this one was issued separately.
+# It is also in Secrets Manager as cluster/se-prod-workload0/s3-tls-ca.
+# Expires 2028-12-16.
 backend:
   address: 10.9.21.10
   verify: true
+  cacert: |
+    -----BEGIN CERTIFICATE-----
+    MIIEYjCCAsqgAwIBAgIUPm7BoqW84YBlr9STtHBpD69MX4cwDQYJKoZIhvcNAQEL
+    BQAwFTETMBEGA1UEAwwKMTAuOS4yMS4xMDAeFw0yNjEyMTcxOTM4NDZaFw0yODEy
+    MTYxOTM4NDZaMBUxEzARBgNVBAMMCjEwLjkuMjEuMTAwggGiMA0GCSqGSIb3DQEB
+    AQUAA4IBjwAwggGKAoIBgQDiiIQM2efHpk0uHdB22Ehjptk8S4pfKIMszxDKfgQI
+    k4HgezPktnrvDu2XGqJpfxw78boGf7xLJDrUa3OxcZ1AUI8J94X0l9/7LzeIWmZ3
+    HlIRkd+WvzlTN69F9OCbyKLzDNREgREUz547CK/oZEGq1eFTZBHSJ9PrUF0tBDgd
+    77F7DdM1De18GBGBlHKtLzKKYAX5muLISbycbkU3AqInvQ3Xypop3p3WI9a+BQjv
+    gGpL/g1pJO+DDVRNmrgkzTsZkgQ+cj0juci9JQYvwFmg+jUY2olMYdaPxYY/5yB1
+    LUKrx8mDMFVdd1Xkbd6Dy5P9ikR3Sw6zTdWIOkILXnR0L0mSFrqM+xB55ZOtwLaZ
+    SlPnBckQW7oEfyc5B2N17ZZ1RTA9aG3iU/W5/qpw/SghaSfY+z5ZIEe4HqaVuVCJ
+    FkOtiHbaW6LiZd6PfPtEep6AbOLwqrF/tgC2QUj5QTzK/JuJ1YSDHBRdjM2ruZZX
+    HuolQ8Sw+BjGxb9Mh7bqS20CAwEAAaOBqTCBpjAdBgNVHQ4EFgQU2smG7Q9JiXyp
+    CV2YGCS0Y9iA4NgwHwYDVR0jBBgwFoAU2smG7Q9JiXypCV2YGCS0Y9iA4NgwEgYD
+    VR0TAQH/BAgwBgEB/wIBADAOBgNVHQ8BAf8EBAMCAqQwEwYDVR0lBAwwCgYIKwYB
+    BQUHAwEwDwYDVR0RBAgwBocECgkVCjAaBgNVHR4BAf8EEDAOoAwwCocICgkVCv//
+    //8wDQYJKoZIhvcNAQELBQADggGBAIv4Av3I4nS/D9x9ShID+B/y49qmUaQJLb9y
+    2hjk+je2u2ZZxl0UultyrB2zCGU95KcTluVO4/UnxF8sf1jzAROxhkzECdNvvFyL
+    gfkN+zRCu0im8xfW3z1q7bWz6Vni/OFvIMTFfMpuunODpb0ncltxJlSejMwFC4BQ
+    Z0kUhy4Lb73jxUUMub9A4LjxVr/3zHUqC0n1y1/+rjfYtXJnUSa2wrDjHHOSsDSz
+    ZrbVG1aJwPbYYJXQ8mZ7PtB+Uwx36KdKnK54hACXnP9DfxR5jYMHGSO4ntZv+7R/
+    rDahrUkqBYb3VYTGrAvXBHiABV02I6YLpPJpXjT7xUYRMLZBbAEjMxuFSNTcYr9S
+    aNxvxBEbx4CquExFjPFaBFVdTyBasdTZpAghqlF01Vk15JqGWFnZpeWA3v0aCZ5x
+    2ymZmgtAPsuEdinlCCtlurdHH1OrFUVyIHcnLBnHiDDn9eJ+DwUcdHiAR99ZiJln
+    4M/0l7As6CZMYfBDezx0IzLLjmlqqA==
+    -----END CERTIFICATE-----
 
 certificate:
   dnsName: "s3.se-prod-workload0.se.massopen.cloud"
@@ -34,10 +60,10 @@ network:
   range:
     start: "10.9.21.131"
     end: "10.9.21.250"
-  # The FlashBlade management address, as on every other cluster.
-  # TODO: confirm the S3 VLAN's gateway routes to it; if it does not, drop
-  # this route -- HAProxy itself only talks to backend.address, which is
-  # on-link in the S3 subnet.
+  # The FlashBlade management address, as on every other cluster. Confirmed
+  # reachable on 443 from a pod on the realm's storage network; the nodes
+  # themselves route it out br-ex and cannot reach it, so the pod route is
+  # the only path.
   routes:
     - dst: 10.3.11.50/32
       gw: 10.9.21.1

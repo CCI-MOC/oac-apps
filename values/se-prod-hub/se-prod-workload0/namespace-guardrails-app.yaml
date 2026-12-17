@@ -27,7 +27,8 @@ guardrails:
       services: '5'
       services.nodeports: '0'
       services.loadbalancers: '0'
-  # TODO: confirm FlashBlade management IP reachable from this realm.
+  # 10.3.11.50:443 confirmed reachable from a pod on this realm's storage
+  # network, so the egress policy below is the path pure-cosi uses.
   portworx:
     ingress:
       hostNetworkPorts: [9443]
