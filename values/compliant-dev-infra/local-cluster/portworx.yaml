@@ -37,6 +37,8 @@ nodes:
     interface: ens5f1np1
   - name: moc-r4pcc06u03-n04
     interface: ens6f1np1
+  - name: moc-r4pcc06u19-n02
+    interface: ens5f1np1
 
 network:
   cidr: "10.9.7.0/24"
