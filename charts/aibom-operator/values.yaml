@@ -1,0 +1,28 @@
+# The AIBOM operator, from community-operators. It watches every namespace but
+# acts only on those holding an AIBOMWorkloadNamespace.
+#
+# Off by default; a cluster opts in through its values file.
+enabled: false
+
+namespace: aibom-operator
+operatorgroup:
+  # AllNamespaces mode: an empty spec.
+  targetNamespaces: false
+subscription:
+  channel: alpha
+  name: aibom-operator
+  source: community-operators
+  sourceNamespace: openshift-marketplace
+  # Manual would park every upgrade on an InstallPlan approval outside Git.
+  installPlanApproval: Automatic
+  # The operator takes its settings as env, in place of Helm values.
+  config:
+    env:
+      - name: AIBOM_REGISTRY_LABEL_LOOKUP
+        value: "false"
+
+# Namespaces to opt in, each getting one AIBOMWorkloadNamespace, e.g.
+#   workloadNamespaces:
+#     - name: my-team
+#       vllmMetrics: false   # on by default; false without the Prometheus Operator
+workloadNamespaces: []

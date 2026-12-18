@@ -1,0 +1,50 @@
+suite: AIBOM workload namespaces
+templates:
+  - templates/workloadnamespaces.yaml
+
+tests:
+  - it: renders nothing by default
+    set:
+      enabled: true
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: renders one opt-in per namespace, always named default
+    set:
+      enabled: true
+      workloadNamespaces:
+        - name: team-a
+          vllmMetrics: true
+        - name: team-b
+    asserts:
+      - hasDocuments:
+          count: 2
+      - isKind:
+          of: AIBOMWorkloadNamespace
+      - equal:
+          path: metadata.name
+          value: default
+      - equal:
+          path: metadata.annotations["argocd.argoproj.io/sync-wave"]
+          value: "1"
+      - equal:
+          path: metadata.annotations["argocd.argoproj.io/sync-options"]
+          value: SkipDryRunOnMissingResource=true
+
+  - it: defaults vllmMetrics on and keeps an explicit false
+    set:
+      enabled: true
+      workloadNamespaces:
+        - name: team-a
+          vllmMetrics: false
+        - name: team-b
+    asserts:
+      - equal:
+          path: spec.vllmMetrics
+          value: false
+        documentIndex: 0
+      - equal:
+          path: spec.vllmMetrics
+          value: true
+        documentIndex: 1
