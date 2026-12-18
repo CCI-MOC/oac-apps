@@ -1,0 +1,39 @@
+# Assisted by Claude Code
+{{- /*
+One quota per namespace. The CPU and memory values cover the largest test plus
+the builder that stays for a run. The storage values cover the claims in
+pvc.yaml plus one VM DataVolume. The 256 GPU quota is above the negative GPU
+test's impossible request, so that test still reaches the scheduler.
+*/}}
+{{- $quotas := dict
+  "uat-project" .Values.quota.project
+  "uat-peer" .Values.quota.peer
+  "uat-runner" .Values.quota.runner
+  "uat-admin" .Values.quota.admin
+  "uat-admin-runner" .Values.quota.adminRunner
+}}
+{{- range $namespace, $q := $quotas }}
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: uat-quota
+  namespace: {{ $namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  hard:
+    requests.cpu: {{ $q.requestsCpu | quote }}
+    requests.memory: {{ $q.requestsMemory | quote }}
+    limits.cpu: {{ $q.limitsCpu | quote }}
+    limits.memory: {{ $q.limitsMemory | quote }}
+    pods: {{ $q.pods | quote }}
+    requests.storage: {{ $q.requestsStorage | quote }}
+    persistentvolumeclaims: {{ $q.persistentVolumeClaims | quote }}
+    services: {{ $q.services | quote }}
+{{- if $q.gpus }}
+{{- range $.Values.quota.gpuResourceNames }}
+    requests.{{ . }}: {{ $q.gpus | quote }}
+{{- end }}
+{{- end }}
+{{- end }}

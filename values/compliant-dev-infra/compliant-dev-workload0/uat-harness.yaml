@@ -1,0 +1,8 @@
+# uat-harness on compliant-dev-workload0. The workers use vm-passthrough, so
+# they advertise the H100 device resource rather than nvidia.com/gpu. Cap both
+# names. The nvidia.com/gpu key is inert here and the device key is inert on
+# the container-mode clusters.
+quota:
+  gpuResourceNames:
+    - nvidia.com/gpu
+    - nvidia.com/GH100_H100_SXM5_80GB
