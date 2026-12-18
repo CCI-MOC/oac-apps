@@ -1,0 +1,12 @@
+# The cli image of the installed release, 4.22.14
+# (`oc adm release info --image-for=cli`). It only supplies bash and
+# coreutils, so an older release's image keeps working after an upgrade.
+image: quay.io/openshift-release-dev/ocp-v4.0-art-dev@sha256:3d64eeab58a903645291619362041d5e6c6ccbf45210f8a4fc1b8a818bc820bf
+storage:
+  # "" = the default StorageClass.
+  storageClassName: ""
+# Hosted clusters' etcd runs on this hub: back each one up.
+hostedClusters:
+  - name: oac-dev-workload0
+  - name: oac-dev-workload1
+  - name: oac-dev-workload2
