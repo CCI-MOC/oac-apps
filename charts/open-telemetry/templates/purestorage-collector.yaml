@@ -1,0 +1,107 @@
+{{- if .Values.enabled }}
+{{- if .Values.pureStorage.enabled }}
+apiVersion: opentelemetry.io/v1beta1
+kind: OpenTelemetryCollector
+metadata:
+  name: opentelemetry
+  namespace: {{ .Values.namespace }}
+spec:
+  mode: deployment
+  managementState: managed
+  {{- if .Values.storageNetwork.address }}
+  podAnnotations:
+    k8s.v1.cni.cncf.io/networks: storage-network
+  # The storage-network address is static: a rolling update would briefly
+  # run two pods holding it.
+  deploymentUpdateStrategy:
+    type: Recreate
+  {{- end }}
+  env:
+    - name: PURE_OTLP_TOKEN
+      valueFrom:
+        secretKeyRef:
+          name: otlp-token
+          key: token
+  observability:
+    metrics:
+      enableMetrics: false
+  config:
+    extensions:
+      bearertokenauth/pure:
+        token: "${env:PURE_OTLP_TOKEN}"
+      bearertokenauth/tempo:
+        filename: /var/run/secrets/kubernetes.io/serviceaccount/token
+    receivers:
+      {{- if .Values.receivers.otlp.enabled }}
+      otlp:
+        protocols:
+          {{- if .Values.receivers.otlp.protocols.grpc.enabled }}
+          grpc:
+            endpoint: 0.0.0.0:4317
+            auth:
+              authenticator: bearertokenauth/pure
+          {{- end }}
+          {{- if .Values.receivers.otlp.protocols.http.enabled }}
+          http:
+            endpoint: 0.0.0.0:4318
+            auth:
+              authenticator: bearertokenauth/pure
+          {{- end }}
+      {{- end }}
+    processors:
+      batch:
+        timeout: 5s
+        send_batch_max_size: 10000
+      memory_limiter:
+        check_interval: 1s
+        limit_percentage: 50
+        spike_limit_percentage: 30
+    exporters:
+      {{- if .Values.exporters.prometheus.enabled }}
+      prometheus:
+        endpoint: 0.0.0.0:8889
+        # The FlashBlade sends space and health metrics every 300s, which is
+        # also the 5m default here: a late push would drop the series between
+        # scrapes and leave gaps.
+        metric_expiration: 15m
+        add_metric_suffixes: false
+        resource_to_telemetry_conversion:
+          enabled: true
+      {{- end }}
+      {{- if .Values.exporters.otlp.enabled }}
+      otlp:
+        endpoint: tempo-opentelemetry-gateway.{{ .Values.namespace }}.svc.cluster.local:4317
+        tls:
+          ca_file: /var/run/secrets/kubernetes.io/serviceaccount/service-ca.crt
+        auth:
+          authenticator: bearertokenauth/pure
+        headers:
+          X-Scope-OrgID: "dev"
+      {{- end }}
+    service:
+      extensions:
+        - bearertokenauth/pure
+        - bearertokenauth/tempo
+      pipelines:
+        {{- if and .Values.receivers.otlp.enabled .Values.exporters.prometheus.enabled }}
+        metrics:
+          receivers:
+            - otlp
+          processors:
+            - memory_limiter
+            - batch
+          exporters:
+            - prometheus
+        {{- end }}
+      telemetry:
+        metrics:
+          readers:
+            {{- if .Values.exporters.prometheus.enabled }}
+            - pull:
+                exporter:
+                  prometheus:
+                    host: '0.0.0.0'
+                    port: 8888
+            {{- end }}
+{{- end }}
+{{- end }}

@@ -1,0 +1,14 @@
+enabled: true
+# The FlashBlade cannot reach the cluster's ingress, so it sends to the
+# collector over the storage network (VLAN 2310). Stop-gap.
+#
+# .15 is below the storage DHCP range (the nodes hold .23-.25) and the
+# whereabouts ranges (.130-.254).
+pureStorage:
+  enabled: true
+storageNetwork:
+  address: "10.9.0.15/24"
+  # The FlashBlade management address, as in portworx.yaml.
+  routes:
+    - dst: 10.3.11.50/32
+      gw: 10.9.0.1

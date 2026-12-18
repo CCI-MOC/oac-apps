@@ -1,0 +1,18 @@
+suite: open-telemetry
+templates:
+  - templates/opentelemetry-tempostack.yaml
+
+tests:
+
+  - it: does not include a TempoStack resource
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: includes a TempoStack resource
+    set:
+      enabled: true
+    asserts:
+      - containsDocument:
+          kind: TempoStack
+          apiVersion: tempo.grafana.com/v1alpha1

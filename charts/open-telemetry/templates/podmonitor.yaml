@@ -1,0 +1,23 @@
+{{- if .Values.enabled }}
+{{- if .Values.exporters.prometheus.enabled }}
+# User workload monitoring scrapes what the collector receives, from the
+# prometheus exporter. A PodMonitor because no Service exposes 8889; the
+# operator's NetworkPolicy already admits it.
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: opentelemetry-collector
+  namespace: {{ .Values.namespace }}
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/component: opentelemetry-collector
+      app.kubernetes.io/instance: {{ .Values.namespace }}.opentelemetry
+  podMetricsEndpoints:
+    - port: prometheus
+      # FlashBlade performance metrics update every 30s; the 300s space and
+      # health metrics are scraped more often than they change, which costs
+      # little.
+      interval: 30s
+{{- end }}
+{{- end }}
