@@ -15,9 +15,10 @@ reports:
     invoiceS3RemoteKey: b2-key/oac-invoicing-rw
     gpuNodeMap:
       moc-r4pcc02u30: NVIDIA-H100-80GB-HBM3
+      moc-r4pcc02u31: NVIDIA-H100-80GB-HBM3
+      moc-r4pcc04u04: NVIDIA-H100-80GB-HBM3
+      moc-r4pcc04u06: NVIDIA-H100-80GB-HBM3
       moc-r4pcc04u09: NVIDIA-H100-80GB-HBM3
       moc-r4pcc04u11: NVIDIA-H100-80GB-HBM3
       moc-r4pcc04u12: NVIDIA-H100-80GB-HBM3
       moc-r4pcc04u16: NVIDIA-H100-80GB-HBM3
-      moc-r8pac23u31: NVIDIA-A100-SXM4-40GB
-      moc-r8pac23u26: NVIDIA-A100-SXM4-40GB

@@ -1,4 +1,13 @@
 {{ range .Values.nodes }}
+{{- /* With vlan set, the storage network is tagged on a NIC that carries
+other traffic, so the policy adds a vlan<id> interface on that NIC and leaves
+the NIC itself alone: on the prod H100s the NIC is br-ex's port, and declaring
+it here could take it out of br-ex. The name is vlan<id> rather than
+<nic>.<id> to stay within the kernel's 15-character limit. */}}
+{{- $port := .interface }}
+{{- if .vlan }}
+{{- $port = printf "vlan%v" .vlan }}
+{{- end }}
 apiVersion: nmstate.io/v1
 kind: NodeNetworkConfigurationPolicy
 metadata:
@@ -6,6 +15,18 @@ metadata:
 spec:
   desiredState:
     interfaces:
+    {{- if .vlan }}
+    - name: {{ $port }}
+      type: vlan
+      state: up
+      vlan:
+        base-iface: {{ .interface }}
+        id: {{ .vlan }}
+      ipv4:
+        enabled: false
+      ipv6:
+        enabled: false
+    {{- else }}
     - ipv4:
         enabled: false
       ipv6:
@@ -13,12 +34,13 @@ spec:
       name: {{ .interface }}
       state: up
       type: ethernet
+    {{- end }}
     - bridge:
         options:
           stp:
             enabled: false
         port:
-        - name: {{ .interface }}
+        - name: {{ $port }}
       ipv4:
         dhcp: true
         enabled: true
