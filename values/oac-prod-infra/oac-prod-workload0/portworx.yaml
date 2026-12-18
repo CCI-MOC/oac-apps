@@ -9,18 +9,32 @@ nodes:
     interface: enp7s0f1np1
   - name: moc-r4pac10u29-s3
     interface: enp7s0f1np1
+  # The H100s carry storage tagged on their onboard port, which br-ex also
+  # uses, so the four 400G ports are free for RDMA.
   - name: moc-r4pcc02u30
-    interface: eno7np0
+    interface: eno2np0
+    vlan: 2313
+  - name: moc-r4pcc02u31
+    interface: eno2np0
+    vlan: 2313
+  - name: moc-r4pcc04u04
+    interface: eno2np0
+    vlan: 2313
+  - name: moc-r4pcc04u06
+    interface: eno2np0
+    vlan: 2313
   - name: moc-r4pcc04u09
-    interface: enp163s0np0
+    interface: eno2np0
+    vlan: 2313
   - name: moc-r4pcc04u11
-    interface: enp163s0np0
-  - name: moc-r8pac23u31
-    interface: ens1np0
+    interface: eno2np0
+    vlan: 2313
   - name: moc-r4pcc04u12
-    interface: enp163s0np0
+    interface: eno2np0
+    vlan: 2313
   - name: moc-r4pcc04u16
-    interface: enp163s0np0
+    interface: eno2np0
+    vlan: 2313
 
 network:
   cidr: "10.9.8.0/22"
