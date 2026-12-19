@@ -791,6 +791,19 @@ guardrails:
       services: '50'
       services.nodeports: '2'
       services.loadbalancers: '2'
+  observability-analytics:
+    # No pods at all (counted 2026-12-19): multicluster-observability-addon
+    # created the namespace on 2026-12-11 and has put nothing in it, so a
+    # default-deny both ways denies nothing that exists.
+    ingress: {}
+    egress: {}
+    quota:
+      pods: '10'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '5'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
   object-storage-proxy:
     # Measured with ACS's policy generator 2026-11-27, because this one is
     # not enumerable: it is the FlashBlade's S3 endpoint and its clients are
@@ -1067,72 +1080,5 @@ guardrails:
       persistentvolumeclaims: '6'
       requests.storage: 200Gi
       services: '15'
-      services.nodeports: '0'
-      services.loadbalancers: '0'
-  # Trusted Artifact Signer, the signing half of RHADS. Same method and date
-  # as quay above, and likewise absent from the 2026-11-27 inventory: four
-  # Routes, no webhook or aggregated API, and no cross-namespace caller in
-  # any pass.
-  trusted-artifact-signer:
-    ingress:
-      sameNamespace: true
-      # Four Routes, resolved to POD ports: console-ui and tuf on 8080,
-      # rekor-server on 3000, fulcio-server on 5555.
-      #
-      # Tekton Chains signs through those hostnames rather than through the
-      # Services (TektonConfig chain.signers.x509.fulcio.address, .tuf.mirror
-      # .url and transparency.url), so a signer's traffic arrives from the
-      # router like any other client's and needs no rule of its own. One
-      # pointed at the ClusterIPs instead would be denied here, which is the
-      # right place to find that out.
-      routerPorts: [3000, 5555, 8080]
-      # No monitoringPorts. Fulcio and Rekor expose 2112, CTlog 6963 and the
-      # Trillian pair 8090, but the operator ships no ServiceMonitor and
-      # nothing scrapes them today.
-    # Among themselves (Rekor to Redis and Trillian, Trillian to MySQL,
-    # the console to TUF), the API server and DNS.
-    egress:
-      apiAndDns: true
-      sameNamespace: true
-    extraPolicies:
-      # The RHTAS operator, in openshift-operators, fetches each service's
-      # trust material over its ClusterIP: Fulcio's /api/v2/trustBundle on
-      # 5555 and Rekor's /api/v1/log/publicKey on 3000. Without this the
-      # fetch times out, TrustMaterialAvailable goes False, and Securesign
-      # and Tuf stay not Ready. It went unseen because the operator fetches
-      # only when it reconciles, so no sampling pass caught it; it broke on
-      # 2026-12-04, when the default-deny above landed (oac-apps#348).
-      - name: allow-ingress-rhtas-operator
-        spec:
-          podSelector: {}
-          policyTypes: [Ingress]
-          ingress:
-            - from:
-                - namespaceSelector:
-                    matchLabels:
-                      kubernetes.io/metadata.name: openshift-operators
-                  podSelector:
-                    matchLabels:
-                      app.kubernetes.io/name: rhtas-operator
-              ports:
-                - {port: 3000, protocol: TCP}
-                - {port: 5555, protocol: TCP}
-      # Fulcio verifies each signer's OIDC token against the issuer's public
-      # keys, which this hub serves from S3 (oac-clusters-oidc, us-east-1).
-      - name: allow-egress-fulcio-oidc
-        spec:
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/component: fulcio
-          policyTypes: [Egress]
-          egress:
-            - ports:
-                - {protocol: TCP, port: 443}
-    # Rekor's log and Trillian's MySQL at 5Gi each, the TUF root at 100Mi.
-    quota:
-      pods: '25'
-      persistentvolumeclaims: '5'
-      requests.storage: 20Gi
-      services: '20'
       services.nodeports: '0'
       services.loadbalancers: '0'
