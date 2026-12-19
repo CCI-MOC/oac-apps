@@ -117,9 +117,8 @@ projects: []
 defaultGrafana:
   # -- The Grafana image. This chart deploys Grafana itself and sets it up from
   # files at startup, so any image with Grafana's usual paths works. This is
-  # the one the grafana-operator used to run. A compliant cluster sets the
-  # UBI image with RHEL's Grafana package instead (FIPS crypto through RHEL's
-  # OpenSSL).
+  # the one the grafana-operator used to run. A compliant cluster sets
+  # the Grafana image ACM ships instead (FIPS crypto through RHEL's OpenSSL).
   # @section -- Default grafana
   image: docker.io/grafana/grafana:11.3.0
   # -- The image the console itself uses for authenticating routes. Matches the

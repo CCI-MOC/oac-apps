@@ -30,6 +30,21 @@
 # `nodeSelector: ""` to opt that one project out of the default.
 #
 # OpenShift merges this into pods created after the annotation is set, so it
-# moves nothing already running. No project on this cluster is created by
-# this chart today, so it changes nothing until one is.
+# moves nothing already running. The default project below is the only one
+# this chart creates here today.
 defaultNodeSelector: "massopen.cloud/general-purpose=true"
+
+# The default project, with a Grafana. The Grafana reads this project's own
+# metrics through Thanos's tenancy port (project-default only), as a Viewer,
+# behind the OpenShift login. Anyone who can view the project can open it.
+# It takes the node selector above, so it runs on the general-purpose node.
+#
+# No requester: this is not a tenant's project, so there is nobody to name.
+projects:
+  - name: default
+    description: "Default project, with a Grafana for its metrics."
+    groups:
+      - name: open-accelerator-admins
+        role: view
+    grafana:
+      enabled: true
