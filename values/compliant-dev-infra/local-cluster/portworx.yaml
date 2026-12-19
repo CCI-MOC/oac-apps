@@ -2,6 +2,8 @@
 # create a lock file in this read-only directory, which prevents Thanos from
 # starting.
 portworx:
+  # Also pure-fb-nfsv4-retain, for the etcd backups' volumes.
+  retain_storage_class: true
   snapshot_directory: "false"
   # A compliant hub: NFS over TLS only, so this class is TLS and stays the
   # default. tlshd runs on every node (the nfs-tls chart). TLS also picks the

@@ -1,0 +1,31 @@
+{{- if .Values.portworx.retain_storage_class }}
+{{- /* The same class as pure-fb-nfsv4 with reclaimPolicy Retain, for volumes
+whose data must outlive their claim: the etcd backups, whose claim is
+recreated whenever their Application moves or is deleted. With the default
+class's Delete the volume goes with it, unless someone patched the PV first.
+Not the default class and not shown in the RHOAI dashboard. */}}
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+    argocd.argoproj.io/sync-options: Replace=true,Force=true
+  labels:
+    operator.libopenstorage.org/managed-by: portworx
+  name: pure-fb-nfsv4-retain
+allowVolumeExpansion: true
+mountOptions:
+  - nfsvers=4.1
+  - tcp
+{{- if .Values.portworx.tls }}
+  - xprtsec=tls
+{{- end }}
+parameters:
+  backend: pure_file
+  pure_nfs_server: {{ .Values.portworx.nfs_server }}
+  pure_nfs_policy: {{ ternary .Values.portworx.nfs_tls_policy .Values.portworx.nfs_policy (.Values.portworx.tls | default false) }}
+  pure_fb_snapshot_directory_enabled: {{ .Values.portworx.snapshot_directory | quote }}
+provisioner: pxd.portworx.com
+reclaimPolicy: Retain
+volumeBindingMode: Immediate
+{{- end }}
