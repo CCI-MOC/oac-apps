@@ -2,15 +2,21 @@
 # clusters), unless a cluster's own file overrides it.
 defaultGrafana:
   # The chart's default is docker.io/grafana/grafana, which is not a FIPS
-  # build and is not an allowed registry on a compliant cluster. Red Hat's
-  # own grafana RPM in a UBI 9 image is: Red Hat builds and patches it
-  # against RHEL's OpenSSL, so Go's crypto goes through the FIPS provider
-  # on a FIPS-mode node (MOC-issues #742, compliance/GRAFANA-FIPS-IMAGE.md
-  # in EldritchJS/oac-eldritch-things).
+  # build and is not an allowed registry on a compliant cluster. Use the
+  # Grafana that ACM already ships on the hub: Red Hat builds it with its Go
+  # toolchain against RHEL's OpenSSL, and the process loads the OpenSSL FIPS
+  # provider on a FIPS-mode node (MOC-issues #898; tried on
+  # compliant-dev-workload0 on 2026-12-11 with the chart unchanged).
   #
-  # Built by CCI-MOC/grafana-fips, pinned by digest. ghcr.io/cci-moc is
-  # already in these clusters' allowed registries. The image holds RHEL
-  # packages installed with MOC's subscription and is public for now;
-  # requiring authentication to pull it is an accepted, recorded exception
-  # (MOC-issues #780), as for tlshd.
-  image: ghcr.io/cci-moc/grafana-fips@sha256:12f564f544e9ee3f58bc1ce92514f0a56dac34bbfbe51246b22d669c68073bc8
+  # registry.redhat.io is already allowed and the pull secret is cluster
+  # wide, so there is no image of our own to build, host or except from the
+  # public-image rule (#780), and updates come from Red Hat.
+  #
+  # Pinned by digest to the build tried on compliant-dev-workload0 on
+  # 2026-12-11, Grafana 12.4.0 (ACM 2.17.5's). It does not follow ACM by
+  # itself: the hub's ACM, 5.0.1, now runs Grafana 13.1.7, which loads RHEL's
+  # OpenSSL FIPS provider the same way but has not been tried with this
+  # chart. To move, read the digest from the hub's
+  # open-cluster-management-observability grafana pod, try it on
+  # workload0, and look at the Project overview dashboard.
+  image: registry.redhat.io/rhacm2/acm-grafana-rhel9@sha256:02078c60a57b22a932435dd4027139140a78936bbe9fbb3fdb0f3fccde663f4e
