@@ -7,8 +7,7 @@ tlshd, the handshake daemon for NFS over TLS to Pure FlashBlade
 NFS over TLS (RFC 9289) for Portworx-provisioned FlashBlade volumes.
 The kernel does the TLS record layer; tlshd answers its handshake upcall.
 Without tlshd on a node, mounts with xprtsec=tls fail there with
-"mount.nfs: No such process". Background:
-https://github.com/EldritchJS/oac-eldritch-things/blob/main/compliance/NFS-TLS.md
+"mount.nfs: No such process".
 Adapted from https://github.com/larsks/tlshd (branch rhel9.6).
 This chart only runs tlshd. Volumes get TLS from the Portworx chart:
 portworx.tls: true sets xprtsec=tls and the TLS export policy together
