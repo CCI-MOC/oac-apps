@@ -73,6 +73,11 @@ portworx:
   # -- as today. quoted, a bare bool renders empty
   # @section -- Portworx
   snapshot_directory: "true"
+  # -- Also create pure-fb-nfsv4-retain: the same class with reclaimPolicy
+  # Retain, for volumes that must outlive their claim (the etcd backups).
+  # It is not the default class.
+  # @section -- Portworx
+  retain_storage_class: false
 
   # -- What the RHOAI dashboard shows for this storage class.
   # @default -- See the individual settings below.

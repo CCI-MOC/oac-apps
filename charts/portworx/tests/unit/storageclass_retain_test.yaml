@@ -1,0 +1,38 @@
+suite: Retain StorageClass
+templates:
+  - templates/storageclass-retain.yaml
+tests:
+  - it: should render nothing by default
+    asserts:
+      - hasDocuments:
+          count: 0
+  - it: should be the Pure file class with reclaimPolicy Retain when asked
+    set:
+      portworx:
+        retain_storage_class: true
+    asserts:
+      - isKind:
+          of: StorageClass
+      - equal:
+          path: metadata.name
+          value: pure-fb-nfsv4-retain
+      - equal:
+          path: reclaimPolicy
+          value: Retain
+      - equal:
+          path: provisioner
+          value: pxd.portworx.com
+      - notExists:
+          path: metadata.annotations["storageclass.kubernetes.io/is-default-class"]
+  - it: should take the TLS policy and mount option when portworx.tls is set
+    set:
+      portworx:
+        retain_storage_class: true
+        tls: true
+    asserts:
+      - equal:
+          path: parameters.pure_nfs_policy
+          value: export-policy-tls
+      - contains:
+          path: mountOptions
+          content: xprtsec=tls

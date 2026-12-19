@@ -1,4 +1,6 @@
 portworx:
+  # Also pure-fb-nfsv4-retain, for the etcd backups' volumes.
+  retain_storage_class: true
   snapshot_directory: "false"
   tls: true
 
