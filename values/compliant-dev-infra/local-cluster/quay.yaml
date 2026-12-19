@@ -36,3 +36,26 @@ registry:
   # endpoint once any user exists, so turning it back on does nothing
   # unless the database is reset.
   featureUserInitialize: false
+
+  # The operator leaves its two databases without requests and limits. Sized
+  # from their peaks over the 7 days to 2026-12-19 (max working set; max 5m
+  # CPU rate): Quay's database 121 MiB and 48 millicores, Clair's 955 MiB and
+  # 1.5 cores (indexing bursts). Memory limits are 3-8x the peak and a
+  # database that hits one is killed, so they are generous; CPU requests are
+  # near the steady use.
+  overrides:
+    postgres:
+      resources:
+        requests: {cpu: 50m, memory: 256Mi}
+        limits: {cpu: "1", memory: 1Gi}
+    clairpostgres:
+      resources:
+        requests: {cpu: 250m, memory: 1Gi}
+        limits: {cpu: "2", memory: 3Gi}
+
+# The operator itself, 114 MiB and 16 millicores at its peak.
+subscription:
+  config:
+    resources:
+      requests: {cpu: 20m, memory: 192Mi}
+      limits: {cpu: 500m, memory: 512Mi}

@@ -1,0 +1,24 @@
+suite: Component overrides for the Quay registry
+templates:
+  - templates/quayregistry.yaml
+set:
+  enabled: true
+tests:
+  - it: should leave components without overrides as they were
+    asserts:
+      - notExists:
+          path: spec.components[0].overrides
+  - it: should put an override on the component it is keyed to
+    set:
+      registry:
+        overrides:
+          postgres:
+            resources:
+              requests: {cpu: 50m, memory: 256Mi}
+              limits: {cpu: "1", memory: 1Gi}
+    asserts:
+      - equal:
+          path: spec.components[?(@.kind == 'postgres')].overrides.resources.limits.memory
+          value: 1Gi
+      - notExists:
+          path: spec.components[?(@.kind == 'redis')].overrides
