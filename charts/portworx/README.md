@@ -39,6 +39,7 @@ Install Portworx CSI driver on OpenShift
 | portworx.tls | bool | `false` | NFS over TLS (RFC 9289): adds xprtsec=tls to the mount options and uses nfs_tls_policy, the realm's TLS export policy, in place of nfs_policy. For compliant clusters. Run tlshd on every node that mounts storage, or every mount fails. Do not mix TLS and cleartext volumes on one cluster: a node with a cleartext mount to the FlashBlade reuses that session for later TLS mounts, and they fail. |
 | portworx.nfs_tls_policy | string | `"export-policy-tls"` | FlashBlade export policy used when `portworx.tls` is true; replaces `nfs_policy`. |
 | portworx.snapshot_directory | string | `"true"` | as today. quoted, a bare bool renders empty |
+| portworx.retain_storage_class | bool | `false` | Also create pure-fb-nfsv4-retain: the same class with reclaimPolicy Retain, for volumes that must outlive their claim (the etcd backups). It is not the default class. |
 | portworx.dashboard | object | See the individual settings below. | What the RHOAI dashboard shows for this storage class. |
 | portworx.dashboard.display_name | string | `"pure-fb-nfsv4"` | StorageClass display name shown in the RHOAI dashboard (opendatahub.io/sc-config annotation). |
 | portworx.dashboard.last_modified | string | `"2026-09-17T00:00:00Z"` | Dashboard `lastModified` timestamp for the StorageClass, used by RHOAI to notice configuration changes. |

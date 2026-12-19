@@ -2,6 +2,8 @@
 # create a lock file in this read-only directory, which prevents Thanos from
 # starting. Same as #136 did for the dev hub.
 portworx:
+  # Also pure-fb-nfsv4-retain, for the etcd backups' volumes.
+  retain_storage_class: true
   snapshot_directory: "false"
 
 externalSecret:
