@@ -28,6 +28,11 @@ spec:
           - component: acm-observability
           - component: cluster-observability-operator
           - component: cluster-version
+          # Nightly etcd backups of the hub and its hosted clusters. Every hub
+          # needs them, compliant or not, so they are not behind the
+          # compliance marker. Set image (and hostedClusters) in the hub's
+          # values: the chart will not render without an image.
+          - component: etcd-backup
           - component: object-storage-proxy
           - component: dns-operator-config
           - component: moc-metrics-collector

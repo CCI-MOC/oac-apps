@@ -32,7 +32,11 @@ tests:
             component: file-integrity
       - lengthEqual:
           path: spec.generators[0].matrix.generators[1].list.elements
-          count: 13
+          count: 12
+      - notContains:
+          path: spec.generators[0].matrix.generators[1].list.elements
+          content:
+            component: etcd-backup
       - contains:
           path: spec.generators[0].matrix.generators[1].list.elements
           content:

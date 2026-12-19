@@ -2,11 +2,12 @@
 
 # etcd-backup
 
-Nightly etcd backup of a standalone cluster (the hub) to a PVC
+Nightly etcd backup of a hub and its hosted clusters to PVCs
 
-Nightly etcd backup (800-53 CP-9) for a cluster with its own control plane
-nodes: the hub. It does NOT back up hosted clusters; their etcd runs as
-pods in the hub's HCP namespaces and needs its own method.
+Nightly etcd backup (800-53 CP-9) for a hub: its own etcd, and the etcd of
+each hosted cluster it runs (`hostedClusters`). A hosted cluster's etcd runs
+as pods in the hub's HCP namespace, so its backup is a CronJob that execs
+into a ready etcd pod through the API server, with its own volume.
 A backup contains the etcd encryption key (static_kuberesources includes
 encryption-config), so it can decrypt every Secret in it. The volume is
 Secret-grade: nothing else in the namespace, files 0600 root.
@@ -36,7 +37,7 @@ AutomatedEtcdBackup feature gate (TechPreviewNoUpgrade) on 4.22.
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
-| storage | object | See the individual settings below. | ~170 MB per backup x 14 retained = ~2.4 GB. 10Gi leaves room for etcd to grow several-fold.  The volume is provisioned dynamically, so its name on the storage is generated (on Portworx FlashBlade, px_<cluster id>-pvc-<claim uid>) and only the cluster knows it. To find the backups when the cluster is gone, do this once after the first sync, and again if the claim is ever recreated:  1. Keep the volume when the claim goes (StorageClass default is Delete):      PV=$(oc get pvc etcd-backup -n etcd-backup -o jsonpath='{.spec.volumeName}')      oc patch pv "$PV" -p '{"spec":{"persistentVolumeReclaimPolicy":"Retain"}}' 2. Look up its name on the FlashBlade (Portworx keeps it in a PureVolume    named after the PV's volume handle):      VH=$(oc get pv "$PV" -o jsonpath='{.spec.csi.volumeHandle}')      oc get purevolume "$VH" -n portworx -o jsonpath='{.spec.volumeName}' 3. Record that name off the cluster, in AWS Secrets Manager as    cluster/<hub>/etcd-backup-volume. |
+| storage | object | See the individual settings below. | ~170 MB per backup x 14 retained = ~2.4 GB. 10Gi leaves room for etcd to grow several-fold.  The volume is provisioned dynamically, so its name on the storage is generated (on Portworx FlashBlade, px_<cluster id>-pvc-<claim uid>) and only the cluster knows it. To find the backups when the cluster is gone, do this once after the first sync, and again if the claim is ever recreated:  1. Keep the volume when the claim goes. Set storageClassName to a class    with reclaimPolicy Retain (the portworx chart's pure-fb-nfsv4-retain,    from retain_storage_class) before the claim is created, and there is    nothing to do. A claim made on the default class (Delete) needs its    volume patched:      PV=$(oc get pvc etcd-backup -n etcd-backup -o jsonpath='{.spec.volumeName}')      oc patch pv "$PV" -p '{"spec":{"persistentVolumeReclaimPolicy":"Retain"}}'    A claim's class cannot be changed in place; to move one, recreate it. 2. Look up its name on the FlashBlade (Portworx keeps it in a PureVolume    named after the PV's volume handle):      VH=$(oc get pv "$PV" -o jsonpath='{.spec.csi.volumeHandle}')      oc get purevolume "$VH" -n portworx -o jsonpath='{.spec.volumeName}' 3. Record that name off the cluster, in AWS Secrets Manager as    cluster/<hub>/etcd-backup-volume. |
 | storage.storageClassName | string | `""` | StorageClass used for storage persistent storage. |
 | storage.size | string | `"10Gi"` | Requested storage size for storage. |
 

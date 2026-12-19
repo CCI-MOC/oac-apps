@@ -1,0 +1,11 @@
+# The cli image of the installed release, 4.22.22
+# (`oc adm release info --image-for=cli`). It only supplies bash and
+# coreutils, so an older release's image keeps working after an upgrade.
+image: quay.io/openshift-release-dev/ocp-v4.0-art-dev@sha256:dd774d7a11bb59a6500e5f24130cb3fe8e2fa6f15c85b9a44d52e1635b015699
+storage:
+  # Keeps the volume when the claim goes (Retain). The class comes from the
+  # portworx chart (retain_storage_class), so it must exist before the claim.
+  storageClassName: pure-fb-nfsv4-retain
+# Hosted clusters' etcd runs on this hub: back each one up.
+hostedClusters:
+  - name: bu-ist-demo-workload0

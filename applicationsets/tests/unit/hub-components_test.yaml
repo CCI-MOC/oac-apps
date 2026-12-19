@@ -104,3 +104,13 @@ tests:
           content:
             name: clusterName
             value: oac-dev-infra
+
+  # Every hub needs etcd backups, not only the compliant ones.
+  - it: should back up etcd on every hub, without the compliance marker
+    set:
+      hubName: oac-prod-infra
+    asserts:
+      - contains:
+          path: spec.generators[0].list.elements
+          content:
+            component: etcd-backup
