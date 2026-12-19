@@ -239,3 +239,11 @@ registry:
     # with a ServiceMonitor of our own.
     # @section -- Registry
     monitoring: false
+
+  # -- Overrides for individual operator-managed components, keyed as in
+  # components. Each value is that QuayRegistry component's overrides:
+  # resources, replicas and so on. The operator leaves its two databases
+  # without requests and limits, which fails the compliance rule
+  # resource-requests-limits-in-deployment.
+  # @section -- Registry
+  overrides: {}
