@@ -2,10 +2,9 @@
 # hub's Central. The cluster's own values/se-prod-hub/<cluster>/rhacs.yaml
 # sets its name.
 #
-# The init bundle is a credential. It is generated in the hub's Central for
-# each cluster and applied to the cluster's stackrox namespace by hand,
-# never committed (as for the hub, compliance/manifests/05-* in
-# EldritchJS/oac-eldritch-things).
+# The init bundle is a credential. bootstrap/setup-acs.sh generates it in the
+# hub's Central for each cluster and applies it to the cluster's stackrox
+# namespace; it is never committed.
 securedCluster:
   enabled: true
   centralEndpoint: central-stackrox.apps.hub.se.massopen.cloud:443
