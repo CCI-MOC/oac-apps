@@ -35,8 +35,6 @@ imageConfig:
     - quay.io/prometheus/pushgateway
     # Portworx CSI driver and attacher.
     - docker.io/portworx
-    # object-storage-proxy (docker.io/haproxy).
-    - docker.io/library/haproxy
     # pure-cosi driver and tlshd (nfs-tls).
     - ghcr.io/cci-moc
     # COSI controller, from the upstream pure-cosi manifests: a staging
