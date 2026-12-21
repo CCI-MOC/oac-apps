@@ -56,7 +56,7 @@ nodePools:
       massopen.cloud/cluster: oac-prod-workload0
       openstack/resource-class: fc830
   - name: gpu
-    replicas: 0
+    replicas: 8
     nodeDrainTimeout: 5m
     agentLabelSelector:
       massopen.cloud/cluster: oac-prod-workload0
