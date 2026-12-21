@@ -254,6 +254,14 @@ rootDiskEncryption: {}
 #           mode: 0600
 #           contents: |
 #             ...
+# A pool may also set `nodeDrainTimeout` (an Agent pool too, not just
+# KubeVirt below): how long NodePool waits for a node to drain before
+# deleting it anyway. Defaults to 0s, which to Cluster API means no
+# timeout -- wait forever. A node that has gone unreachable (and so never
+# finishes evicting its pods on its own) can then block that node's, and
+# any later replacement's, deletion indefinitely; set an explicit value
+# such as 5m on a pool expected to hit this.
+#
 # A pool may also set `kubeletConfig`: KubeletConfig.spec.kubeletConfig
 # fields for its nodes, for example
 #   kubeletConfig:

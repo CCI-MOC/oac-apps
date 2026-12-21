@@ -98,6 +98,31 @@ tests:
           path: spec.management.upgradeType
           value: Replace
 
+  - it: should default nodeDrainTimeout to 0s on an Agent pool
+    set:
+      nodePools:
+        - name: compute
+          replicas: 3
+          agentLabelSelector:
+            role: worker
+    asserts:
+      - equal:
+          path: spec.nodeDrainTimeout
+          value: 0s
+
+  - it: should honor a per-pool nodeDrainTimeout override on an Agent pool
+    set:
+      nodePools:
+        - name: gpu
+          replicas: 2
+          nodeDrainTimeout: 5m
+          agentLabelSelector:
+            role: gpu
+    asserts:
+      - equal:
+          path: spec.nodeDrainTimeout
+          value: 5m
+
   - it: should omit spec.config by default
     set:
       nodePools:
