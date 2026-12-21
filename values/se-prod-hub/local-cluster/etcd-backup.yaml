@@ -2,7 +2,10 @@
 # (`oc adm release info --image-for=cli`)
 image: quay.io/openshift-release-dev/ocp-v4.0-art-dev@sha256:dd774d7a11bb59a6500e5f24130cb3fe8e2fa6f15c85b9a44d52e1635b015699
 storage:
-  storageClassName: ""
+  # Not the default class: these volumes have to outlive their claim, which
+  # is recreated whenever the Application moves or is deleted. On
+  # pure-fb-nfsv4 the volume goes with the claim.
+  storageClassName: pure-fb-nfsv4-retain
 # add hosted clusters as they arrive
 hostedClusters:
   - name: se-staging-workload0
