@@ -5,8 +5,12 @@ systemUseNotice:
     SE-PROD-WORKLOAD0
     This is a production workload cluster on se-prod-hub. Use is
     limited to authorized users.
+# Image registries come from the hub, in the HostedCluster's image config.
 imageConfig:
   enabled: false
+  # Without this the samples operator wants a bare quay.io on the hub's
+  # list and goes Degraded. Every sample is on registry.redhat.io.
+  samplesRegistry: registry.redhat.io
 
 olm:
   disableCopiedCSVs: true
