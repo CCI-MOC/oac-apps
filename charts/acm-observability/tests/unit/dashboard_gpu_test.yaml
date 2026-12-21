@@ -1,0 +1,65 @@
+suite: GPU dashboard
+templates:
+  - templates/dashboard-gpu.yaml
+
+tests:
+  - it: should render the dashboard ConfigMap on the hub by default
+    asserts:
+      - isKind:
+          of: ConfigMap
+      - equal:
+          path: metadata.name
+          value: grafana-dashboard-gpu-reserved-vs-computed
+      - equal:
+          path: metadata.namespace
+          value: open-cluster-management-observability
+      # MCO loads dashboards by this label.
+      - equal:
+          path: metadata.labels["grafana-custom-dashboard"]
+          value: "true"
+
+  - it: should render nothing when disabled
+    set:
+      gpuDashboard.enabled: false
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: should carry the dashboard under its file name
+    asserts:
+      - matchRegex:
+          path: data["gpu-reserved-vs-computed.json"]
+          pattern: '"uid": *"gpu-reserved-vs-computed"'
+
+  # dcgm-exporter 4.9.0 names (MOC-issues #866).
+  - it: should use the DCGM names of exporter 4.9.0
+    asserts:
+      - matchRegex:
+          path: data["gpu-reserved-vs-computed.json"]
+          pattern: 'DCGM_FI_DEV_GPU_UTIL_RATIO'
+      - matchRegex:
+          path: data["gpu-reserved-vs-computed.json"]
+          pattern: 'DCGM_FI_DEV_FB_USED_BYTES'
+      - notMatchRegex:
+          path: data["gpu-reserved-vs-computed.json"]
+          pattern: 'DCGM_FI_DEV_GPU_UTIL[^_]'
+
+  # kube_pod_resource_request never reaches the OAC hubs.
+  - it: should count reservations from kube-state-metrics
+    asserts:
+      - matchRegex:
+          path: data["gpu-reserved-vs-computed.json"]
+          pattern: 'kube_pod_container_resource_requests\{[^}]*resource=~\\"nvidia_com_'
+      - notMatchRegex:
+          path: data["gpu-reserved-vs-computed.json"]
+          pattern: 'kube_pod_resource_request\{'
+
+  # Our retentionConfig, not NERC's.
+  - it: should not link to NERC
+    asserts:
+      - notMatchRegex:
+          path: data["gpu-reserved-vs-computed.json"]
+          pattern: 'mghpcc|OCP-on-NERC'
+      - matchRegex:
+          path: data["gpu-reserved-vs-computed.json"]
+          pattern: 'CCI-MOC/oac-apps/blob/main/charts/acm-observability/templates/multiclusterobservability.yaml'

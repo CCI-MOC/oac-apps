@@ -100,6 +100,14 @@ hardwareDashboard:
   # @section -- Dashboards
   enabled: true
 
+# -- GPU hours in the MCO Grafana, port of NERC's gpu-trio-v9.
+# @default -- See the individual settings below.
+# @section -- Dashboards
+gpuDashboard:
+  # -- Whether to deploy the GPU dashboard.
+  # @section -- Dashboards
+  enabled: true
+
 # -- Slack receivers for the ACM Alertmanager. Opt-in: default receiver drops all alerts.
 # alerts1 = broad, alerts2 = filtered subset, to compare routing during test phase.
 # alerts4 = catch-all for alerts that match no route.
