@@ -99,7 +99,7 @@ spec:
   {{- end }}
   {{- if eq $platformType "Agent" }}
   arch: {{ .arch | default "amd64" }}
-  nodeDrainTimeout: 0s
+  nodeDrainTimeout: {{ .nodeDrainTimeout | default "0s" }}
   nodeVolumeDetachTimeout: 0s
   platform:
     agent:
