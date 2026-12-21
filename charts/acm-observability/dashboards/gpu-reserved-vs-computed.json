@@ -765,6 +765,111 @@
         "content": "# How to read the DCGM coverage table above\n\n**now**: the state at the end of the selected time range, this is the \"fix it\" view, and the only place where SILENT shows up reliably.\n**window avg**: percent of GPU node time inside the range without DCGM, this is the \"trust the numbers\" view.\n\nEvery window avg above 0 means attached, computed and the idle detector are a lower bound for this cluster, real usage was higher.\n\nThe avg only counts time where the cluster was reporting to the hub. If a cluster was silent for a part of the range, that time is not counted, check the now colum for that.\n\nThe color table below explains the states, it applys to the now column.\n\n| | 🟣 SILENT purple (-1) | 🔵 no GPU nodes blue (-2) | 🟢 OK green (0) | 🟠 N% orange (1-99) | 🔴 100% red |\n|---|---|---|---|---|---|\n| sends data to the hub | no, nothing at all | yes | yes | yes | yes |\n| has GPU nodes | unknown | no (no GPU label, no GPU capacity) | yes | yes | yes |\n| of these DCGM blind | unknown | nothing to measure | 0% | N% of the GPU nodes | all of them |\n| reserved tile | empty | shows 0, and that is correct: no GPU nodes means no scheduled GPU requests | works | works | works |\n| attached/computed | empty | empty, and thats correct | complete | count TOO LOW, usage on the blind nodes is missing | empty |\n| idle detector | no statement possible | not needed | reliable | carefull: blind nodes look like idle | useless, everything would look idle |\n| where to look | cluster off, network gone, or observability addon dead | nowhere, its simply a CPU only cluster | nowhere | DCGM exporter dead on single nodes | DCGM / GPU operator missing cluster wide |\n\nThe most important row is attached/computed: orange does not mean the numbers are brocken, it means too low. Only red and SILENT mean empty.",
         "mode": "markdown"
       }
+    },
+    {
+      "type": "table",
+      "title": "Lenovo: GPU hours per project",
+      "description": "First table for Lenovo (MOC-issues #420): GPU hours per cluster and namespace (project) over the selected range, same formulas as the three tiles at the top. Instant queries over $__range only read raw samples, so this table covers at most the last 90 days. Before 2026-11-19 the DCGM metrics had other names and are not counted.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 70,
+        "w": 24,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "instant": true,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (cluster, namespace) (sum_over_time(kube_pod_container_resource_requests{cluster=~\"$cluster\", namespace=~\"$namespace\", resource=~\"nvidia_com_.+\", node!=\"\"}[$__range])) * 300 / 3600"
+        },
+        {
+          "refId": "B",
+          "format": "table",
+          "instant": true,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (cluster, namespace) (label_replace(sum by (cluster, exported_namespace) (count_over_time(DCGM_FI_DEV_FB_USED_BYTES{cluster=~\"$cluster\", exported_namespace=~\"$namespace\", exported_pod!=\"\"}[$__range])), \"namespace\", \"$1\", \"exported_namespace\", \"(.*)\")) * 300 / 3600"
+        },
+        {
+          "refId": "C",
+          "format": "table",
+          "instant": true,
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (cluster, namespace) (label_replace(sum by (cluster, exported_namespace) (sum_over_time(DCGM_FI_DEV_GPU_UTIL_RATIO{cluster=~\"$cluster\", exported_namespace=~\"$namespace\", exported_pod!=\"\"}[$__range])), \"namespace\", \"$1\", \"exported_namespace\", \"(.*)\")) * 300 / 3600"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "Value #A": "reserved GPU-h",
+              "Value #B": "attached GPU-h",
+              "Value #C": "computed GPU-h"
+            },
+            "indexByName": {
+              "cluster": 0,
+              "namespace": 1,
+              "Value #A": 2,
+              "Value #B": 3,
+              "Value #C": 4
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "reserved GPU-h",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left"
+          },
+          "unit": "none",
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "footer": {
+          "show": true,
+          "reducer": [
+            "sum"
+          ],
+          "fields": "",
+          "countRows": false
+        }
+      }
     }
   ],
   "refresh": "1h",
