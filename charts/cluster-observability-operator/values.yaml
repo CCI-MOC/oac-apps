@@ -40,6 +40,11 @@ subscription:
   # -- Whether OLM installs operator upgrades automatically or waits for approval.
   # @section -- Installation
   installPlanApproval: Automatic
+  # -- Version OLM installs first, as a CSV name such as
+  # cluster-observability-operator.v1.5.6. Empty installs the channel head.
+  # It only matters on a fresh install; OLM ignores it afterwards.
+  # @section -- Installation
+  startingCSV: ""
 
 # -- The Monitoring UI plugin adds Observe > Dashboards (Perses) to the console.
 # Its resource name is not configurable: the CRD rejects anything but

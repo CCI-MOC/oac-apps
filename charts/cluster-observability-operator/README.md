@@ -20,6 +20,7 @@ Install the Cluster Observability Operator (COO)
 | subscription.name | string | `"cluster-observability-operator"` | Name of the operator Subscription. |
 | subscription.source | string | `"redhat-operators"` | OLM catalog source that provides the operator. |
 | subscription.sourceNamespace | string | `"openshift-marketplace"` | Namespace containing the OLM catalog source. |
+| subscription.startingCSV | string | `""` | Version OLM installs first, as a CSV name such as cluster-observability-operator.v1.5.6. Empty installs the channel head. It only matters on a fresh install; OLM ignores it afterwards. |
 | subscription.installPlanApproval | string | `"Automatic"` | Whether OLM installs operator upgrades automatically or waits for approval. |
 
 ### Ui plugin

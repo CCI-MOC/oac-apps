@@ -1,0 +1,10 @@
+# v1.5.7 of the operator crash-loops on FIPS hosts ("Host FIPS mode is
+# enabled, but the required GODEBUG=fips140 module is disabled") and its CSV
+# fails. The oac-dev clusters, which are not FIPS, run it fine. Stay on
+# v1.5.6, and ask before any upgrade: Manual approval stops OLM installing
+# a newer version on its own. Applies to this hub and its hosted clusters.
+# Remove this file when a fixed version is out and has been tried on a FIPS
+# cluster.
+subscription:
+  startingCSV: cluster-observability-operator.v1.5.6
+  installPlanApproval: Manual
