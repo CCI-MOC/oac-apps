@@ -40,6 +40,8 @@ Install NVIDIA GPU operator
 | clusterPolicy.dcgmExporter.serviceMonitor.enabled | bool | `true` | Whether service monitor is enabled. |
 | clusterPolicy.nodeStatusExporter | object | See the individual settings below. | Settings for node status exporter. |
 | clusterPolicy.nodeStatusExporter.enabled | bool | `true` | Whether the node status exporter is enabled. |
+| clusterPolicy.gdrcopy | object | See the individual settings below. | Settings for gdrcopy. |
+| clusterPolicy.gdrcopy.enabled | bool | `false` | Whether the operator loads the gdrcopy driver (gdrdrv) on GPU nodes. Pods that set NVIDIA_GDRCOPY=enabled need it. |
 | clusterPolicy.sandboxWorkloads | object | See the individual settings below. | Settings for sandbox workloads. |
 | clusterPolicy.sandboxWorkloads.enabled | bool | `false` | Whether sandbox workloads is enabled. |
 | clusterPolicy.sandboxWorkloads.defaultWorkload | string | `"container"` | What a GPU node does when it has no nvidia.com/gpu.workload.config label: container (driver and device plugin, GPUs for pods) or vm-passthrough (vfio-pci, GPUs for KubeVirt VMs). Only read when enabled is true. |

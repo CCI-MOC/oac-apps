@@ -1,0 +1,20 @@
+suite: nvidia-gpu-operator gdrcopy
+templates:
+  - templates/clusterpolicy.yaml
+
+tests:
+  - it: should leave gdrcopy off by default
+    asserts:
+      - equal:
+          path: spec.gdrcopy.enabled
+          value: false
+
+  - it: should let a cluster turn gdrcopy on
+    set:
+      clusterPolicy:
+        gdrcopy:
+          enabled: true
+    asserts:
+      - equal:
+          path: spec.gdrcopy.enabled
+          value: true

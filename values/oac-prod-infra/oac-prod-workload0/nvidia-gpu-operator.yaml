@@ -1,0 +1,7 @@
+# Driver upgrades restart the driver on a node, so they are done by hand here.
+# gdrcopy is for pods that set NVIDIA_GDRCOPY=enabled.
+clusterPolicy:
+  driver:
+    autoUpgrade: false
+  gdrcopy:
+    enabled: true

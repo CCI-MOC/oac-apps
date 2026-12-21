@@ -95,6 +95,14 @@ clusterPolicy:
     # -- Whether the node status exporter is enabled.
     # @section -- Cluster policy
     enabled: true
+  # -- Settings for gdrcopy.
+  # @default -- See the individual settings below.
+  # @section -- Cluster policy
+  gdrcopy:
+    # -- Whether the operator loads the gdrcopy driver (gdrdrv) on GPU nodes.
+    # Pods that set NVIDIA_GDRCOPY=enabled need it.
+    # @section -- Cluster policy
+    enabled: false
   # -- Settings for sandbox workloads.
   # @default -- See the individual settings below.
   # @section -- Cluster policy
