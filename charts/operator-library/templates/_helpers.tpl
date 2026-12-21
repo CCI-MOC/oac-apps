@@ -53,6 +53,9 @@ spec:
   source: {{ .Values.subscription.source }}
   sourceNamespace: {{ .Values.subscription.sourceNamespace }}
   installPlanApproval: {{ .Values.subscription.installPlanApproval }}
+{{- with .Values.subscription.startingCSV }}
+  startingCSV: {{ . }}
+{{- end }}
 {{- with .Values.subscription.config }}
   config:
     {{- toYaml . | nindent 4 }}

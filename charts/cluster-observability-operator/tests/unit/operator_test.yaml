@@ -32,6 +32,26 @@ tests:
   # (oc get packagemanifest). Note the package is cluster-observability-operator,
   # while the install namespace is openshift-cluster-observability-operator, so
   # the two names look almost the same on purpose. This test locks them.
+  - it: leaves startingCSV out by default
+    documentIndex: 2
+    asserts:
+      - notExists:
+          path: spec.startingCSV
+
+  - it: pins the version and asks for approval when told to
+    documentIndex: 2
+    set:
+      subscription:
+        startingCSV: cluster-observability-operator.v1.5.6
+        installPlanApproval: Manual
+    asserts:
+      - equal:
+          path: spec.startingCSV
+          value: cluster-observability-operator.v1.5.6
+      - equal:
+          path: spec.installPlanApproval
+          value: Manual
+
   - it: subscribes to the correct COO package from redhat-operators
     documentIndex: 2
     asserts:
