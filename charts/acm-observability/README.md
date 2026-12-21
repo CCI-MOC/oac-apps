@@ -28,6 +28,8 @@ ACM Observability metrics for hosted clusters
 |-----|------|---------|-------------|
 | hardwareDashboard | object | See the individual settings below. | Node state and reboots of the hub's fleet, in the MCO Grafana. |
 | hardwareDashboard.enabled | bool | `true` | Whether to deploy the hub hardware dashboard. |
+| gpuDashboard | object | See the individual settings below. | GPU hours in the MCO Grafana, port of NERC's gpu-trio-v9. |
+| gpuDashboard.enabled | bool | `true` | Whether to deploy the GPU dashboard. |
 
 ### Alerting
 
