@@ -39,3 +39,8 @@ network:
 
 service:
   clusterIP: 172.30.0.53
+
+# Workers only: the masters' br-storage has no uplink, so a proxy there
+# answers every request with 503 (MOC-issues #842).
+nodeSelector:
+  node-role.kubernetes.io/worker: ""
