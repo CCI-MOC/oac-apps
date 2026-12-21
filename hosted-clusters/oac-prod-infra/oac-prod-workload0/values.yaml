@@ -56,15 +56,10 @@ nodePools:
       massopen.cloud/cluster: oac-prod-workload0
       openstack/resource-class: fc830
   - name: gpu
-    replicas: 5
+    replicas: 8
     agentLabelSelector:
       massopen.cloud/cluster: oac-prod-workload0
       openstack/resource-class: lenovo-sd665nv3-h100
-  - name: gpu-a100
-    replicas: 1
-    agentLabelSelector:
-      massopen.cloud/cluster: oac-prod-workload0
-      openstack/resource-class: lenovo-sd650nv2-a100
 
 clusterLabels:
   massopen.cloud/feature-portworx: "true"

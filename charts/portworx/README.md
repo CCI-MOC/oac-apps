@@ -65,7 +65,7 @@ Install Portworx CSI driver on OpenShift
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
-| nodes | list | `[]` | Nodes that get a `br-storage` bridge for the storage network. Each entry needs `name` (node hostname) and `interface` (the physical NIC to enslave); a NodeNetworkConfigurationPolicy is created per node. |
+| nodes | list | `[]` | Nodes that get a `br-storage` bridge for the storage network. Each entry needs `name` (node hostname) and `interface` (the physical NIC to enslave); a NodeNetworkConfigurationPolicy is created per node. An optional `vlan` puts the bridge on a `vlan<id>` interface on that NIC instead, for a storage network tagged on a NIC that carries other traffic. |
 
 ### Alerts
 

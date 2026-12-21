@@ -1,0 +1,92 @@
+suite: br-storage NodeNetworkConfigurationPolicy
+templates:
+  - templates/nncp.yaml
+
+tests:
+  - it: should bridge the NIC itself when no vlan is set
+    set:
+      nodes:
+        - name: worker-a
+          interface: ens1
+    asserts:
+      - hasDocuments:
+          count: 1
+      - equal:
+          path: metadata.name
+          value: br-storage-worker-a
+      - equal:
+          path: spec.desiredState.interfaces[0]
+          value:
+            name: ens1
+            type: ethernet
+            state: up
+            ipv4:
+              enabled: false
+            ipv6:
+              enabled: false
+      - equal:
+          path: spec.desiredState.interfaces[1].bridge.port
+          value:
+            - name: ens1
+      - equal:
+          path: spec.nodeSelector
+          value:
+            kubernetes.io/hostname: worker-a
+
+  # The prod H100s carry storage tagged on br-ex's NIC. The NIC must not be
+  # declared, or nmstate could take it out of br-ex.
+  - it: should bridge a vlan interface and leave the NIC alone when vlan is set
+    set:
+      nodes:
+        - name: gpu-a
+          interface: eno2np0
+          vlan: 2313
+    asserts:
+      - hasDocuments:
+          count: 1
+      - lengthEqual:
+          path: spec.desiredState.interfaces
+          count: 2
+      - equal:
+          path: spec.desiredState.interfaces[0]
+          value:
+            name: vlan2313
+            type: vlan
+            state: up
+            vlan:
+              base-iface: eno2np0
+              id: 2313
+            ipv4:
+              enabled: false
+            ipv6:
+              enabled: false
+      - equal:
+          path: spec.desiredState.interfaces[1].name
+          value: br-storage
+      - equal:
+          path: spec.desiredState.interfaces[1].bridge.port
+          value:
+            - name: vlan2313
+      - equal:
+          path: spec.desiredState.interfaces[1].ipv4.dhcp
+          value: true
+
+  - it: should render one policy per node when the two kinds are mixed
+    set:
+      nodes:
+        - name: worker-a
+          interface: ens1
+        - name: gpu-a
+          interface: eno2np0
+          vlan: 2313
+    asserts:
+      - hasDocuments:
+          count: 2
+      - equal:
+          path: spec.desiredState.interfaces[0].type
+          value: ethernet
+        documentIndex: 0
+      - equal:
+          path: spec.desiredState.interfaces[0].type
+          value: vlan
+        documentIndex: 1
