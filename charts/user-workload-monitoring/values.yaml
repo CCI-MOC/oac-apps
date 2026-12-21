@@ -6,7 +6,7 @@
 enable: true
 
 # -- ManagedCluster name from the ApplicationSets; set as `cluster` on platform alerts that lack it
-# and as external label `cluster` on the workload prometheus, for workload alerts.
+# and as external label `cluster_name` on the workload prometheus, for workload alerts.
 # @section -- Configuration
 clusterName: ""
 

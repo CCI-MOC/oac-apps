@@ -1,6 +1,6 @@
 {{- /* MOC 1.0 style Slack title and text; clusterNames maps local-cluster to the hub name. */}}
 {{- define "acm-observability.alertmanagerClusterName" -}}
-{{ `{{ $label := or .CommonLabels.cluster .CommonLabels.managed_cluster }}{{ $name := $label }}` }}
+{{ `{{ $label := or .CommonLabels.cluster .CommonLabels.cluster_name .CommonLabels.managed_cluster }}{{ $name := $label }}` }}
 {{- range $label, $name := .Values.alertmanager.clusterNames }}
 {{- printf `{{ if eq $label %q }}{{ $name = %q }}{{ end }}` $label $name }}
 {{- end }}

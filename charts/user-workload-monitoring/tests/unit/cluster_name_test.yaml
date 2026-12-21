@@ -29,16 +29,16 @@ tests:
             replacement: workload-a
             action: Replace
 
-  # Thanos Ruler has no external labels; its alerts keep cluster from the
-  # series it queries, which carry those of the workload prometheus.
-  - it: sets cluster as external label on the workload prometheus
+  # Thanos Ruler has no external labels; its alerts keep cluster_name from
+  # the series it queries, which carry those of the workload prometheus.
+  - it: sets cluster_name as external label on the workload prometheus
     template: templates/tuning.yaml
     set:
       clusterName: workload-a
     asserts:
       - matchRegex:
           path: data["config.yaml"]
-          pattern: '(?s)^prometheus:.*\n  externalLabels:\n    cluster: "workload-a"\n'
+          pattern: '(?s)^prometheus:.*\n  externalLabels:\n    cluster_name: "workload-a"\n'
 
   - it: keeps the external label next to the hub target
     template: templates/tuning.yaml
@@ -52,10 +52,21 @@ tests:
     asserts:
       - matchRegex:
           path: data["config.yaml"]
-          pattern: '(?s)^prometheus:.*externalLabels:\n    cluster: "workload-a"\n  additionalAlertmanagerConfigs:.*thanosRuler:'
+          pattern: '(?s)^prometheus:.*externalLabels:\n    cluster_name: "workload-a"\n  additionalAlertmanagerConfigs:.*thanosRuler:'
       - notMatchRegex:
           path: data["config.yaml"]
           pattern: '(?s)thanosRuler:.*externalLabels'
+
+  # The admission webhook refuses cluster in externalLabels, measured on
+  # OCP 4.22; managed_cluster already holds the cluster ID from MCO.
+  - it: never sets cluster or managed_cluster as external label
+    template: templates/tuning.yaml
+    set:
+      clusterName: workload-a
+    asserts:
+      - notMatchRegex:
+          path: data["config.yaml"]
+          pattern: 'externalLabels:\n(    \S+\n)*    (cluster|managed_cluster):'
 
   - it: sets no external label without a cluster name
     template: templates/tuning.yaml
