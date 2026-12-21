@@ -19,17 +19,31 @@ oauth:
 
 imageConfig:
   registrySources:
+    # Repositories, never a whole registry: a bare entry can have no line
+    # in image-fips-accepted.txt, so T-32 fails on it. Shared by both
+    # hosted clusters.
     allowedRegistries:
-      - quay.io
       - registry.redhat.io
       - registry.connect.redhat.com
       - registry.access.redhat.com
-      - nvcr.io
+      # The release payload. Needs samplesRegistry in each cluster's
+      # platform-hardening values, in place of a bare quay.io.
+      - quay.io/openshift-release-dev
+      # patch-operator, until MOC-issues #831 replaces it.
+      - quay.io/redhat-cop
+      # The GPU Operator. Neither cluster has GPUs: a recorded exception,
+      # not a live dependency.
+      - nvcr.io/nvidia
+      # Storage: CSI sidecars, Portworx, object-storage-proxy.
       - registry.k8s.io/sig-storage
       - docker.io/portworx
       - docker.io/library/haproxy
+      # pure-cosi and tlshd.
       - ghcr.io/cci-moc
+      # llm-d's vLLM images, for the harness GPU tests.
       - ghcr.io/llm-d
+      # Not quay.io/containerdisks: RHEL-only golden images, option B of
+      # STEPS-REGISTRY-ALLOWLIST.md step 8, until the team decides.
   allowedRegistriesForImport:
     - {domainName: quay.io, insecure: false}
     - {domainName: registry.access.redhat.com, insecure: false}
