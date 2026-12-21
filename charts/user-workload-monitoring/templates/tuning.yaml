@@ -24,9 +24,9 @@ data:
             requests:
               storage: {{ .Values.prometheus.volume.size }}
       {{- with .Values.clusterName }}
-      # OCP warns against cluster (developer dashboards); none filters on it in 4.22.
+      # The webhook refuses cluster here; managed_cluster is MCO's cluster ID.
       externalLabels:
-        cluster: {{ . | quote }}
+        cluster_name: {{ . | quote }}
       {{- end }}
       {{- if .Values.hubAlertmanager.enabled }}
       {{- include "uwm.hubAlertmanager" .Values.hubAlertmanager | nindent 6 }}

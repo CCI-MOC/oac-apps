@@ -207,10 +207,10 @@ tests:
     asserts:
       - matchRegex:
           path: spec.target.template.data["moc.tmpl"]
-          pattern: 'define "moc\.title" \}\}\{\{ \$label := or \.CommonLabels\.cluster \.CommonLabels\.managed_cluster \}\}\{\{ \$name := \$label \}\}'
+          pattern: 'define "moc\.title" \}\}\{\{ \$label := or \.CommonLabels\.cluster \.CommonLabels\.cluster_name \.CommonLabels\.managed_cluster \}\}\{\{ \$name := \$label \}\}'
       - matchRegex:
           path: spec.target.template.data["moc.tmpl"]
-          pattern: 'define "moc\.heartbeat" \}\}\{\{ \$label := or \.CommonLabels\.cluster \.CommonLabels\.managed_cluster \}\}'
+          pattern: 'define "moc\.heartbeat" \}\}\{\{ \$label := or \.CommonLabels\.cluster \.CommonLabels\.cluster_name \.CommonLabels\.managed_cluster \}\}'
       - notMatchRegex:
           path: spec.target.template.data["moc.tmpl"]
           pattern: 'if eq \$label'
@@ -222,6 +222,19 @@ tests:
       - notMatchRegex:
           path: spec.target.template.data["alertmanager.yaml"]
           pattern: 'receiver: slack-alerts[124]\n( *continue: true\n)? *group_by: \[managed_cluster, [^c]'
+
+  # Workload alerts carry neither cluster nor managed_cluster, only the
+  # external label cluster_name of user workload monitoring.
+  - it: should group alerts by cluster_name wherever it groups by cluster
+    set:
+      alertmanager.enabled: true
+    asserts:
+      - notMatchRegex:
+          path: spec.target.template.data["alertmanager.yaml"]
+          pattern: 'group_by: \[(managed_cluster, )?cluster, alertname'
+      - matchRegex:
+          path: spec.target.template.data["alertmanager.yaml"]
+          pattern: 'group_by: \[managed_cluster, cluster, cluster_name, alertname, namespace\]'
 
   - it: should know the hub's name on compliant-dev-infra
     values:

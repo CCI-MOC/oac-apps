@@ -46,4 +46,4 @@ tests:
       - equal:
           path: spec.groups[0].rules[0].expr
           value: |
-            sum by (cluster, job, pod) (apiserver_audit_error_total{job=~".+-apiserver"}) > 0
+            sum by (cluster_name, job, pod) (apiserver_audit_error_total{job=~".+-apiserver"}) > 0
