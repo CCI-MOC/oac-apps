@@ -99,4 +99,4 @@ spec:
   gds:
     enabled: false
   gdrcopy:
-    enabled: false
+    enabled: {{ .Values.clusterPolicy.gdrcopy.enabled }}
