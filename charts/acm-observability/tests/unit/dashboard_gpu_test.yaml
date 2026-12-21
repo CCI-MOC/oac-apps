@@ -63,3 +63,17 @@ tests:
       - matchRegex:
           path: data["gpu-reserved-vs-computed.json"]
           pattern: 'CCI-MOC/oac-apps/blob/main/charts/acm-observability/templates/multiclusterobservability.yaml'
+
+  # Lenovo table (MOC-issues #420).
+  - it: should have a GPU hours table per cluster and namespace
+    asserts:
+      - matchRegex:
+          path: data["gpu-reserved-vs-computed.json"]
+          pattern: '"title": "Lenovo: GPU hours per project"'
+      - matchRegex:
+          path: data["gpu-reserved-vs-computed.json"]
+          pattern: 'sum by \(cluster, namespace\) \(sum_over_time\(kube_pod_container_resource_requests'
+      # DCGM has exported_namespace, the join needs namespace.
+      - matchRegex:
+          path: data["gpu-reserved-vs-computed.json"]
+          pattern: 'label_replace\(sum by \(cluster, exported_namespace\)'
