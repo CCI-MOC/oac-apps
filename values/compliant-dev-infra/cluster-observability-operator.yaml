@@ -1,8 +1,8 @@
-# v1.5.7 of the operator and the images it manages (the monitoring plugin,
-# Perses, the Prometheus operator) fail on FIPS hosts with "Host FIPS mode is
-# enabled, but the required GODEBUG=fips140 module is disabled". The oac-dev
-# clusters, which are not FIPS, run it fine. Setting that variable on the
-# Subscription gets the operator itself to start, but not what it manages.
+# v1.5.7's operator fails on FIPS hosts with "Host FIPS mode is enabled,
+# but the required GODEBUG=fips140 module is disabled", and its Perses
+# image crash-loops. The oac-dev clusters, which are not FIPS, run it
+# fine. Setting that variable on the Subscription starts the operator,
+# but OLM copies it to every deployment, which breaks the others.
 #
 # Manual approval stops OLM installing a newer version on its own, so a fixed
 # version is installed by approving its InstallPlan. No startingCSV: a
