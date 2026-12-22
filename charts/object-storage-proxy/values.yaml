@@ -104,25 +104,31 @@ network:
 # @default -- See the individual settings below.
 # @section -- Proxy
 proxy:
-  # -- HAProxy container image used for the proxy.
+  # -- HAProxy container image used for the proxy. Red Hat's, by digest:
+  # Docker Hub's Alpine build loads OpenSSL's default provider only, not the
+  # FIPS one, which a compliant cluster fails (verify.sh T-31 to T-33). Red
+  # Hat ships HAProxy only inside the OpenShift router image, so `command`
+  # below runs haproxy in place of the router. An upstream image can still be
+  # set here, with `command` and `securityContext` to match.
   # @section -- Proxy
-  image: docker.io/haproxy:lts-alpine
-  # -- Command for the haproxy container. Empty keeps the image's own entrypoint,
-  # which is what the Docker Hub image needs. Red Hat's router image
-  # (registry.redhat.io/openshift4/ose-haproxy-router-rhel9) starts the
-  # OpenShift router by default, so it needs
-  # ["haproxy", "-f", "/usr/local/etc/haproxy/haproxy.cfg", "-db"].
+  image: registry.redhat.io/openshift4/ose-haproxy-router-rhel9@sha256:7c6fdf8ebe292dea8a5e92742d071b9392b94741e6d6482738c2dc459cb9921c
+  # -- Command for the haproxy container. The router image starts the
+  # OpenShift router by default, so run haproxy directly. Empty keeps the
+  # image's own entrypoint, which is what Docker Hub's image needs.
   # @section -- Proxy
-  command: []
-  # -- Security context for the haproxy container. Empty adds nothing, which
-  # is what the Docker Hub image needs. Red Hat's router image needs
-  # `capabilities: {drop: [ALL], add: [NET_BIND_SERVICE]}`: the haproxy binary
-  # in it carries a file capability, and under restricted-v2 (a random
+  command: [haproxy, -f, /usr/local/etc/haproxy/haproxy.cfg, -db]
+  # -- Security context for the haproxy container. The router image's haproxy
+  # binary carries a file capability, and under restricted-v2 (a random
   # non-root UID with every capability dropped) the kernel refuses to exec it
-  # with "Operation not permitted". Keeping NET_BIND_SERVICE is enough, and
-  # restricted-v2 admits it.
+  # with "Operation not permitted"; keeping NET_BIND_SERVICE is enough, and
+  # restricted-v2 admits it (#406 failed on this, reverted in #408). Empty
+  # adds nothing, which is what Docker Hub's image needs.
   # @section -- Proxy
-  securityContext: {}
+  securityContext:
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop: [ALL]
+      add: [NET_BIND_SERVICE]
   # -- Log requests to stdout (haproxy access logging).
   # @section -- Proxy
   access_log: true
