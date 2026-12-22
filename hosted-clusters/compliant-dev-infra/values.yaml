@@ -47,11 +47,10 @@ imageConfig:
       - quay.io/prometheus
       # The GPU Operator, not all of nvcr.io.
       - nvcr.io/nvidia
-      # Storage, as on the hub: CSI sidecars, the Portworx CSI driver and
-      # attacher, and object-storage-proxy.
+      # Storage, as on the hub: CSI sidecars and the Portworx CSI driver and
+      # attacher.
       - registry.k8s.io/sig-storage
       - docker.io/portworx
-      - docker.io/library/haproxy
       # pure-cosi's FIPS images (oac-apps #279) and tlshd (nfs-tls).
       - ghcr.io/cci-moc
       # llm-d's vLLM images, for the AI UAT Harness GPU tests.
