@@ -34,10 +34,9 @@ imageConfig:
       # The GPU Operator. Neither cluster has GPUs: a recorded exception,
       # not a live dependency.
       - nvcr.io/nvidia
-      # Storage: CSI sidecars, Portworx, object-storage-proxy.
+      # Storage: CSI sidecars and the Portworx CSI driver and attacher.
       - registry.k8s.io/sig-storage
       - docker.io/portworx
-      - docker.io/library/haproxy
       # pure-cosi and tlshd.
       - ghcr.io/cci-moc
       # llm-d's vLLM images, for the harness GPU tests.
