@@ -16,7 +16,7 @@ tests:
           path: spec.audit
       - equal:
           path: metadata.annotations["argocd.argoproj.io/sync-options"]
-          value: ServerSideApply=true
+          value: ServerSideApply=true,Prune=false
 
   - it: should render nothing when the API certificate is off
     set:

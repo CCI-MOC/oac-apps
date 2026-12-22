@@ -14,7 +14,7 @@ kind: APIServer
 metadata:
   name: cluster
   annotations:
-    argocd.argoproj.io/sync-options: ServerSideApply=true
+    argocd.argoproj.io/sync-options: ServerSideApply=true,Prune=false
 spec:
   {{- if .Values.apiServerAudit.enabled }}
   audit:
