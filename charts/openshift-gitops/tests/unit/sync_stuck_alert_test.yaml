@@ -1,0 +1,61 @@
+suite: argocd sync stuck alert
+templates:
+  - templates/sync-stuck-alert.yaml
+
+tests:
+  - it: should render nothing when disabled
+    set:
+      syncStuckAlert:
+        enabled: false
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: should keep the rule out of a cluster-monitoring namespace
+    # In openshift-gitops the platform prometheus evaluates the rule and its
+    # alerts reach no configured receiver.
+    documentIndex: 1
+    asserts:
+      - equal:
+          path: kind
+          value: PrometheusRule
+      - notEqual:
+          path: metadata.namespace
+          value: openshift-gitops
+
+  - it: should keep managed_cluster and drop the per-pod labels
+    # instance and pod change when the controller is rescheduled, which would
+    # restart the for: timer.
+    documentIndex: 1
+    asserts:
+      - matchRegex:
+          path: spec.groups[0].rules[0].expr
+          pattern: 'max by \(managed_cluster, exported_namespace, name\)'
+      - notMatchRegex:
+          path: spec.groups[0].rules[0].expr
+          pattern: 'instance|pod|endpoint'
+
+  - it: should name the Application by exported_namespace
+    # On a hub the Application's namespace and the scrape target's namespace
+    # are both openshift-gitops, so the wrong label still looks correct here.
+    documentIndex: 1
+    asserts:
+      - matchRegex:
+          path: spec.groups[0].rules[0].annotations.description
+          pattern: '\$labels\.exported_namespace'
+      - notMatchRegex:
+          path: spec.groups[0].rules[0].annotations.description
+          pattern: '\$labels\.namespace'
+
+  - it: should take the threshold from values
+    set:
+      syncStuckAlert:
+        hours: 4
+    documentIndex: 1
+    asserts:
+      - equal:
+          path: spec.groups[0].rules[0].for
+          value: 4h
+      - matchRegex:
+          path: spec.groups[0].rules[0].annotations.summary
+          pattern: 'over\s+4h'

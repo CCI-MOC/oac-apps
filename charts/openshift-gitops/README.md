@@ -36,6 +36,7 @@ OpenShift GitOps operator and ArgoCD instance
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
 | controller | object | See the individual settings below. | Settings for controller. |
+| controller.syncTimeoutSeconds | int | `7200` | Seconds after which an in-progress sync operation is terminated, freeing the Application to sync again; 0 disables the timeout. Must clear the slowest legitimate sync, since one cut short is reported as failed. |
 | controller.resources | object | See the individual settings below. | Resource requests and limits for controller. |
 | controller.resources.limits | object | See the individual settings below. | Resource limits for controller. |
 | controller.resources.limits.cpu | string | `"2"` | CPU limit for controller. |
@@ -82,6 +83,15 @@ OpenShift GitOps operator and ArgoCD instance
 | server.resources.requests | object | See the individual settings below. | Resource requests for server. |
 | server.resources.requests.cpu | string | `"125m"` | CPU request for server. |
 | server.resources.requests.memory | string | `"128Mi"` | Memory request for server. |
+
+### Sync stuck alert
+
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| syncStuckAlert | object | See the individual settings below. | Settings for the alert on a sync operation that never finishes. |
+| syncStuckAlert.enabled | bool | `true` | Whether to create the PrometheusRule for ArgoCDSyncOperationStuck. |
+| syncStuckAlert.namespace | string | `"gitops-alerts"` | Namespace holding the rule. Must be a plain namespace, not one labelled openshift.io/cluster-monitoring, so that Thanos Ruler evaluates it and the alert reaches the hub Alertmanager and Slack; a rule in openshift-gitops would be evaluated by the platform prometheus, whose alerts stop at alertmanager-main and notify nobody. See the template comment. |
+| syncStuckAlert.hours | int | `1` | Hours a sync operation may stay in flight before the alert fires. An hour is well past the slowest sync observed on a hub (25.6m, see controller.syncTimeoutSeconds) and far short of the ten days hub-audit-logging went unnoticed. A first sync on a new cluster is the false positive to watch for. |
 
 ### Dex
 

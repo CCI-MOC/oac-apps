@@ -1,0 +1,56 @@
+{{- if .Values.syncStuckAlert.enabled }}
+{{- /* The rule lives in a plain namespace, not in openshift-gitops. Rules in a
+namespace labelled openshift.io/cluster-monitoring are evaluated by the platform
+prometheus, which sends its alerts to alertmanager-main, where no receiver is
+configured. A plain namespace is evaluated by Thanos Ruler, which reads the same
+metrics through thanos-querier and forwards its alerts to Slack. This is the
+route etcd-backup's EtcdBackupStale takes. */}}
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ .Values.syncStuckAlert.namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: argocd-sync-stuck
+  namespace: {{ .Values.syncStuckAlert.namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  groups:
+    - name: argocd-sync-stuck
+      rules:
+        - alert: ArgoCDSyncOperationStuck
+          annotations:
+            summary: |-
+              An Argo CD sync operation has been running for over
+              {{ .Values.syncStuckAlert.hours }}h. Argo will not start another
+              sync for that Application until this one finishes, so anything
+              merged for it since then has not been applied.
+            description: >-
+              Application {{ `{{ $labels.name }}` }} in
+              {{ `{{ $labels.exported_namespace }}` }} has had a sync operation
+              running for over {{ .Values.syncStuckAlert.hours }}h. To see what
+              it is waiting on, run: oc -n
+              {{ `{{ $labels.exported_namespace }}` }} get
+              applications.argoproj.io {{ `{{ $labels.name }}` }}
+              -o jsonpath='{.status.operationState.message}'
+          # The aggregation keeps managed_cluster, which Slack shows as the
+          # cluster name, and drops instance and pod, which change whenever the
+          # controller is rescheduled and would restart the for: timer.
+          #
+          # The Application's namespace arrives as exported_namespace, because
+          # the scrape target's own namespace takes the namespace label. On a
+          # hub both are openshift-gitops, so using the wrong one would still
+          # look correct here.
+          expr: |
+            max by (managed_cluster, exported_namespace, name) (
+              argocd_app_info{operation="sync"}
+            ) == 1
+          for: {{ .Values.syncStuckAlert.hours }}h
+          labels:
+            severity: warning
+{{- end }}

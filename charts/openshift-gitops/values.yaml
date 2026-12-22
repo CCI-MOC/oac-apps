@@ -58,6 +58,11 @@ applicationSet:
 # @default -- See the individual settings below.
 # @section -- Controller
 controller:
+  # -- Seconds after which an in-progress sync operation is terminated, freeing
+  # the Application to sync again; 0 disables the timeout. Must clear the
+  # slowest legitimate sync, since one cut short is reported as failed.
+  # @section -- Controller
+  syncTimeoutSeconds: 7200
   # -- Resource requests and limits for controller.
   # @default -- See the individual settings below.
   # @section -- Controller
@@ -169,6 +174,28 @@ server:
       # -- Memory request for server.
       # @section -- Server
       memory: 128Mi
+
+# -- Settings for the alert on a sync operation that never finishes.
+# @default -- See the individual settings below.
+# @section -- Sync stuck alert
+syncStuckAlert:
+  # -- Whether to create the PrometheusRule for ArgoCDSyncOperationStuck.
+  # @section -- Sync stuck alert
+  enabled: true
+  # -- Namespace holding the rule. Must be a plain namespace, not one labelled
+  # openshift.io/cluster-monitoring, so that Thanos Ruler evaluates it and the
+  # alert reaches the hub Alertmanager and Slack; a rule in openshift-gitops
+  # would be evaluated by the platform prometheus, whose alerts stop at
+  # alertmanager-main and notify nobody. See the template comment.
+  # @section -- Sync stuck alert
+  namespace: gitops-alerts
+  # -- Hours a sync operation may stay in flight before the alert fires. An
+  # hour is well past the slowest sync observed on a hub (25.6m, see
+  # controller.syncTimeoutSeconds) and far short of the ten days
+  # hub-audit-logging went unnoticed. A first sync on a new cluster is the
+  # false positive to watch for.
+  # @section -- Sync stuck alert
+  hours: 1
 
 # -- Settings for dex.
 # @default -- See the individual settings below.
