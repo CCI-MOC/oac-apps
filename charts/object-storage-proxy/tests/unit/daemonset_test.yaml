@@ -60,10 +60,22 @@ tests:
       - notExists:
           path: spec.template.spec.nodeSelector
 
-  # Red Hat's router image starts the OpenShift router unless told to run
-  # haproxy, while the Docker Hub image needs its own entrypoint left alone.
-  - it: should keep the image's entrypoint by default
+  # Red Hat's router image is the default and starts the OpenShift router
+  # unless told to run haproxy; an upstream image needs its own entrypoint
+  # left alone, which an empty command still allows.
+  - it: should run haproxy in place of the router by default
     template: templates/daemonset.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].command
+          value: [haproxy, -f, /usr/local/etc/haproxy/haproxy.cfg, -db]
+
+  - it: should keep the image's entrypoint when command is empty
+    template: templates/daemonset.yaml
+    set:
+      proxy:
+        image: docker.io/haproxy:lts-alpine
+        command: []
     asserts:
       - notExists:
           path: spec.template.spec.containers[0].command
@@ -82,8 +94,23 @@ tests:
           path: spec.template.spec.containers[0].image
           value: registry.redhat.io/openshift4/ose-haproxy-router-rhel9@sha256:7c6fdf8ebe292dea8a5e92742d071b9392b94741e6d6482738c2dc459cb9921c
 
-  - it: should add no securityContext to the haproxy container by default
+  # The router image's haproxy binary carries a file capability, so it needs
+  # NET_BIND_SERVICE to exec under restricted-v2.
+  - it: should keep NET_BIND_SERVICE for the haproxy container by default
     template: templates/daemonset.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].securityContext.capabilities.add
+          value: [NET_BIND_SERVICE]
+      - equal:
+          path: spec.template.spec.containers[0].securityContext.capabilities.drop
+          value: [ALL]
+
+  - it: should add no securityContext when it is unset
+    template: templates/daemonset.yaml
+    set:
+      proxy:
+        securityContext: null
     asserts:
       - notExists:
           path: spec.template.spec.containers[0].securityContext
