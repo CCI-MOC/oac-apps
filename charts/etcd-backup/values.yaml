@@ -34,9 +34,14 @@ image: ""
 # do this once after the first sync, and again if the claim is ever
 # recreated:
 #
-# 1. Keep the volume when the claim goes (StorageClass default is Delete):
+# 1. Keep the volume when the claim goes. Set storageClassName to a class
+#    with reclaimPolicy Retain (the portworx chart's pure-fb-nfsv4-retain,
+#    from retain_storage_class) before the claim is created, and there is
+#    nothing to do. A claim made on the default class (Delete) needs its
+#    volume patched:
 #      PV=$(oc get pvc etcd-backup -n etcd-backup -o jsonpath='{.spec.volumeName}')
 #      oc patch pv "$PV" -p '{"spec":{"persistentVolumeReclaimPolicy":"Retain"}}'
+#    A claim's class cannot be changed in place; to move one, recreate it.
 # 2. Look up its name on the FlashBlade (Portworx keeps it in a PureVolume
 #    named after the PV's volume handle):
 #      VH=$(oc get pv "$PV" -o jsonpath='{.spec.csi.volumeHandle}')
