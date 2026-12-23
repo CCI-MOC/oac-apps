@@ -12,6 +12,7 @@ tests:
     set:
       guardrails:
         cert-manager:
+          ingressOmitted: vendor
           quota:
             pods: "10"
             services.nodeports: "0"
@@ -96,6 +97,7 @@ tests:
     set:
       guardrails:
         cert-manager:
+          ingressOmitted: vendor
           egress:
             apiAndDns: true
     asserts:
@@ -155,6 +157,7 @@ tests:
     set:
       guardrails:
         cert-manager:
+          ingressOmitted: vendor
           egress:
             apiAndDns: true
     asserts:
@@ -182,6 +185,7 @@ tests:
     set:
       guardrails:
         cert-manager:
+          ingressOmitted: vendor
           egress:
             apiAndDns: true
             withApiAndDns:
@@ -211,6 +215,7 @@ tests:
     set:
       guardrails:
         cert-manager:
+          ingressOmitted: vendor
           egress:
             sameNamespace: true
     asserts:
@@ -227,6 +232,7 @@ tests:
     set:
       guardrails:
         cert-manager:
+          ingressOmitted: vendor
           extraPolicies:
             - name: allow-egress-https
               spec:

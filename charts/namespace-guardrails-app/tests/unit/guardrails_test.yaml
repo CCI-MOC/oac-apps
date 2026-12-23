@@ -38,6 +38,7 @@ tests:
     set:
       guardrails:
         example-operator:
+          ingressOmitted: vendor
           egress:
             apiAndDns: true
     asserts:
@@ -52,6 +53,7 @@ tests:
     set:
       guardrails:
         present:
+          ingressOmitted: vendor
           quota:
             pods: "10"
         absent: null
@@ -133,3 +135,88 @@ tests:
         documentSelector:
           path: metadata.name
           value: allow-monitoring
+
+  # A namespace with quota and no ingress renders a quota and no
+  # NetworkPolicy, and nothing in the output says whether that was meant.
+  - it: should fail when a namespace has neither ingress nor a stated reason
+    set:
+      guardrails:
+        forgotten-operator:
+          quota:
+            pods: "10"
+    asserts:
+      - failedTemplate:
+          errorMessage: >-
+            namespace-guardrails: forgotten-operator has no ingress block and
+            no reason for its absence, so it would get a quota and no
+            NetworkPolicy without saying so. Add an ingress block, or set
+            ingressOmitted to one of [vendor deferred]: vendor = the operator
+            ships its own ingress policies; deferred = traffic not measured
+            yet.
+
+  - it: should accept a vendor-owned namespace and render quota only
+    set:
+      guardrails:
+        vendor-operator:
+          # External Secrets is the real case: it ships its own deny-all
+          # plus API server, DNS and operator egress policies.
+          ingressOmitted: vendor
+          quota:
+            pods: "10"
+    asserts:
+      - notFailedTemplate: {}
+      - hasDocuments:
+          count: 1
+      - isKind:
+          of: ResourceQuota
+
+  - it: should accept a deferred namespace and render quota only
+    set:
+      guardrails:
+        unmeasured-operator:
+          ingressOmitted: deferred
+          quota:
+            pods: "10"
+    asserts:
+      - notFailedTemplate: {}
+      - hasDocuments:
+          count: 1
+      - isKind:
+          of: ResourceQuota
+
+  - it: should reject a reason that is not one of the two
+    set:
+      guardrails:
+        example-operator:
+          ingressOmitted: later
+          quota:
+            pods: "10"
+    asserts:
+      - failedTemplate:
+          errorMessage: >-
+            namespace-guardrails: example-operator has ingressOmitted: later,
+            which is not one of [vendor deferred].
+
+  # Catches the half-finished edit: someone writes the ingress block but
+  # leaves the marker that said it was missing.
+  - it: should reject an entry that both writes ingress and claims it is omitted
+    set:
+      guardrails:
+        example-operator:
+          ingress: {}
+          ingressOmitted: deferred
+    asserts:
+      - failedTemplate:
+          errorMessage: >-
+            namespace-guardrails: example-operator sets both ingress and
+            ingressOmitted (deferred). Keep the ingress block and drop
+            ingressOmitted, or drop the ingress block.
+
+  - it: should still render nothing for a namespace set to null
+    set:
+      guardrails:
+        absent: null
+    asserts:
+      - notFailedTemplate: {}
+      - hasDocuments:
+          count: 0

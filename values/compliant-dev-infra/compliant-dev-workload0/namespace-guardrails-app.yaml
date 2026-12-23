@@ -149,8 +149,15 @@ guardrails:
                 - {port: 443, protocol: TCP}
     quota: *smallQuota
   # GPU passthrough (MOC-issues #787): NFD and the GPU Operator. 7 and 5
-  # pods on two nodes (2026-11-20); room for four nodes. openshift-nfd is a
-  # platform-named namespace and stays quota only.
+  # pods on two nodes (2026-11-20); room for four nodes.
+  #
+  # openshift-nfd was quota only as "a platform-named namespace". That does
+  # not hold: our own nfd-operator app creates the namespace, which its
+  # tracking-id says outright (compliant-dev-workload0-nfd-operator:
+  # /Namespace:/openshift-nfd, checked on the cluster 2026-12-23). It is
+  # ours by the same test that rules openshift-user-workload-monitoring out
+  # and openshift-logging in, so it is in scope and now measured
+  # (MOC-issues #872).
   nvidia-gpu-operator:
     # Measured 2026-12-02 to 12-08 (ACS Network Graph, after the collector
     # throttling fix, MOC-issues #837) on andalusia, whose GPU node ran in
@@ -178,6 +185,20 @@ guardrails:
       services.nodeports: '0'
       services.loadbalancers: '0'
   openshift-nfd:
+    # Measured 2026-12-23. NFD 4.22 runs in NodeFeature API mode: each
+    # worker writes a NodeFeature object (four of them here, one per node)
+    # and nfd-master watches them, so no worker dials the master. There is
+    # no nfd-master Service at all, and the CR sets servicePort: 0. The
+    # only inbound is the scrape of nfd-controller-manager on 8443, the
+    # one target the platform Prometheus has here (up{} through
+    # thanos-querier). nfd-master's and nfd-gc's 8080 are scraped by
+    # nothing and addressed by nothing, so they are not allowed.
+    #
+    # The four nfd-worker pods are host-network, so no policy here applies
+    # to them either way: this closes the three ordinary pods. Their own
+    # traffic is to the API server, which is egress, left alone (#308).
+    ingress:
+      monitoringPorts: [8443]
     quota:
       pods: '10'
       persistentvolumeclaims: '0'
@@ -191,6 +212,7 @@ guardrails:
   # HyperShift's virt-launcher NetworkPolicy is already here, so quota only.
   # Room for a Replace roll (two launchers) and the guest's PVCs to grow.
   clusters-andalusia:
+    ingressOmitted: vendor
     quota:
       pods: '20'
       persistentvolumeclaims: '50'
@@ -435,5 +457,48 @@ guardrails:
       persistentvolumeclaims: '2'
       requests.storage: 20Gi
       services: '10'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  # The Cluster Observability Operator (MOC-issues #872). Ours: our
+  # cluster-observability-operator app creates the namespace itself, so the
+  # chart's "not openshift- namespaces" rule does not apply here. It had
+  # neither a policy nor a quota.
+  #
+  # Measured 2026-12-23, the same way and with the same result as the hub,
+  # which carries the long comment. The difference here is that only the
+  # monitoring UIPlugin runs: the hub also has the logging one, so 7 pods
+  # and 8 services against the hub's 8 and 9. The selector on the console
+  # rule covers either.
+  #
+  # As for patch-operator, the API server reaches the webhooks through the
+  # konnectivity agent on the host network, so hostNetworkPorts is right on
+  # a hosted cluster too. 8080 on obo-prometheus-operator and perses is
+  # scraped by nothing (up{} through thanos-querier); perses is reached
+  # only by the monitoring UIPlugin beside it. Egress left alone (#308).
+  openshift-cluster-observability-operator:
+    ingress:
+      sameNamespace: true
+      monitoringPorts: [8080]
+      hostNetworkPorts: [8443, 9443]
+    extraPolicies:
+      - name: allow-console-plugin
+        spec:
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/managed-by: observability-operator
+              app.kubernetes.io/part-of: UIPlugin
+          policyTypes: [Ingress]
+          ingress:
+            - from:
+                - namespaceSelector:
+                    matchLabels:
+                      kubernetes.io/metadata.name: openshift-console
+              ports:
+                - {port: 9443, protocol: TCP}
+    quota:
+      pods: '20'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '20'
       services.nodeports: '0'
       services.loadbalancers: '0'

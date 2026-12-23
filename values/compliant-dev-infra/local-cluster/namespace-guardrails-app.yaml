@@ -186,7 +186,11 @@ guardrails:
       services: '5'
       services.nodeports: '0'
       services.loadbalancers: '0'
+  # External Secrets ships its own NetworkPolicies (deny all, then the API
+  # server, DNS and the operator's egress), as on the hosted clusters; quota
+  # only.
   external-secrets:
+    ingressOmitted: vendor
     quota:
       pods: '10'
       persistentvolumeclaims: '2'
@@ -783,7 +787,11 @@ guardrails:
       services: '5'
       services.nodeports: '0'
       services.loadbalancers: '0'
+  # andalusia's hosted control plane. HyperShift makes everything in it and
+  # ships its own NetworkPolicies -- same-namespace, kas, openshift-ingress
+  # and openshift-monitoring (2026-12-23) -- so quota only.
   clusters-andalusia:
+    ingressOmitted: vendor
     quota:
       pods: '130'
       persistentvolumeclaims: '6'
@@ -1134,5 +1142,136 @@ guardrails:
       persistentvolumeclaims: '5'
       requests.storage: 20Gi
       services: '20'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  # The Cluster Observability Operator (MOC-issues #872). Ours: our
+  # cluster-observability-operator app creates the namespace itself, so the
+  # chart's "not openshift- namespaces" rule does not apply here. It had
+  # neither a policy nor a quota on any of the three clusters.
+  #
+  # Measured 2026-12-23. Inbound is enumerable in full, so no ACS was
+  # needed: the API server calling a webhook, the platform Prometheus
+  # scraping, the console pod proxying a plugin, or a pod beside it.
+  #   8443  the prometheus-operator admission webhook, two replicas, called
+  #         by the API server for alertmanagerconfigs and prometheusrules
+  #         (monitoring.rhobs). The Service publishes 443 and targets 8443.
+  #   9443  perses-operator, the conversion webhook for the four perses.dev
+  #         CRDs. The Service publishes 443 and targets 9443.
+  #   8080  observability-operator's metrics, the one target the platform
+  #         Prometheus scrapes here (up{} through thanos-querier, since
+  #         ServiceMonitors are not readable with our RBAC). The 8080 on
+  #         obo-prometheus-operator is scraped by nothing, as hive's 2112
+  #         and 6060 are, so it is not allowed.
+  #   9443  the logging and monitoring UIPlugins, reached from the console
+  #         pod, which proxies the browser. Neither router nor monitoring,
+  #         so it needs its own rule, as the Kuadrant console plugin does
+  #         on compliant-dev-workload0.
+  #   8080  perses, reached by the monitoring UIPlugin beside it, which runs
+  #         with -features=perses-dashboards. No ConsolePlugin points at
+  #         perses directly, so its only client is in this namespace.
+  # Egress is left alone, as in oac-apps #308: it is the half that needs
+  # observed flows. Recorded for whenever it is written: the monitoring
+  # UIPlugin dials alertmanager:9095 and rbac-query-proxy:8443, both in
+  # open-cluster-management-observability.
+  #
+  # 8 pods, 9 services and one 1Gi volume (perses) on 2026-12-23.
+  openshift-cluster-observability-operator:
+    ingress:
+      sameNamespace: true
+      monitoringPorts: [8080]
+      hostNetworkPorts: [8443, 9443]
+    extraPolicies:
+      - name: allow-console-plugin
+        spec:
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/managed-by: observability-operator
+              app.kubernetes.io/part-of: UIPlugin
+          policyTypes: [Ingress]
+          ingress:
+            - from:
+                - namespaceSelector:
+                    matchLabels:
+                      kubernetes.io/metadata.name: openshift-console
+              ports:
+                - {port: 9443, protocol: TCP}
+    quota:
+      pods: '20'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '20'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  # The hub's LokiStack (MOC-issues #872). Ours: the hub-audit-logging app
+  # owns the LokiStack and the ClusterLogForwarder (tracking-id on both), so
+  # the chart's "not openshift- namespaces" rule does not apply, exactly as
+  # it does not on the hosted clusters, which have had an entry since
+  # 2026-10-23. It was missed here rather than excluded: the 2026-10-19 quota
+  # sweep covered every non-platform namespace and this one got neither a
+  # quota nor a policy, and oac-apps #308 touched it only as a client of
+  # object-storage-proxy.
+  #
+  # This is the receiver, not a forwarder, so the hosted clusters' entry is
+  # not a template for it. Measured 2026-12-23.
+  #
+  # Almost all of LokiStack's traffic is between its own components -- the
+  # 7946 gossip ring, 9095 gRPC and 3100 HTTP between distributor, ingester,
+  # querier, query-frontend, compactor, index-gateway and ruler -- and the
+  # hub's own audit collectors are ordinary pods here too, pushing to the
+  # gateway. sameNamespace covers all of it in one rule. Enumerating those
+  # ports instead would be precise today and wrong after a rescale, the same
+  # reasoning as object-storage-proxy's namespace-wide rule above.
+  #
+  # What crosses the namespace boundary inbound:
+  #   monitoring  3100 on every Loki component, 8081 and 8083 (opa) on the
+  #               gateway, 24231 on the audit collectors and 8443 on
+  #               cluster-logging-operator. That is the full target list the
+  #               platform Prometheus has here, read from up{} through
+  #               thanos-querier, since ServiceMonitors are not readable with
+  #               our RBAC. 25 targets on 2026-12-23.
+  #   router      8080 on the gateway, through Route logging-loki
+  #               (logging-loki-openshift-logging.apps..., reencrypt, target
+  #               port "public"). This is how compliant-dev-workload0's and
+  #               andalusia's collectors deliver: their entry in
+  #               hosted-clusters allows egress to 10.20.19.12/32:443, the
+  #               hub's apps address.
+  #   console     8080 on the gateway. ConsolePlugin logging-view-plugin
+  #               declares a proxy straight to logging-loki-gateway-http:8080,
+  #               so the console pod dials the gateway itself; the plugin pod
+  #               in openshift-cluster-observability-operator does not (its
+  #               config.yaml is empty). Without this the Logs tab breaks.
+  #
+  # Egress is left alone, as in #308 and for the same reason it matters most
+  # here: the gossip ring is memberlist, and a ring split degrades Loki
+  # quietly instead of erroring. Its egress includes object-storage-proxy,
+  # already allowed from this namespace at that end.
+  #
+  # 23 pods, 18 services and 13 volumes totalling 910Gi on 2026-12-23
+  # (150Gi WAL per ingester and ruler, 50Gi per index-gateway).
+  openshift-logging:
+    ingress:
+      sameNamespace: true
+      monitoringPorts: [3100, 8081, 8083, 8443, 24231]
+      routerPorts: [8080]
+    extraPolicies:
+      - name: allow-console-gateway
+        spec:
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: lokistack-gateway
+              app.kubernetes.io/instance: logging-loki
+          policyTypes: [Ingress]
+          ingress:
+            - from:
+                - namespaceSelector:
+                    matchLabels:
+                      kubernetes.io/metadata.name: openshift-console
+              ports:
+                - {port: 8080, protocol: TCP}
+    quota:
+      pods: '50'
+      persistentvolumeclaims: '20'
+      requests.storage: 2Ti
+      services: '40'
       services.nodeports: '0'
       services.loadbalancers: '0'
