@@ -48,10 +48,70 @@ guardrails:
       services: '5'
       services.nodeports: '0'
       services.loadbalancers: '0'
+  # Ours, not a platform namespace: our nfd-operator app creates it
+  # (tracking-id andalusia-nfd-operator:/Namespace:/openshift-nfd on the
+  # cluster, 2026-12-23), so the chart's "not openshift- namespaces" rule
+  # does not apply (MOC-issues #872).
   openshift-nfd:
+    # Measured 2026-12-23, same as compliant-dev-workload0. NFD 4.22 runs in
+    # NodeFeature API mode: the worker writes a NodeFeature object and
+    # nfd-master watches it, so no worker dials the master. There is no
+    # nfd-master Service and the CR sets servicePort: 0. The only inbound is
+    # the scrape of nfd-controller-manager on 8443, the one target the
+    # platform Prometheus has here (up{} through thanos-querier, since
+    # ServiceMonitors are not readable with our RBAC). nfd-master's and
+    # nfd-gc's 8080 are scraped by nothing and addressed by nothing.
+    #
+    # One nfd-worker here against workload0's four, and it is host-network,
+    # so no policy applies to it either way. Egress left alone (#308).
+    ingress:
+      monitoringPorts: [8443]
     quota:
       pods: '10'
       persistentvolumeclaims: '0'
       services: '5'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  # The Cluster Observability Operator (MOC-issues #872). Ours: our
+  # cluster-observability-operator app creates the namespace itself. It had
+  # neither a policy nor a quota.
+  #
+  # Measured 2026-12-23, the same way and with the same result as
+  # compliant-dev-workload0, which carries the fuller comment: the two
+  # prometheus-operator admission webhooks on 8443 and perses-operator's four
+  # perses.dev conversion webhooks on 9443, both called by the API server
+  # through the konnectivity agent on the host network; observability-operator
+  # on 8080, the one target the platform Prometheus scrapes; the monitoring
+  # UIPlugin on 9443 from the console pod; and perses on 8080 from the
+  # monitoring UIPlugin beside it. 8080 on obo-prometheus-operator is scraped
+  # by nothing. Egress left alone (#308).
+  #
+  # 7 pods, 8 services and one 1Gi volume (perses) on 2026-12-23, as on
+  # compliant-dev-workload0.
+  openshift-cluster-observability-operator:
+    ingress:
+      sameNamespace: true
+      monitoringPorts: [8080]
+      hostNetworkPorts: [8443, 9443]
+    extraPolicies:
+      - name: allow-console-plugin
+        spec:
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/managed-by: observability-operator
+              app.kubernetes.io/part-of: UIPlugin
+          policyTypes: [Ingress]
+          ingress:
+            - from:
+                - namespaceSelector:
+                    matchLabels:
+                      kubernetes.io/metadata.name: openshift-console
+              ports:
+                - {port: 9443, protocol: TCP}
+    quota:
+      pods: '20'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '20'
       services.nodeports: '0'
       services.loadbalancers: '0'

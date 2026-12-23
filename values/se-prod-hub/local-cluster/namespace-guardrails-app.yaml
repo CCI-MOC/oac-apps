@@ -135,7 +135,11 @@ guardrails:
       services: '5'
       services.nodeports: '0'
       services.loadbalancers: '0'
+  # External Secrets ships its own NetworkPolicies (deny all, then the API
+  # server, DNS and the operator's egress), as on the hosted clusters; quota
+  # only.
   external-secrets:
+    ingressOmitted: vendor
     quota:
       pods: '10'
       persistentvolumeclaims: '2'

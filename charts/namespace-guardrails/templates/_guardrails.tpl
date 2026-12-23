@@ -29,13 +29,29 @@ Per namespace, every key is optional:
                                            (see the policy's comment)
               sameNamespace: true          pods in the namespace
   extraPolicies: list of {name, spec}, rendered verbatim.
-Omit ingress or egress to leave that direction alone (for example where
-an operator already ships ingress policies).
+Omit egress to leave that direction alone; most entries do, because egress
+is the half that needs observed flows (oac-apps #308).
+
+ingress is NOT optional in the same way. A namespace with quota and no
+ingress renders a ResourceQuota and no NetworkPolicy, silently, and that
+reads identically whether the omission was deliberate or forgotten. Three
+ACM namespaces had lost their ingress exactly that way in oac-apps #354.
+So an entry must carry either ingress or a reason for its absence:
+  ingressOmitted: vendor     the operator ships its own ingress policies,
+                             so a default-deny here would add nothing
+  ingressOmitted: deferred   traffic not yet measured; quota only until it
+                             is (the measure-first rule of MOC-issues #756)
+A namespace genuinely outside this chart's scope is not listed at all, so
+there is no reason for that: "platform-named" was openshift-nfd's stated
+reason and it turned out to be ours (MOC-issues #872).
+Setting neither, or both, fails the render rather than producing a
+namespace that looks guarded and is not.
 */}}
 {{- define "namespace-guardrails.render" -}}
 {{- range $ns, $c := .Values.guardrails }}
 {{- /* A namespace set to null renders nothing. */}}
 {{- if $c }}
+{{- include "namespace-guardrails.checkIngress" (dict "ns" $ns "c" $c) }}
 {{- with $c.quota }}
 ---
 apiVersion: v1
@@ -232,6 +248,33 @@ spec:
   {{- toYaml .spec | nindent 2 }}
 {{- end }}
 {{- end }}
+{{- end }}
+{{- end -}}
+
+{{- /*
+Fails the render unless a namespace's ingress is either written or
+accounted for. Takes a dict of ns (the namespace name) and c (its
+settings). Renders nothing on success.
+
+Without this an entry that has quota and no ingress produces a
+ResourceQuota and no NetworkPolicy and reports no error, so a forgotten
+block looks exactly like a deliberate deferral until someone reads the
+namespace on a cluster (oac-apps #354, MOC-issues #872).
+*/}}
+{{- define "namespace-guardrails.checkIngress" -}}
+{{- $ns := .ns }}
+{{- $c := .c }}
+{{- $reasons := list "vendor" "deferred" }}
+{{- $has := hasKey $c "ingress" }}
+{{- $why := $c.ingressOmitted | default "" }}
+{{- if and $has $why }}
+{{- fail (printf "namespace-guardrails: %s sets both ingress and ingressOmitted (%s). Keep the ingress block and drop ingressOmitted, or drop the ingress block." $ns $why) }}
+{{- end }}
+{{- if not (or $has $why) }}
+{{- fail (printf "namespace-guardrails: %s has no ingress block and no reason for its absence, so it would get a quota and no NetworkPolicy without saying so. Add an ingress block, or set ingressOmitted to one of %v: vendor = the operator ships its own ingress policies; deferred = traffic not measured yet." $ns $reasons) }}
+{{- end }}
+{{- if and $why (not (has $why $reasons)) }}
+{{- fail (printf "namespace-guardrails: %s has ingressOmitted: %v, which is not one of %v." $ns $why $reasons) }}
 {{- end }}
 {{- end -}}
 

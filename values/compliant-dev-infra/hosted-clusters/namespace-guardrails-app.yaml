@@ -160,6 +160,7 @@ guardrails:
   # server, DNS and the operator's egress); quota only. Four pods, four
   # services, no volumes (2026-10-23).
   external-secrets:
+    ingressOmitted: vendor
     quota: *smallQuota
   # MetalLB ships a NetworkPolicy, but it selects only the controller pods
   # (app=metallb,component=controller). The operator's own two pods are not

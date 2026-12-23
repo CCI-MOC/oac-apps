@@ -150,6 +150,7 @@ guardrails:
                 - {protocol: TCP, port: 443}
     quota: *smallQuota
   external-secrets:
+    ingressOmitted: vendor
     quota: *smallQuota
   metallb-system:
     ingress:

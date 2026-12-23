@@ -13,6 +13,7 @@ tests:
     set:
       guardrails:
         open-cluster-management-agent-addon:
+          ingressOmitted: vendor
           quota:
             pods: "20"
             services.nodeports: "0"
