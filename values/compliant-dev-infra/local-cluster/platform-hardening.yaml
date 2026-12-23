@@ -50,11 +50,6 @@ imageConfig:
   # to the first. Clears openshift-samples Degraded since 2026-10-24.
   samplesRegistry: registry.redhat.io
 
-# Nothing else renders the APIServer here: cluster-certificates has
-# certificates.api disabled on this hub (oac-apps #184).
-apiServerAudit:
-  enabled: true
-
 # Route rate limits on the hub and workload0 (replaces route-rate-limits.sh;
 # the hub's clusters-andalusia routes from 2026-11-23 had none). The hub
 # tailors route-ip-whitelist out (compliance-operator values, routeNetwork);
@@ -86,11 +81,3 @@ routeAnnotations:
 # audit log (MOC-issues #880).
 olm:
   disableCopiedCSVs: true
-
-# etcd encryption, as the hub already runs it (set by hand at install,
-# 2026-11). aesgcm is the hubs' cipher; the chart default matches.
-# Do not change or disable this while the hub is in use: see the chart's
-# values.yaml.
-apiServerEncryption:
-  enabled: true
-  type: aesgcm

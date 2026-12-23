@@ -1,22 +1,38 @@
-{{ if .Values.certificates.api.enabled }}
+{{- if or .Values.certificates.api.enabled .Values.apiServerAudit.enabled .Values.apiServerEncryption.enabled }}
 {{- $clusterDomain := required "clusterDomain is required" .Values.clusterDomain }}
+{{- $type := .Values.apiServerEncryption.type }}
+{{- if and .Values.apiServerEncryption.enabled (not (has $type (list "aescbc" "aesgcm"))) }}
+{{- fail (printf "apiServerEncryption.type must be aescbc or aesgcm, got %q" $type) }}
+{{- end }}
+# A cluster singleton with one owner: this chart sets the serving
+# certificate, the audit profile and the encryption type, and nothing else
+# applies the object. Two Applications applying it drop each other's fields
+# on every sync, and kube-apiserver rolls a revision each time. Server-side
+# apply, so only these fields are owned. Prune=false because Argo's tracking
+# ID can move between Applications, and pruning the object deletes it: the
+# CVO recreates it with defaults, which means etcd encryption off and the API
+# servers decrypt etcd.
 apiVersion: config.openshift.io/v1
 kind: APIServer
 metadata:
   name: cluster
-  namespace: openshift-config
   annotations:
-    # A cluster singleton other charts also set fields on (platform-hardening
-    # sets audit.profile): server-side apply so this chart owns only the
-    # serving certificate. Prune=false because Argo's tracking ID moves between
-    # the Applications that apply it, and pruning it would delete the object,
-    # which the CVO recreates with etcd encryption off.
     argocd.argoproj.io/sync-options: ServerSideApply=true,Prune=false
 spec:
+  {{- if .Values.apiServerAudit.enabled }}
+  audit:
+    profile: {{ .Values.apiServerAudit.profile }}
+  {{- end }}
+  {{- if .Values.apiServerEncryption.enabled }}
+  encryption:
+    type: {{ $type }}
+  {{- end }}
+  {{- if .Values.certificates.api.enabled }}
   servingCerts:
     namedCertificates:
       - names:
           - '{{ .Values.clusterAPIDomainName | default (printf "api.%s" $clusterDomain) }}'
         servingCertificate:
           name: {{ .Values.certificates.api.certificate_name }}
-{{ end }}
+  {{- end }}
+{{- end }}

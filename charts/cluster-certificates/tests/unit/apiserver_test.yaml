@@ -1,26 +1,89 @@
-suite: APIServer serving certificate
+suite: APIServer serving certificate, audit profile and etcd encryption
 templates:
   - templates/apiserver.yaml
 set:
   clusterDomain: example.com
 tests:
-  - it: should set only the serving certificate, with server-side apply
+  - it: should set only the serving certificate by default
     asserts:
       - equal:
-          path: spec.servingCerts.namedCertificates[0].names[0]
-          value: api.example.com
+          path: spec
+          value:
+            servingCerts:
+              namedCertificates:
+                - names:
+                    - api.example.com
+                  servingCertificate:
+                    name: default-api-certificate
       - equal:
-          path: spec.servingCerts.namedCertificates[0].servingCertificate.name
-          value: default-api-certificate
-      - notExists:
-          path: spec.audit
+          path: metadata.name
+          value: cluster
+
+  - it: should apply server-side and never prune
+    asserts:
       - equal:
           path: metadata.annotations["argocd.argoproj.io/sync-options"]
           value: ServerSideApply=true,Prune=false
 
-  - it: should render nothing when the API certificate is off
+  - it: should render nothing when everything is off
     set:
       certificates.api.enabled: false
     asserts:
       - hasDocuments:
           count: 0
+
+  # Hosted clusters set audit and encryption on the hub, in their HostedCluster.
+  - it: should log write bodies by default when audit is on
+    set:
+      certificates.api.enabled: false
+      apiServerAudit.enabled: true
+    asserts:
+      - equal:
+          path: spec
+          value:
+            audit:
+              profile: WriteRequestBodies
+
+  - it: should take the audit profile from values
+    set:
+      apiServerAudit:
+        enabled: true
+        profile: AllRequestBodies
+    asserts:
+      - equal:
+          path: spec.audit.profile
+          value: AllRequestBodies
+
+  - it: should encrypt etcd with aesgcm by default when on
+    set:
+      certificates.api.enabled: false
+      apiServerEncryption.enabled: true
+    asserts:
+      - equal:
+          path: spec
+          value:
+            encryption:
+              type: aesgcm
+
+  - it: should set all three on one object
+    set:
+      apiServerAudit.enabled: true
+      apiServerEncryption.enabled: true
+    asserts:
+      - hasDocuments:
+          count: 1
+      - exists:
+          path: spec.audit
+      - exists:
+          path: spec.encryption
+      - exists:
+          path: spec.servingCerts
+
+  - it: should reject an unknown encryption type
+    set:
+      apiServerEncryption:
+        enabled: true
+        type: rot13
+    asserts:
+      - failedTemplate:
+          errorMessage: apiServerEncryption.type must be aescbc or aesgcm, got "rot13"
