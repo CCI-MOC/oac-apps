@@ -1,0 +1,6 @@
+# Raw scan results on the FlashBlade, the cluster's default class. Stock
+# nist-moderate binding for now: the first scan shows which rules fail, and the
+# tailoring (the vendor namespaces, any false positives) is written from that.
+scanSetting:
+  rawResultStorage:
+    storageClassName: pure-fb-nfsv4
