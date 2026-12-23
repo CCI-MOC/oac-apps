@@ -41,6 +41,23 @@ spec:
           - component: platform-hardening
           # Tang servers for the SE clusters' NBDE, one per node.
           - component: tang
+    # The compliance stack, off until core-compliance/<clusterName>.yaml exists
+    # in this repository (any content). The marker is per cluster, as the hubs'
+    # hosted-clusters/<hub>/compliance.yaml is, so a second core cluster does
+    # not opt in by being added. Values: values/<clusterName>/<component>.yaml.
+    # Scans only: the compliance operator never applies a remediation, and
+    # node changes come later through compliance-node-hardening.
+    - matrix:
+        generators:
+          - git:
+              repoURL: https://github.com/CCI-MOC/oac-apps.git
+              revision: main
+              files:
+                - path: "core-compliance/{{ $cluster }}.yaml"
+          - list:
+              elements:
+                - component: file-integrity
+                - component: compliance-operator
   template:
     metadata:
       name: "core-{{`{{component}}`}}"

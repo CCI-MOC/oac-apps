@@ -127,3 +127,28 @@ tests:
           path: spec.generators[0].list.elements
           content:
             component: platform-hardening
+
+  - it: should gate the compliance stack on a per-cluster marker file
+    set:
+      clusterName: se-core
+    asserts:
+      - equal:
+          path: spec.generators[1].matrix.generators[0].git.files[0].path
+          value: core-compliance/se-core.yaml
+      - contains:
+          path: spec.generators[1].matrix.generators[1].list.elements
+          content:
+            component: compliance-operator
+      - contains:
+          path: spec.generators[1].matrix.generators[1].list.elements
+          content:
+            component: file-integrity
+
+  - it: should keep the compliance stack out of the always-on list
+    set:
+      clusterName: se-core
+    asserts:
+      - notContains:
+          path: spec.generators[0].list.elements
+          content:
+            component: compliance-operator
