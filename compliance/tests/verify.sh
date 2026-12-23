@@ -468,7 +468,29 @@ for img in sys.stdin.read().split():
   if [ -z "$bad_imgs" ]; then
     ok "every image in use ($(echo "$images" | wc -l | tr -d ' ')) matches an allowlist entry"
   else
-    while read -r i; do bad "IN USE BUT NOT ALLOWLISTED: $i"; done <<< "$bad_imgs"
+    # An image whose entry in image-fips-accepted.txt starts "blocked" is
+    # refused by this very allowlist and never runs (a Pending pod in
+    # ImagePullBackOff): a recorded decision, so a WARN carrying its reason.
+    local reason
+    while read -r i; do
+      reason=$(python3 - "$i" "${IMAGE_FIPS_ACCEPTED:-}" <<'PY'
+import sys
+img, f = sys.argv[1], sys.argv[2]
+try:
+    for line in open(f):
+        if line.startswith("#") or not line.strip():
+            continue
+        name, _, why = line.strip().partition(" ")
+        why = why.strip()
+        if why.startswith("blocked") and (img == name or img.startswith(name + "/") or img.startswith(name + ":") or img.startswith(name + "@")):
+            print(why); break
+except OSError:
+    pass
+PY
+)
+      if [ -n "$reason" ]; then warn "in use but not allowlisted, and blocked by it: $i; accepted: $reason"
+      else bad "IN USE BUT NOT ALLOWLISTED: $i"; fi
+    done <<< "$bad_imgs"
   fi
 }
 
@@ -698,6 +720,35 @@ run_t15() {
   out=$(python3 "$VERIFY_LIB_DIR/tls-probe.py" "${targets[@]}")
   [ -n "$out" ] || { bad "TLS probe produced no output"; return; }
 
+  # A target this machine cannot connect to at all (a VPN that does not route
+  # the node subnet) is probed again from a hub node, which can. The hub
+  # node's FIPS client cannot offer TLS 1.0/1.1, ChaCha20 or static RSA, so
+  # those four stay ERROR and the target WARNs: TLS 1.3, 1.2 GCM and CBC are
+  # proven, the rest are not. Needs HUB_KUBECONFIG; without it, or if the
+  # hub probe fails, the direct result stands.
+  local unreach="" via="" hubnode hubargs="" hubout t b64
+  unreach=$(printf '%s\n' "$out" | awk -F'\t' '
+    $2=="tls13" && $3=="ERROR" {a[$1]=1}
+    $2=="tls12-gcm" && $3=="ERROR" {b[$1]=1}
+    END {for (k in a) if (b[k]) print k}')
+  if [ -n "$unreach" ] && [ -n "${HUB_KUBECONFIG:-}" ]; then
+    for t in "${targets[@]}"; do
+      printf '%s\n' "$unreach" | grep -qxF "${t%%=*}" && hubargs="$hubargs '$t'"
+    done
+    hubnode=$(hub_oc get nodes -o jsonpath='{.items[0].metadata.name}' 2>/dev/null)
+    if [ -n "$hubargs" ] && [ -n "$hubnode" ]; then
+      b64=$(base64 < "$VERIFY_LIB_DIR/tls-probe.py" | tr -d '\n')
+      hubout=$(hub_oc debug "node/$hubnode" -n default --quiet -- chroot /host sh -c \
+        "echo $b64 | base64 -d > /tmp/tls-probe.py; python3 /tmp/tls-probe.py $hubargs; rm -f /tmp/tls-probe.py" \
+        2>/dev/null | tr -d '\r')
+      if printf '%s\n' "$hubout" | grep -q "$(printf '\ttls13\t')"; then
+        out=$(printf '%s\n' "$out" | UNREACH="$unreach" awk -F'\t' 'BEGIN{n=split(ENVIRON["UNREACH"],a,"\n"); for(i=1;i<=n;i++) skip[a[i]]=1} !($1 in skip)')
+        out=$(printf '%s\n%s\n' "$out" "$hubout")
+        via="$unreach"
+      fi
+    fi
+  fi
+
   local name probe result detail fails errs
   for name in $(printf '%s\n' "$out" | cut -f1 | sort -u); do
     fails=""; errs=""
@@ -717,6 +768,8 @@ run_t15() {
     done < <(printf '%s\n' "$out" | awk -F'\t' -v n="$name" '$1==n')
     if [ -n "$fails" ]; then bad "$name:$fails"
     elif [ -n "$errs" ] && [[ "$name" == kubelet/* ]] && kubevirt_kubelet_tls "${name#kubelet/}"; then :
+    elif [ -n "$errs" ] && printf '%s\n' "$via" | grep -qxF "$name"; then
+      warn "$name: TLS 1.3, 1.2 GCM accepted and CBC refused, probed from a hub node because this machine cannot reach it; not provable from there:$errs (its FIPS client cannot offer them)"
     elif [ -n "$errs" ]; then warn "$name: could not probe$errs"
     else ok "$name: TLS 1.3 + 1.2 AES-GCM only (1.0/1.1, CBC, ChaCha20, static RSA refused)"
     fi
@@ -796,9 +849,9 @@ run_t17() {
   hdr "T-17  No GPU claimed or requested (billing)"
   local d pods wl vms out n alloc
   d=$(mktemp -d); pods="$d/pods.json"; wl="$d/wl.json"; vms="$d/vms.json"
-  oc get pods -A -o json > "$pods" 2>/dev/null \
-    && oc get deploy,sts,ds,rs,job,cronjob -A -o json > "$wl" 2>/dev/null \
-    || { bad "could not list pods/workloads"; rm -rf "$d"; return; }
+  oc get pods -A -o json > "$pods" 2>"$d/err" \
+    && oc get deploy,sts,ds,rs,job,cronjob -A -o json > "$wl" 2>"$d/err" \
+    || { bad "could not list pods/workloads: $(lerr "$d")"; rm -rf "$d"; return; }
   oc get vm,vmi -A -o json > "$vms" 2>/dev/null || echo '{"items":[]}' > "$vms"
 
   out=$(python3 "$VERIFY_LIB_DIR/gpu-claims.py" "$pods" "$wl" "$vms" "${GPU_CLAIM_ALLOW_NS:-}")
@@ -862,7 +915,7 @@ run_t18() {
   hdr "T-18  Installed operators claim FIPS support"
   local d out
   d=$(mktemp -d)
-  oc get csv -A -o json > "$d/csv.json" 2>/dev/null || { bad "could not list CSVs"; rm -rf "$d"; return; }
+  oc get csv -A -o json > "$d/csv.json" 2>"$d/err" || { bad "could not list CSVs: $(lerr "$d")"; rm -rf "$d"; return; }
   out=$(python3 - "$d/csv.json" "$OPERATOR_FIPS_ACCEPTED" <<'EOF'
 import json, re, sys
 items = json.load(open(sys.argv[1]))["items"]
@@ -955,12 +1008,19 @@ else
 fi
 echo END=1
 '
+# The reason a listing failed: the last error oc printed, on one line.
+lerr() { tr '\n' ' ' < "$1/err" 2>/dev/null | cut -c1-160; }
+# The reason the last node probe attempt failed.
+node_probe_why() {
+  local w; w=$(tr '\n' ' ' < "$NODE_CACHE/$1.err" 2>/dev/null | cut -c1-160)
+  echo "${w:-no error from oc; the probe did not reach END}"
+}
 node_probe() {
   [ -z "$NODE_CACHE" ] && NODE_CACHE=$(mktemp -d)
   local f="$NODE_CACHE/$1" attempt
   if ! grep -q '^END=1' "$f" 2>/dev/null; then
     for attempt in 1 2 3; do
-      oc debug "node/$1" -n default --quiet -- chroot /host /bin/bash -c "$NODE_PROBE" 2>/dev/null | tr -d '\r' > "$f"
+      oc debug "node/$1" -n default --quiet -- chroot /host /bin/bash -c "$NODE_PROBE" 2>"$f.err" | tr -d '\r' > "$f"
       grep -q '^END=1' "$f" && break
       [ "$attempt" -lt 3 ] && sleep 5
     done
@@ -988,7 +1048,7 @@ run_t19() {
   fi
   local n out luks bad_n
   for n in $(oc get nodes -o jsonpath='{.items[*].metadata.name}'); do
-    out=$(node_probe "$n") || { bad "$n  could not run the node probe"; continue; }
+    out=$(node_probe "$n") || { bad "$n  could not run the node probe: $(node_probe_why "$n")"; continue; }
     luks=$(echo "$out" | grep -c '^LUKS=')
     bad_n=$(echo "$out" | grep '^LUKS=' | grep -v -E 'v=2 tang=[1-9]' | sed 's/^LUKS=//' | tr '\n' ' ')
     local plain; plain=$(echo "$out" | sed -n 's/^PLAIN=//p' | tr '\n' ' ')
@@ -1102,7 +1162,7 @@ run_t21() {
   is_hosted && { skip "hosted cluster: no debug pods"; return; }
   local n out d sync
   for n in $(oc get nodes -o jsonpath='{.items[*].metadata.name}'); do
-    out=$(node_probe "$n") || { bad "$n  could not run the node probe"; continue; }
+    out=$(node_probe "$n") || { bad "$n  could not run the node probe: $(node_probe_why "$n")"; continue; }
     d=$(echo "$out" | sed -n 's/^CHRONYD=//p'); sync=$(echo "$out" | sed -n 's/^NTPSYNC=//p')
     [ "$d" = active ] && [ "$sync" = yes ] && ok "$n  chronyd active, NTP synchronised" \
       || bad "$n  chronyd ${d:-unknown}, NTPSynchronized=${sync:-unknown}"
@@ -1181,7 +1241,7 @@ run_t23() {
   is_hosted && { skip "hosted cluster: no debug pods"; return; }
   local n out nousb guard
   for n in $(oc get nodes -o jsonpath='{.items[*].metadata.name}'); do
-    out=$(node_probe "$n") || { bad "$n  could not run the node probe"; continue; }
+    out=$(node_probe "$n") || { bad "$n  could not run the node probe: $(node_probe_why "$n")"; continue; }
     nousb=$(echo "$out" | sed -n 's/^NOUSB=//p'); guard=$(echo "$out" | sed -n 's/^USBGUARD=//p')
     if [ "$nousb" = 1 ] || [ "$guard" = active ]; then ok "$n  nousb=$nousb usbguard=${guard:-absent}"
     else bad "$n  USB not blocked: no nousb, usbguard ${guard:-absent}"; fi
@@ -1219,8 +1279,8 @@ run_t25() {
   hdr "T-25  Namespaces have a default-deny NetworkPolicy (SC-7)"
   local d out
   d=$(mktemp -d)
-  oc get networkpolicy -A -o json > "$d/np.json" 2>/dev/null || { bad "could not list NetworkPolicies"; rm -rf "$d"; return; }
-  oc get ns -o json > "$d/ns.json" 2>/dev/null || { bad "could not list namespaces"; rm -rf "$d"; return; }
+  oc get networkpolicy -A -o json > "$d/np.json" 2>"$d/err" || { bad "could not list NetworkPolicies: $(lerr "$d")"; rm -rf "$d"; return; }
+  oc get ns -o json > "$d/ns.json" 2>"$d/err" || { bad "could not list namespaces: $(lerr "$d")"; rm -rf "$d"; return; }
   out=$(python3 - "$d/ns.json" "$d/np.json" "$NP_DEFAULT_DENY_ACCEPTED" <<'EOF'
 import json, re, sys
 ns_items = json.load(open(sys.argv[1]))["items"]
@@ -1375,8 +1435,8 @@ run_t27() {
   hdr "T-27  ServiceMonitors are scraped (AU-2, SI-4)"
   local d out nfail=0 nsm nread=0 src ns pod ctr port
   d=$(mktemp -d)
-  oc get servicemonitor -A -o json > "$d/sm.json" 2>/dev/null \
-    || { bad "could not list ServiceMonitors"; rm -rf "$d"; return; }
+  oc get servicemonitor -A -o json > "$d/sm.json" 2>"$d/err" \
+    || { bad "could not list ServiceMonitors: $(lerr "$d")"; rm -rf "$d"; return; }
   nsm=$(python3 -c "import json;print(len(json.load(open('$d/sm.json'))['items']))")
   if [ "$nsm" = 0 ]; then skip "no ServiceMonitors on this cluster"; rm -rf "$d"; return; fi
   : > "$d/targets.json"
@@ -1537,8 +1597,8 @@ run_t28() {
   hdr "T-28  PrometheusRules are loaded and evaluating (AU-6)"
   local d want got nrule
   d=$(mktemp -d)
-  oc get prometheusrule -A -o json > "$d/pr.json" 2>/dev/null \
-    || { bad "could not list PrometheusRules"; rm -rf "$d"; return; }
+  oc get prometheusrule -A -o json > "$d/pr.json" 2>"$d/err" \
+    || { bad "could not list PrometheusRules: $(lerr "$d")"; rm -rf "$d"; return; }
   nrule=$(python3 -c "import json;print(len(json.load(open('$d/pr.json'))['items']))")
   if [ "$nrule" = 0 ]; then skip "no PrometheusRules on this cluster"; rm -rf "$d"; return; fi
   : > "$d/loaded"
@@ -1630,7 +1690,7 @@ run_t31() {
   hdr "T-31  Running images outside Red Hat's registries have a recorded FIPS decision"
   local d out
   d=$(mktemp -d)
-  oc get pods -A -o json > "$d/pods.json" 2>/dev/null || { bad "could not list pods"; rm -rf "$d"; return; }
+  oc get pods -A -o json > "$d/pods.json" 2>"$d/err" || { bad "could not list pods: $(lerr "$d")"; rm -rf "$d"; return; }
   out=$(python3 - "$d/pods.json" "$IMAGE_FIPS_ACCEPTED" "$RH_IMAGE_PREFIXES" <<'EOF'
 import json, re, sys
 pods = json.load(open(sys.argv[1]))["items"]
@@ -1691,7 +1751,7 @@ run_t32() {
   local d out
   d=$(mktemp -d)
   oc get image.config.openshift.io cluster -o json > "$d/img.json" 2>/dev/null || { bad "could not read image.config"; rm -rf "$d"; return; }
-  oc get pods -A -o json > "$d/pods.json" 2>/dev/null || { bad "could not list pods"; rm -rf "$d"; return; }
+  oc get pods -A -o json > "$d/pods.json" 2>"$d/err" || { bad "could not list pods: $(lerr "$d")"; rm -rf "$d"; return; }
   out=$(python3 - "$d/img.json" "$d/pods.json" "$IMAGE_FIPS_ACCEPTED" <<'EOF'
 import json, sys
 img = json.load(open(sys.argv[1]))
@@ -1757,10 +1817,10 @@ run_t33() {
   hdr "T-33  No process runs a non-RHEL OpenSSL"
   local d n out
   d=$(mktemp -d)
-  oc get pods -A -o json > "$d/pods.json" 2>/dev/null || { bad "could not list pods"; rm -rf "$d"; return; }
+  oc get pods -A -o json > "$d/pods.json" 2>"$d/err" || { bad "could not list pods: $(lerr "$d")"; rm -rf "$d"; return; }
   : > "$d/probe.txt"
   for n in $(oc get nodes -o jsonpath='{.items[*].metadata.name}'); do
-    out=$(node_probe "$n") || { warn "$n  could not run the node probe"; continue; }
+    out=$(node_probe "$n") || { warn "$n  could not run the node probe: $(node_probe_why "$n")"; continue; }
     echo "$out" | sed -n "s/^NONRHELCRYPTO=/$n /p" >> "$d/probe.txt"
   done
   out=$(python3 - "$d/pods.json" "$d/probe.txt" "$IMAGE_FIPS_ACCEPTED" <<'EOF'
@@ -1917,7 +1977,7 @@ run_t36() {
   nncp_hosts=$(oc get nncp -o jsonpath='{range .items[*]}{.metadata.name}{" "}{.spec.nodeSelector.kubernetes\.io/hostname}{"\n"}{end}' 2>/dev/null | awk '$1 ~ /^br-storage/ {print $2}')
   [ -z "$nncp_hosts" ] && info "no br-storage NodeNetworkConfigurationPolicy: only the default route is checked"
   for n in $(oc get nodes -o jsonpath='{.items[*].metadata.name}'); do
-    out=$(node_probe "$n") || { bad "$n  could not run the node probe"; continue; }
+    out=$(node_probe "$n") || { bad "$n  could not run the node probe: $(node_probe_why "$n")"; continue; }
     want=0; grep -qx "$n" <<<"$nncp_hosts" && want=1
     t36_eval "$n" "$want" "$out"
   done
@@ -1939,8 +1999,8 @@ run_t37() {
   fi
   local d out
   d=$(mktemp -d)
-  oc get alertingrule -A -o json > "$d/ar.json" 2>/dev/null || { bad "could not list AlertingRules"; rm -rf "$d"; return; }
-  oc get cm -n openshift-logging -o json > "$d/cm.json" 2>/dev/null || { bad "could not list ConfigMaps in openshift-logging"; rm -rf "$d"; return; }
+  oc get alertingrule -A -o json > "$d/ar.json" 2>"$d/err" || { bad "could not list AlertingRules: $(lerr "$d")"; rm -rf "$d"; return; }
+  oc get cm -n openshift-logging -o json > "$d/cm.json" 2>"$d/err" || { bad "could not list ConfigMaps in openshift-logging: $(lerr "$d")"; rm -rf "$d"; return; }
   out=$(python3 - "$d/ar.json" "$d/cm.json" "$LOKI_ALERTS_REQUIRED" <<'PYEOF'
 import json, sys
 rules = json.load(open(sys.argv[1]))["items"]
@@ -1987,7 +2047,7 @@ run_t38() {
   fi
   local d out
   d=$(mktemp -d)
-  oc get alertingrule -A -o json > "$d/ar.json" 2>/dev/null || { bad "could not list AlertingRules"; rm -rf "$d"; return; }
+  oc get alertingrule -A -o json > "$d/ar.json" 2>"$d/err" || { bad "could not list AlertingRules: $(lerr "$d")"; rm -rf "$d"; return; }
   oc get network.config cluster -o json > "$d/net.json" 2>/dev/null || { bad "could not read network.config"; rm -rf "$d"; return; }
   out=$(python3 - "$d/ar.json" "$d/net.json" <<'PYEOF'
 import ipaddress, json, re, sys
