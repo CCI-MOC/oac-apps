@@ -130,6 +130,10 @@ guardrails:
   compliant-dev-workload0-hypervisor-upgrade:
     ingress: {}
     quota: *smallQuota
+  # The general pool's in-place upgrade namespace, same as the one above.
+  compliant-dev-workload0-general-upgrade:
+    ingress: {}
+    quota: *smallQuota
   # Empty between scale-downs. The Agent reclaim runs here when a node
   # leaves, and its reclaim-config carries the hub's *.apps CA, so it calls
   # the hub's apps address (10.20.19.12) over HTTPS as well as the API.

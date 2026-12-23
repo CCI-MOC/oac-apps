@@ -9,6 +9,12 @@ _quota: &smallQuota
   services.loadbalancers: '0'
 
 guardrails:
+  # Made by HyperShift for the NodePool's in-place upgrade; empty between
+  # rolls. Quota only, as on compliant-dev-workload0's upgrade namespace: the
+  # upgrade pods run here during a roll, and a policy guessed wrong stalls it.
+  se-prod-workload0-worker-upgrade:
+    ingress: {}
+    quota: *smallQuota
   se-prod-workload0:
     ingress: {}
     egress: {}
