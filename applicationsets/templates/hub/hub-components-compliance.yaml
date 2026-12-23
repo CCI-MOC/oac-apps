@@ -29,6 +29,10 @@ spec:
                 - component: compliance-hub-policy
                 - component: compliance-node-hardening
                 - component: platform-hardening
+                # Binds cluster-admin to SSO groups, so kubeadmin can go
+                # (MOC-issues #755). Renders nothing until the hub's values
+                # name a group.
+                - component: cluster-admins
                 - component: audit-logging
                 - component: rhacs
                 - component: nfs-tls

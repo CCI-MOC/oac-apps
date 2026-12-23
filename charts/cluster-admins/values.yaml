@@ -1,0 +1,9 @@
+# Chart values documentation: see docs/contributing/chart-values-documentation.md.
+# Document every leaf with `# -- text`; group rows with `# @section -- Group`.
+
+# -- Identity provider groups bound to `cluster-admin`. With the OpenID groups
+# claim, OpenShift creates each group at login from the identity provider's,
+# so whoever manages membership there grants cluster-admin here. Name groups
+# that exist for this cluster alone. Empty renders nothing.
+# @section -- Administrators
+groups: []

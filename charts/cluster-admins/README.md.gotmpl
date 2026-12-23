@@ -1,0 +1,12 @@
+<!-- Chart values documentation: docs/contributing/chart-values-documentation.md -->
+
+{{ template "chart.header" . }}
+
+{{ template "chart.description" . }}
+
+This is what lets a cluster drop `kubeadmin` (ocp4 `kubeadmin-removed`): an
+administrator who signs in through SSO must hold `cluster-admin` before the
+`kubeadmin` secret is deleted. The chart only binds groups; their members
+come from the identity provider.
+
+{{ template "chart.valuesSection" . }}

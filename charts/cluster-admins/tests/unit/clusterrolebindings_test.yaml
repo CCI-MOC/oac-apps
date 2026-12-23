@@ -1,0 +1,44 @@
+suite: cluster-admins chart
+templates:
+  - templates/clusterrolebindings.yaml
+tests:
+  - it: should render nothing by default
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: should bind cluster-admin to each group
+    set:
+      groups:
+        - first-admins
+        - second-admins
+    asserts:
+      - hasDocuments:
+          count: 2
+      - equal:
+          path: metadata.name
+          value: first-admins-cluster-admin
+        documentIndex: 0
+      - equal:
+          path: roleRef.name
+          value: cluster-admin
+        documentIndex: 0
+      - equal:
+          path: subjects[0]
+          value:
+            apiGroup: rbac.authorization.k8s.io
+            kind: Group
+            name: second-admins
+        documentIndex: 1
+
+  - it: should name the binding safely for a group with a slash
+    set:
+      groups:
+        - CCI-MOC/example-admins
+    asserts:
+      - equal:
+          path: metadata.name
+          value: CCI-MOC-example-admins-cluster-admin
+      - equal:
+          path: subjects[0].name
+          value: CCI-MOC/example-admins
