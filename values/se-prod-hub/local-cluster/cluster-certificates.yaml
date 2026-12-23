@@ -1,8 +1,6 @@
 clusterDomain: hub.se.massopen.cloud
 certificates:
   issuer_name: letsencrypt-prod-dns01
-  api:
-    enabled: false
 
 # The only owner of the APIServer: audit profile, and etcd encryption as the
 # hub already runs it (set by hand at install, 2026-11). Do not change or
