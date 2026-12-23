@@ -39,7 +39,7 @@ tests:
     asserts:
       - equal:
           path: metadata.annotations["argocd.argoproj.io/sync-options"]
-          value: ServerSideApply=true
+          value: ServerSideApply=true,Prune=false
 
   - it: should encrypt etcd with aesgcm by default when on
     set:

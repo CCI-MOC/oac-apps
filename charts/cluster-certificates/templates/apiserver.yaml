@@ -8,8 +8,10 @@ metadata:
   annotations:
     # A cluster singleton other charts also set fields on (platform-hardening
     # sets audit.profile): server-side apply so this chart owns only the
-    # serving certificate.
-    argocd.argoproj.io/sync-options: ServerSideApply=true
+    # serving certificate. Prune=false because Argo's tracking ID moves between
+    # the Applications that apply it, and pruning it would delete the object,
+    # which the CVO recreates with etcd encryption off.
+    argocd.argoproj.io/sync-options: ServerSideApply=true,Prune=false
 spec:
   servingCerts:
     namedCertificates:
