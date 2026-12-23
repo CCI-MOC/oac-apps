@@ -1,3 +1,27 @@
-# Nothing is set here yet. The login banner and allowed registries come with
-# the rest of the compliance work. The audit profile and etcd encryption are
-# in cluster-certificates.yaml, which owns the APIServer.
+# The audit profile and etcd encryption are in cluster-certificates.yaml,
+# which owns the APIServer.
+#
+# The approved notice text is still pending, as on the hubs.
+systemUseNotice:
+  enabled: true
+  banner: "SE CORE (se-core): authorized use only. Approved notice text pending."
+  motd: |
+    SE CORE (se-core)
+    This cluster hosts the Tang servers for the SE clusters. Use is
+    limited to authorized users. The approved system use notice is
+    pending.
+
+# Every registry the cluster pulls from, read from the running pods and the
+# catalog sources on 2026-12-23. A registry left out here fails to pull on
+# a cluster whose nodes unlock the prod hubs, so read the pods again before
+# adding an image from somewhere new.
+imageConfig:
+  enabled: true
+  allowedRegistries:
+    - registry.redhat.io
+    - registry.access.redhat.com
+    - registry.connect.redhat.com
+    - quay.io/openshift-release-dev
+    - registry.k8s.io/sig-storage
+    - docker.io/portworx
+    - ghcr.io/cci-moc
