@@ -101,6 +101,10 @@ spec:
               - receiver: slack-alerts2
                 group_by: [cluster, cluster_name, alertname, exported_namespace, name]
                 matchers:
+                  - alertname = "ArgoCDSyncOperationStuck"
+              - receiver: slack-alerts2
+                group_by: [cluster, cluster_name, alertname, exported_namespace, name]
+                matchers:
                   - alertname =~ "CertManagerCertificate.*"
               - receiver: slack-alerts2
                 group_by: [cluster, cluster_name, alertname, namespace]
