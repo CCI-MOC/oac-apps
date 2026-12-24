@@ -1,13 +1,14 @@
-# v1.5.7's operator fails on FIPS hosts with "Host FIPS mode is enabled,
-# but the required GODEBUG=fips140 module is disabled", and its Perses
-# image crash-loops. The oac-dev clusters, which are not FIPS, run it
-# fine. Setting that variable on the Subscription starts the operator,
-# but OLM copies it to every deployment, which breaks the others.
+# v1.5.7 of the operator exited on FIPS hosts ("Host FIPS mode is enabled,
+# but the required GODEBUG=fips140 module is disabled") because its binaries
+# did not set fips140, and its Perses image did the same. v1.5.8 sets it and
+# passes check-payload; it runs on all six FIPS clusters.
 #
-# Manual approval stops OLM installing a newer version on its own, so a fixed
-# version is installed by approving its InstallPlan. No startingCSV: a
-# cluster that already took v1.5.7 cannot go back to v1.5.6, because the
-# Perses CRD has moved to v1alpha2. Applies to this hub and its hosted
-# clusters. Remove this file when a fixed version has run on a FIPS cluster.
+# startingCSV makes a new cluster start on v1.5.8 instead of the newest
+# version. It does not change a cluster that already has the operator.
+# Manual approval stops OLM installing a newer version on its own, so a later
+# version is installed by approving its InstallPlan. Applies to this hub and
+# its hosted clusters. Move startingCSV when a newer version has run on a
+# FIPS cluster.
 subscription:
+  startingCSV: cluster-observability-operator.v1.5.8
   installPlanApproval: Manual
