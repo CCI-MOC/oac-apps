@@ -1,0 +1,8 @@
+# ArgoCDSyncOperationStuck is a rule in a user namespace, which only Thanos
+# Ruler evaluates, and that needs user workload monitoring, which se-core does
+# not run. The rule would load and never fire, and se-core's Alertmanager has
+# no receiver to send it to anyway. Turn it on once both exist, as for
+# etcd-backup's staleAlert. Until then, check for a stuck sync with
+#   oc get applications.argoproj.io -n openshift-gitops
+syncStuckAlert:
+  enabled: false
