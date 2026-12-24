@@ -3,9 +3,8 @@
   openshift.io/node-selector pins a project to a set of nodes: OpenShift
   merges it into every pod the project creates, launcher pods for VMs
   included, and refuses a pod that asks for a node outside it. A tenant with
-  admin in its own project cannot change it (measured on jetty 2026-10-29,
-  compliance/vms/gpu/test-gpu-tenant-pinning.sh in
-  EldritchJS/oac-eldritch-things).
+  admin in its own project cannot change it (measured on jetty 2026-10-29
+  with scripts/vms/gpu/test-gpu-tenant-pinning.sh).
 
   Two uses, and the second is why there is a cluster-wide default:
 

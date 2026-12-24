@@ -11,8 +11,7 @@
 # ordinary pods. Neither Prometheus scrapes any of the five. ACM,
 # multicluster-engine, HyperShift and the rest wait until a spoke exists,
 # so its traffic can be measured first.
-# Rules taken from jetty (compliance/manifests/17-*, 18-*, 22-* in
-# EldritchJS/oac-eldritch-things).
+# Rules taken from jetty's.
 guardrails:
   etcd-backup:
     ingress: {}
