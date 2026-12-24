@@ -54,3 +54,13 @@ tests:
           path: spec.generators[0].matrix.generators[1].list.elements
           content:
             component: jobset-operator
+
+  # vLLM workloads run where RHOAI does; the chart defaults to disabled.
+  - it: should deploy the aibom operator alongside rhoai
+    set:
+      hubName: oac-dev-infra
+    asserts:
+      - contains:
+          path: spec.generators[0].matrix.generators[1].list.elements
+          content:
+            component: aibom-operator
