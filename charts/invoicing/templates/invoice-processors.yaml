@@ -5,6 +5,9 @@
 {{- if not (kindIs "bool" .uploadToS3) }}
 {{- fail "invoiceProcessors[].uploadToS3 must be a boolean" }}
 {{- end }}
+{{- if and (hasKey . "currentMonth") (not (kindIs "bool" .currentMonth)) }}
+{{- fail "invoiceProcessors[].currentMonth must be a boolean" }}
+{{- end }}
 ---
 apiVersion: batch/v1
 kind: CronJob
@@ -21,7 +24,26 @@ spec:
           containers:
           - name: invoicing-processor
             image: {{ $.Values.image | quote }}
+            # The image is a moving tag (:main), and the default for a tagged
+            # image is IfNotPresent, so a node would keep running whatever
+            # :main it pulled first. Always pull to run the latest build.
+            imagePullPolicy: Always
+            # Without INVOICE_MONTH the invoicing app processes the previous
+            # month. With currentMonth, set it to the month the job runs in
+            # (computed at run time, not when the chart renders).
+            # https://github.com/CCI-MOC/invoicing/blob/8a122d6cf5f1776a6a680c1204b4edfedcf9c3dd/process_report/settings.py#L15-L17
+            command:
+            - sh
+            - -c
+            - {{ if .currentMonth }}INVOICE_MONTH="$(date +%Y-%m)"{{ end }} /app/tools/setup_and_process.sh
+            # OpenShift's random UID can't write to / or /app, so HOME and the
+            # working directory point at a writable emptyDir.
+            workingDir: /work
             env:
+            - name: HOME
+              value: /work
+            - name: PYTHONPATH
+              value: /app
             - name: S3_BUCKET_NAME
               value: "oac-invoicing"
             - name: GH_NONBILLABLE_DEPLOYKEY
@@ -39,21 +61,17 @@ spec:
                 secretKeyRef:
                   name: invoicing-bucket
                   key: b2-app-key
-            - name: KEYCLOAK_CLIENT_ID
-              valueFrom:
-                secretKeyRef:
-                  name: invoicing-keycloak
-                  key: keycloak-client-id
-            - name: KEYCLOAK_CLIENT_SECRET
-              valueFrom:
-                secretKeyRef:
-                  name: invoicing-keycloak
-                  key: keycloak-client-secret
             - name: UPLOAD_TO_S3
               value: {{ .uploadToS3 | quote }}
             - name: NEW_PI_CREDIT_AMOUNT
               value: "0"
             - name: BU_SUBSIDY_AMOUNT
               value: "0"
+            volumeMounts:
+            - name: work
+              mountPath: /work
+          volumes:
+          - name: work
+            emptyDir: {}
           restartPolicy: OnFailure
 {{- end }}
