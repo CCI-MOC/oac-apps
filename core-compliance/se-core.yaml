@@ -1,0 +1,4 @@
+# Marks se-core as running the compliance stack: file-integrity and
+# compliance-operator (core-applicationsets/templates/core-components.yaml).
+# The stack scans only; it applies no remediation. Its values are in
+# values/se-core/<component>.yaml.
