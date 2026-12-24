@@ -25,3 +25,7 @@ imageConfig:
     - registry.k8s.io/sig-storage
     - docker.io/portworx
     - ghcr.io/cci-moc
+  # Without this, openshift-samples goes Degraded
+  # (GlobalImageStreamConfigRegistryMismatch): the samples operator needs
+  # a listed registry to pull from. See the chart's values.yaml.
+  samplesRegistry: registry.redhat.io
