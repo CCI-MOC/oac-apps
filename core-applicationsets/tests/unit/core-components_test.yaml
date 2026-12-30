@@ -35,7 +35,7 @@ tests:
     asserts:
       - lengthEqual:
           path: spec.generators[0].list.elements
-          count: 15
+          count: 16
       - contains:
           path: spec.generators[0].list.elements
           content:
@@ -64,6 +64,10 @@ tests:
           path: spec.generators[0].list.elements
           content:
             component: nfs-tls
+      - contains:
+          path: spec.generators[0].list.elements
+          content:
+            component: namespace-guardrails-app
 
   - it: should deploy only to the cluster ArgoCD runs on
     set:

@@ -1,0 +1,90 @@
+# se-core: a ResourceQuota in every namespace oac-apps puts on the cluster
+# (resource-requests-quota, 800-53 SC-6).
+#
+# Quotas only. The ingress policies wait for observed flows (MOC-issues
+# #756): each entry says ingressOmitted: deferred, or vendor where the
+# operator ships its own. Counts are twice what each namespace runs now
+# (2026-12-30), rounded up, with room for a rollout. tang's three Services
+# are LoadBalancers, so it allows three.
+guardrails:
+  assisted-installer:
+    ingressOmitted: deferred
+    quota:
+      pods: '10'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '5'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  cert-manager:
+    ingressOmitted: deferred
+    quota:
+      pods: '10'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '10'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  cert-manager-operator:
+    ingressOmitted: deferred
+    quota:
+      pods: '10'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '5'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  etcd-backup:
+    ingressOmitted: deferred
+    quota:
+      pods: '10'
+      persistentvolumeclaims: '2'
+      requests.storage: 50Gi
+      services: '5'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  external-secrets:
+    ingressOmitted: vendor
+    quota:
+      pods: '10'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '10'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  metallb-system:
+    ingressOmitted: deferred
+    quota:
+      pods: '15'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '15'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  nfs-tls:
+    ingressOmitted: deferred
+    quota:
+      pods: '10'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '5'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  portworx:
+    ingressOmitted: deferred
+    quota:
+      pods: '15'
+      persistentvolumeclaims: '2'
+      requests.storage: 20Gi
+      services: '10'
+      services.nodeports: '0'
+      services.loadbalancers: '0'
+  tang:
+    ingressOmitted: deferred
+    quota:
+      pods: '10'
+      persistentvolumeclaims: '5'
+      requests.storage: 10Gi
+      services: '5'
+      services.nodeports: '0'
+      services.loadbalancers: '3'

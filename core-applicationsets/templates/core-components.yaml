@@ -41,6 +41,9 @@ spec:
           - component: platform-hardening
           # Tang servers for the SE clusters' NBDE, one per node.
           - component: tang
+          # Quotas in the namespaces above (values/<cluster>/
+          # namespace-guardrails-app.yaml). Ingress policies come later.
+          - component: namespace-guardrails-app
     # The compliance stack, off until core-compliance/<clusterName>.yaml exists
     # in this repository (any content). The marker is per cluster, as the hubs'
     # hosted-clusters/<hub>/compliance.yaml is, so a second core cluster does
