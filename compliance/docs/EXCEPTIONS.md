@@ -73,6 +73,16 @@ Source: `values/<cluster>/{local-cluster,hosted-clusters}/compliance-operator.ya
 | disabled | `route-ip-whitelist` | The rule wants an IP allowlist annotation on every route. The hub's ingress is instead limited by the network: its names (console, API, apps routes) resolve to private addresses, also through public DNS (8.8.8.8 and 1.1.1.1, checked 2026-10-26), so it is not reachable from the internet. Not verified: which networks inside MOC can route to the ingress address. This tailoring assumes only the VPN and the hub's own clu… |
 | variable | `daemonset-limit-namespaces-exempt-regex`, `deployment-limit-namespaces-exempt-regex`, `statefulset-limit-namespaces-exempt-regex` | Every Deployment, DaemonSet and StatefulSet without requests or limits in these namespaces belongs to an operator that owns its spec and would revert an edit (listed on the first test hub, 2026-10-24): ACM and its hub, agent and observability (MultiClusterHub, ClusterManager, Klusterlet, MultiClusterObservability), multicluster-engine with HyperShift, Hive and the agent install service, and HyperShift's hosted control pl… |
 
+#### se-core/local-cluster
+
+Tailored profile `nist-ocp4-moderate` (values/se-core/compliance-operator.yaml).
+
+| Kind | Rules or variables | Why |
+| --- | --- | --- |
+| disabled | `openshift-api-server-audit-log-path` | Scanner false positive, OCPBUGS-126610: the content checks the kube-apiserver ConfigMap for the openshift-apiserver path. Re-enable when fixed content ships. |
+| disabled | `default-ingress-ca-replaced` | The rule takes a trusted CA bundle in proxy/cluster (spec.trustedCA) as the sign that the default ingress certificate was replaced. se-core replaces it with a Let's Encrypt wildcard certificate (cluster-certificates, cert-manager DNS-01), which chains to a public root already in the system trust, so no custom bundle is needed. |
+| variable | `daemonset-limit-namespaces-exempt-regex`, `deployment-limit-namespaces-exempt-regex`, `statefulset-limit-namespaces-exempt-regex` | Every Deployment, DaemonSet and StatefulSet without requests or limits in cert-manager, cert-manager-operator, external-secrets, metallb-system and portworx belongs to an operator that owns its spec and would revert an edit. se-core has no ResourceQuota in them; resource-requests-quota stays failing. |
+
 #### se-prod-hub/hosted-clusters
 
 | Kind | Rules or variables | Why |
