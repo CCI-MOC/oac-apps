@@ -6,11 +6,13 @@
 
 Each entry in `invoiceProcessors` renders one CronJob, `invoicing-<name>`,
 running the image on the entry's `schedule`, interpreted in `timeZone`. With
-`uploadToS3` the processor also writes its results to the bucket.
+`uploadToS3` the processor also writes its results to the bucket. By default
+the invoicing app processes the previous month; with `currentMonth: true` the
+job processes the month it runs in.
 
-The jobs read a GitHub deploy key, Backblaze bucket credentials and a
-Keycloak client, which the `externalsecrets.yaml` template creates from AWS
-Secrets Manager keys `ghRemoteKey`, `s3RemoteKey` and `keycloakRemoteKey`.
+The jobs read a GitHub deploy key and Backblaze bucket credentials, which
+the `externalsecrets.yaml` template creates from AWS Secrets Manager keys
+`ghRemoteKey` and `s3RemoteKey`.
 Those keys are required by the templates and have no defaults in
 `values.yaml`; every hub that configures processors sets them, e.g.
 `test/workload0/invoicing/bucket`.

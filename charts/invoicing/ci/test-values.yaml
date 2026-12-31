@@ -1,8 +1,7 @@
-name: invoicing
-
 invoiceProcessors:
   - name: daily-check
     uploadToS3: false
+    currentMonth: true
     schedule: "0 7 * * *"
   - name: monthly-processing
     uploadToS3: true
@@ -12,5 +11,4 @@ image: ghcr.io/cci-moc/invoicing:main
 timeZone: Etc/UTC
 
 s3RemoteKey: test/workload0/invoicing/bucket
-keycloakRemoteKey: test/workload0/invoicing/keycloak
 ghRemoteKey: test/workload0/invoicing/github-deploy-key
