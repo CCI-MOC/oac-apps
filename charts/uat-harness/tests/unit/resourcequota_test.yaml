@@ -1,0 +1,220 @@
+suite: uat-harness ResourceQuotas
+templates:
+  - templates/resourcequota.yaml
+
+tests:
+  - it: should create a quota in each namespace
+    asserts:
+      - hasDocuments:
+          count: 5
+      - containsDocument:
+          kind: ResourceQuota
+          apiVersion: v1
+          name: uat-quota
+          namespace: uat-project
+          any: true
+      - containsDocument:
+          kind: ResourceQuota
+          apiVersion: v1
+          name: uat-quota
+          namespace: uat-peer
+          any: true
+      - containsDocument:
+          kind: ResourceQuota
+          apiVersion: v1
+          name: uat-quota
+          namespace: uat-runner
+          any: true
+      - containsDocument:
+          kind: ResourceQuota
+          apiVersion: v1
+          name: uat-quota
+          namespace: uat-admin
+          any: true
+      - containsDocument:
+          kind: ResourceQuota
+          apiVersion: v1
+          name: uat-quota
+          namespace: uat-admin-runner
+          any: true
+
+  - it: should use the default project quota
+    asserts:
+      - equal:
+          path: spec.hard["requests.cpu"]
+          value: "48"
+        documentSelector:
+          path: metadata.namespace
+          value: uat-project
+      - equal:
+          path: spec.hard["requests.memory"]
+          value: 112Gi
+        documentSelector:
+          path: metadata.namespace
+          value: uat-project
+      - equal:
+          path: spec.hard["limits.cpu"]
+          value: "48"
+        documentSelector:
+          path: metadata.namespace
+          value: uat-project
+      - equal:
+          path: spec.hard["limits.memory"]
+          value: 128Gi
+        documentSelector:
+          path: metadata.namespace
+          value: uat-project
+      - equal:
+          path: spec.hard.pods
+          value: "30"
+        documentSelector:
+          path: metadata.namespace
+          value: uat-project
+      - equal:
+          path: spec.hard["requests.storage"]
+          value: 750Gi
+        documentSelector:
+          path: metadata.namespace
+          value: uat-project
+      - equal:
+          path: spec.hard.persistentvolumeclaims
+          value: "10"
+        documentSelector:
+          path: metadata.namespace
+          value: uat-project
+      - equal:
+          path: spec.hard.services
+          value: "10"
+        documentSelector:
+          path: metadata.namespace
+          value: uat-project
+
+  - it: should use the default peer quota
+    asserts:
+      - equal:
+          path: spec.hard["requests.cpu"]
+          value: "24"
+        documentSelector:
+          path: metadata.namespace
+          value: uat-peer
+      - equal:
+          path: spec.hard["requests.memory"]
+          value: 64Gi
+        documentSelector:
+          path: metadata.namespace
+          value: uat-peer
+
+  - it: should use the default runner quota
+    asserts:
+      - equal:
+          path: spec.hard["requests.cpu"]
+          value: "4"
+        documentSelector:
+          path: metadata.namespace
+          value: uat-runner
+      - equal:
+          path: spec.hard["requests.storage"]
+          value: 260Gi
+        documentSelector:
+          path: metadata.namespace
+          value: uat-runner
+
+  - it: should use the default admin quotas
+    asserts:
+      - equal:
+          path: spec.hard["requests.cpu"]
+          value: "8"
+        documentSelector:
+          path: metadata.namespace
+          value: uat-admin
+      - equal:
+          path: spec.hard["requests.storage"]
+          value: 110Gi
+        documentSelector:
+          path: metadata.namespace
+          value: uat-admin
+      - equal:
+          path: spec.hard["requests.cpu"]
+          value: "4"
+        documentSelector:
+          path: metadata.namespace
+          value: uat-admin-runner
+      - equal:
+          path: spec.hard["requests.storage"]
+          value: 260Gi
+        documentSelector:
+          path: metadata.namespace
+          value: uat-admin-runner
+
+  - it: should cap GPUs at 256 in the test and admin namespaces
+    asserts:
+      - equal:
+          path: spec.hard["requests.nvidia.com/gpu"]
+          value: "256"
+        documentSelector:
+          path: metadata.namespace
+          value: uat-project
+      - equal:
+          path: spec.hard["requests.nvidia.com/gpu"]
+          value: "256"
+        documentSelector:
+          path: metadata.namespace
+          value: uat-peer
+      - equal:
+          path: spec.hard["requests.nvidia.com/gpu"]
+          value: "256"
+        documentSelector:
+          path: metadata.namespace
+          value: uat-admin
+
+  - it: should add a device-specific GPU name when a cluster asks for it
+    set:
+      quota:
+        gpuResourceNames:
+          - nvidia.com/gpu
+          - nvidia.com/GH100_H100_SXM5_80GB
+    asserts:
+      - equal:
+          path: spec.hard["requests.nvidia.com/gpu"]
+          value: "256"
+        documentSelector:
+          path: metadata.namespace
+          value: uat-project
+      - equal:
+          path: spec.hard["requests.nvidia.com/GH100_H100_SXM5_80GB"]
+          value: "256"
+        documentSelector:
+          path: metadata.namespace
+          value: uat-project
+
+  - it: should not put a GPU quota on the runner namespaces
+    asserts:
+      - notExists:
+          path: spec.hard["requests.nvidia.com/gpu"]
+        documentSelector:
+          path: metadata.namespace
+          value: uat-runner
+      - notExists:
+          path: spec.hard["requests.nvidia.com/gpu"]
+        documentSelector:
+          path: metadata.namespace
+          value: uat-admin-runner
+
+  - it: should let one value be overridden
+    set:
+      quota:
+        project:
+          requestsMemory: 200Gi
+    asserts:
+      - equal:
+          path: spec.hard["requests.memory"]
+          value: 200Gi
+        documentSelector:
+          path: metadata.namespace
+          value: uat-project
+      - equal:
+          path: spec.hard["requests.cpu"]
+          value: "48"
+        documentSelector:
+          path: metadata.namespace
+          value: uat-project

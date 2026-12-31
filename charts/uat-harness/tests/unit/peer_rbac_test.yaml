@@ -1,0 +1,38 @@
+suite: uat-harness peer component roles
+templates:
+  - templates/peer-rbac.yaml
+
+tests:
+  - it: should let the API account run jobs and read the keys
+    asserts:
+      - equal:
+          path: rules
+          value:
+            - apiGroups: ["batch"]
+              resources: ["jobs"]
+              verbs: ["create", "get"]
+            - apiGroups: [""]
+              resources: ["pods"]
+              verbs: ["get", "list"]
+            - apiGroups: [""]
+              resources: ["pods/log"]
+              verbs: ["get"]
+            - apiGroups: [""]
+              resources: ["secrets"]
+              verbs: ["get"]
+              resourceNames: ["project-keys", "maas-keys"]
+        documentSelector:
+          path: metadata.name
+          value: uat-api-role
+
+  - it: should let the keygen account read and write secrets
+    asserts:
+      - equal:
+          path: rules
+          value:
+            - apiGroups: [""]
+              resources: ["secrets"]
+              verbs: ["get", "create", "update"]
+        documentSelector:
+          path: metadata.name
+          value: uat-keygen-role

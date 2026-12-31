@@ -1,0 +1,79 @@
+suite: uat-harness LimitRanges
+templates:
+  - templates/limitrange.yaml
+
+tests:
+  - it: should create a limit range in each namespace
+    asserts:
+      - hasDocuments:
+          count: 5
+      - containsDocument:
+          kind: LimitRange
+          apiVersion: v1
+          name: uat-defaults
+          namespace: uat-project
+          any: true
+      - containsDocument:
+          kind: LimitRange
+          apiVersion: v1
+          name: uat-defaults
+          namespace: uat-peer
+          any: true
+      - containsDocument:
+          kind: LimitRange
+          apiVersion: v1
+          name: uat-defaults
+          namespace: uat-runner
+          any: true
+      - containsDocument:
+          kind: LimitRange
+          apiVersion: v1
+          name: uat-defaults
+          namespace: uat-admin
+          any: true
+      - containsDocument:
+          kind: LimitRange
+          apiVersion: v1
+          name: uat-defaults
+          namespace: uat-admin-runner
+          any: true
+
+  - it: should use the default request and limit
+    asserts:
+      - equal:
+          path: spec.limits[0].defaultRequest.cpu
+          value: 100m
+        documentSelector:
+          path: metadata.namespace
+          value: uat-project
+      - equal:
+          path: spec.limits[0].defaultRequest.memory
+          value: 128Mi
+        documentSelector:
+          path: metadata.namespace
+          value: uat-project
+      - equal:
+          path: spec.limits[0].default.cpu
+          value: "2"
+        documentSelector:
+          path: metadata.namespace
+          value: uat-project
+      - equal:
+          path: spec.limits[0].default.memory
+          value: 8Gi
+        documentSelector:
+          path: metadata.namespace
+          value: uat-project
+
+  - it: should let the defaults be overridden
+    set:
+      limitRange:
+        defaultRequest:
+          cpu: 200m
+    asserts:
+      - equal:
+          path: spec.limits[0].defaultRequest.cpu
+          value: 200m
+        documentSelector:
+          path: metadata.namespace
+          value: uat-peer

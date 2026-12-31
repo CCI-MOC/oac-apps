@@ -1,0 +1,25 @@
+# Assisted by Claude Code
+{{- /*
+Fills in CPU and memory for pods that do not declare them. The harness adds
+its own resources to the pods it creates; this covers pods created by an
+operator, such as a VM launcher, a CDI importer, or a KServe sidecar.
+*/}}
+{{- range $namespace := list "uat-project" "uat-peer" "uat-runner" "uat-admin" "uat-admin-runner" }}
+---
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: uat-defaults
+  namespace: {{ $namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  limits:
+    - type: Container
+      defaultRequest:
+        cpu: {{ $.Values.limitRange.defaultRequest.cpu | quote }}
+        memory: {{ $.Values.limitRange.defaultRequest.memory | quote }}
+      default:
+        cpu: {{ $.Values.limitRange.default.cpu | quote }}
+        memory: {{ $.Values.limitRange.default.memory | quote }}
+{{- end }}
