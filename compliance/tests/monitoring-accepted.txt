@@ -52,3 +52,6 @@ clusters-se-prod-workload0/catalog-operator as above, on the other hosted contro
 clusters-se-prod-workload0/olm-operator as above, on the other hosted control plane
 clusters-se-staging-workload0/catalog-operator as above, on the other hosted control plane
 clusters-se-staging-workload0/olm-operator as above, on the other hosted control plane
+openshift-operators/openshift-gitops-operator-metrics-monitor se-core: the GitOps operator's own monitor, shipped in its CSV and re-applied by OLM, so it cannot be edited here. se-core runs no user workload monitoring (admin-run workloads only, decided 2026-12-23) and openshift-operators is not a platform namespace, so no Prometheus reads it. Checked 2026-12-30: no pods in openshift-user-workload-monitoring
+portworx/portworx-csi se-core: created by the Portworx operator from the StorageCluster, so it cannot be edited here. Nothing reads the portworx namespace on se-core, as above
+portworx/portworx-operator-metrics se-core: created by the Portworx operator for its own Service, so it cannot be edited here. Nothing reads the portworx namespace on se-core, as above
