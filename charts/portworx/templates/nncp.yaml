@@ -31,6 +31,7 @@ spec:
         enabled: false
       ipv6:
         enabled: false
+      mtu: 9000
       name: {{ .interface }}
       state: up
       type: ethernet
@@ -51,6 +52,7 @@ spec:
         auto-gateway: false
       ipv6:
         enabled: false
+      mtu: 9000
       name: br-storage
       state: up
       type: linux-bridge
