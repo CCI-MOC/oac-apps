@@ -1,0 +1,5 @@
+nist-ocp4-moderate 8
+ocp4-moderate-node-master 3
+ocp4-moderate-node-worker 3
+rhcos4-moderate-master 191
+rhcos4-moderate-worker 191
