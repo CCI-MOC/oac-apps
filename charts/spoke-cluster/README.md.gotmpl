@@ -47,6 +47,12 @@ Once the ArgoCD Application is synced, the resources are applied to the hub clus
    oc get agents -n <cluster-namespace> -w
    ```
 
+   For hosts in CCI-MOC/oac-infra's inventory, `infra/update-agents.yaml` does
+   steps 5 and 7 for every host: it finds each Agent by its MAC address (or its
+   BMC address), sets the hostname, labels the Agent and approves it. It
+   approves whatever it matches, so make sure the roles are right first
+   (step 6).
+
 5. It is recommended that you set the agent's `spec.hostname` with the hostname of the matching node for easy identification:
 
    ```bash

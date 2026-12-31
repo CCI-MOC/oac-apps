@@ -2,10 +2,9 @@
 # reports to the hub's Central. The cluster's own
 # values/compliant-dev-infra/<cluster>/rhacs.yaml sets its name.
 #
-# The init bundle is a credential. It is generated in the hub's Central for
-# each cluster and applied to the cluster's stackrox namespace by hand,
-# never committed (as for the hub, compliance/manifests/05-* in
-# EldritchJS/oac-eldritch-things).
+# The init bundle is a credential. bootstrap/setup-acs.sh generates it in the
+# hub's Central for each cluster and applies it to the cluster's stackrox
+# namespace; it is never committed.
 securedCluster:
   enabled: true
   # Through the hub's router; the workers reach it (checked 2026-10-22).

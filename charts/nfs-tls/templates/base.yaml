@@ -11,8 +11,7 @@ metadata:
     argocd.argoproj.io/sync-wave: "0"
     openshift.io/description: >-
       Runs the tlshd userspace TLS handshake daemon so NFS mounts can use
-      xprtsec=tls. See
-      https://github.com/EldritchJS/oac-eldritch-things/blob/main/compliance/NFS-TLS.md
+      xprtsec=tls.
 ---
 apiVersion: v1
 kind: ServiceAccount
