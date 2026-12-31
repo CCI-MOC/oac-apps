@@ -96,3 +96,31 @@ tests:
           path: data["aide.conf"]
           pattern: "(?m)^!/hostroot/etc/lvm/archive\\n!/hostroot/etc/lvm/backup\\n?$"
         documentIndex: 1
+
+  # A KubeVirt node gets a new pod network IP on every VM restart, and
+  # nodeip-configuration rewrites the nodenet drop-ins with it.
+  - it: should exclude the boot-time files on andalusia, keeping the banners
+    values:
+      - ../../../../values/compliant-dev-infra/hosted-clusters/file-integrity.yaml
+      - ../../../../values/compliant-dev-infra/andalusia/file-integrity.yaml
+    documentIndex: 1
+    asserts:
+      - matchRegex:
+          path: data["aide.conf"]
+          pattern: '(?m)^!/hostroot/etc/issue\\.d/22_clhm_\.\*\\\.issue\$$'
+      - matchRegex:
+          path: data["aide.conf"]
+          pattern: '(?m)^!/hostroot/etc/adjtime\$$'
+      - matchRegex:
+          path: data["aide.conf"]
+          pattern: '(?m)^!/hostroot/etc/systemd/system/\(crio\|kubelet\)\\\.service\\\.d/20-nodenet\\\.conf\$$'
+
+  # A kubelet drop-in can carry flags; only andalusia needs it unwatched.
+  - it: should keep watching the nodenet drop-ins on the other hosted clusters
+    values:
+      - ../../../../values/compliant-dev-infra/hosted-clusters/file-integrity.yaml
+    documentIndex: 1
+    asserts:
+      - notMatchRegex:
+          path: data["aide.conf"]
+          pattern: 'nodenet|adjtime'

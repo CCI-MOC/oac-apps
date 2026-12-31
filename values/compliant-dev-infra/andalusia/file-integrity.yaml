@@ -1,0 +1,12 @@
+# andalusia's nodes are KubeVirt VMs and get a new pod network IP on every
+# VM restart. nodeip-configuration then rewrites the crio and kubelet
+# 20-nodenet.conf drop-ins, and /etc/adjtime changes with the clock; seen
+# after a restart on 2026-12-18. Only here: a kubelet drop-in is a place to
+# inject flags, so the other clusters keep watching it.
+#
+# This list replaces the one in hosted-clusters/, so the banner line repeats.
+fileIntegrity:
+  extraExcludes:
+    - /hostroot/etc/issue\.d/22_clhm_.*\.issue$
+    - /hostroot/etc/adjtime$
+    - /hostroot/etc/systemd/system/(crio|kubelet)\.service\.d/20-nodenet\.conf$
