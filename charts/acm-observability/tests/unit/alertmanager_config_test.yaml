@@ -254,3 +254,11 @@ tests:
       - notMatchRegex:
           path: spec.target.template.data["moc.tmpl"]
           pattern: 'if eq \$label "[0-9a-f]{8}-'
+
+  - it: should know the hub's name on oac-prod-infra
+    values:
+      - ../../../../values/oac-prod-infra/local-cluster/acm-observability.yaml
+    asserts:
+      - matchRegex:
+          path: spec.target.template.data["moc.tmpl"]
+          pattern: 'if eq \$label "local-cluster" \}\}\{\{ \$name = "oac-prod-infra" \}\}'

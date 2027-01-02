@@ -1,0 +1,6 @@
+alertmanager:
+  enabled: true
+  clusterNames:
+    local-cluster: oac-prod-infra
+customRules:
+  enabled: true
