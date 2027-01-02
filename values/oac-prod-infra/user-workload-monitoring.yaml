@@ -1,0 +1,7 @@
+# From the hub's cluster-monitoring-config; applies to the hub and its clusters.
+# ACM 2.17.6 on this hub, so the Alertmanager route with its router CA.
+hubAlertmanager:
+  enabled: true
+  mode: route
+  host: alertmanager-open-cluster-management-observability.apps.infra.oac.ocp.massopen.cloud
+  secretSuffix: 37676f1e2c594e6696b
